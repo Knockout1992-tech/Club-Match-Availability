@@ -158,34 +158,25 @@ function renderFirstAiderManagement() {
         '<span class="fa-overview-alert-icon">' + symbol + '</span><span class="fa-overview-alert-copy"><strong>' + title +
         '</strong><small>' + detail + '</small></span><b>' + count + '</b><span class="fa-overview-alert-arrow">›</span></button>';
     const unassignedFirstAiders = activeVolunteers.filter(v => !(v.assignments || []).length);
-    const equipmentReviewCount = attentionBags.length;
+    const equipmentIssueCount = attentionBags.length;
+    const equipmentIssueDetail = [
+        overdueChecks.length ? overdueChecks.length + ' overdue check' + (overdueChecks.length === 1 ? '' : 's') : '',
+        expiredBags.length ? expiredBags.length + ' bag' + (expiredBags.length === 1 ? '' : 's') + ' with expired contents' : '',
+        contentReviewBags.length > expiredBags.length ? 'Other contents need checking' : '',
+        upcomingChecks.length ? upcomingChecks.length + ' check' + (upcomingChecks.length === 1 ? '' : 's') + ' due soon' : ''
+    ].filter(Boolean).join(' · ');
     const overviewContent =
-        '<section class="fa-overview-grid" aria-label="First-aider provision status">' +
+        '<section class="fa-overview-grid" aria-label="First-aider provision health">' +
           '<article class="fa-overview-card is-coverage"><div class="fa-overview-card-top"><span class="fa-overview-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7.5 9-4.5 9 4.5-9 4.5-9-4.5ZM3 12l9 4.5 9-4.5M3 16.5 12 21l9-4.5"/></svg></span><span class="fa-overview-label">COVERAGE</span></div>' +
-            '<strong class="' + (gapCount ? 'has-issues' : 'is-clear') + '">' + (gapCount || '✓') + '</strong><p>' + (gapCount ? 'Age groups without main cover' : 'All age groups have main cover') + '</p>' +
-            '<span class="fa-overview-foot ' + (gapCount ? 'is-warning' : 'is-good') + '">' + (gapCount ? 'Needs attention' : 'Coverage looks good') + '</span></article>' +
+            '<strong class="' + (gapCount ? 'has-issues' : 'is-clear') + '">' + (gapCount ? 'Needs attention' : '✓ Looking good') + '</strong><p>' + (gapCount ? gapCount + ' age group' + (gapCount === 1 ? '' : 's') + ' without main cover' : 'All age groups have main cover') + '</p></article>' +
           '<article class="fa-overview-card is-people"><div class="fa-overview-card-top"><span class="fa-overview-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1.5A4.5 4.5 0 0 1 7 14h4a4.5 4.5 0 0 1 4.5 4.5V20M16 5a3.5 3.5 0 0 1 0 6.5M17 14h.5a4 4 0 0 1 4 4v2"/></svg></span><span class="fa-overview-label">FIRST AIDERS</span></div>' +
-            '<strong class="' + (unassignedFirstAiders.length ? 'has-issues' : 'is-clear') + '">' + (unassignedFirstAiders.length || '✓') + '</strong><p>' + (unassignedFirstAiders.length ? 'Active first aiders not assigned' : 'All active first aiders assigned') + '</p>' +
-            '<span class="fa-overview-foot ' + (unassignedFirstAiders.length ? 'is-warning' : 'is-good') + '">' + (unassignedFirstAiders.length ? 'Check their assignments' : 'Assignments look good') + '</span></article>' +
+            '<strong class="' + (unassignedFirstAiders.length ? 'has-issues' : 'is-clear') + '">' + (unassignedFirstAiders.length ? 'Needs attention' : '✓ Looking good') + '</strong><p>' + (unassignedFirstAiders.length ? unassignedFirstAiders.length + ' active first aider' + (unassignedFirstAiders.length === 1 ? '' : 's') + ' without an assignment' : 'All active first aiders are assigned') + '</p></article>' +
           '<article class="fa-overview-card is-equipment"><div class="fa-overview-card-top"><span class="fa-overview-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M12 11v6M9 14h6"/></svg></span><span class="fa-overview-label">EQUIPMENT</span></div>' +
-            '<strong class="' + (equipmentReviewCount ? 'has-issues' : 'is-clear') + '">' + (equipmentReviewCount || '✓') + '</strong><p>' + (equipmentReviewCount ? 'Issued bags needing review' : 'All issued bags look ready') + '</p>' +
-            '<span class="fa-overview-foot ' + (equipmentReviewCount ? 'is-warning' : 'is-good') + '">' + (equipmentReviewCount ? 'Check bag readiness' : 'No outstanding bag issues') + '</span></article>' +
-          '<article class="fa-overview-card is-alert"><div class="fa-overview-card-top"><span class="fa-overview-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 22 20H2L12 3Z"/><path d="M12 9v5M12 17h.01"/></svg></span><span class="fa-overview-label">OVERDUE &amp; EXPIRED</span></div>' +
-            '<strong class="' + (overdueExpiredBags.length ? 'has-issues' : 'is-clear') + '">' + (overdueExpiredBags.length || '✓') + '</strong><p>' + (overdueExpiredBags.length ? 'Issued bags with overdue or expired items' : 'Nothing overdue or expired') + '</p>' +
-            '<span class="fa-overview-foot ' + (overdueExpiredBags.length ? 'is-danger' : 'is-good') + '">' + overdueChecks.length + ' overdue checks · ' + expiredBags.length + ' expired contents</span></article>' +
+            '<strong class="' + (equipmentIssueCount ? 'has-issues' : 'is-clear') + '">' + (equipmentIssueCount ? 'Needs attention' : '✓ Ready for use') + '</strong><p>' + (equipmentIssueCount ? equipmentIssueDetail || 'One or more issued bags need reviewing' : 'Issued bags have no outstanding issues') + '</p></article>' +
         '</section>' +
-        '<section class="fa-overview-section"><div class="fa-overview-section-heading"><h3>Requires attention</h3><p>Only items needing action are listed here.</p></div>' +
-          (overdueChecks.length || upcomingChecks.length || contentReviewBags.length || gapCount || unassignedFirstAiders.length ?
-            '<div class="fa-overview-alert-list">' +
-              (overdueChecks.length ? attentionRow('<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>', 'Overdue bag checks', 'Next check date has passed', overdueChecks.length, 'is-danger', 'equipment') : '') +
-              (upcomingChecks.length ? attentionRow('<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>', 'Bag checks due soon', 'Due within the next 30 days', upcomingChecks.length, 'is-warning', 'equipment') : '') +
-              (contentReviewBags.length ? attentionRow('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18"/></svg>', 'Contents requiring review', 'Expired, missing, damaged or unchecked items', contentReviewBags.length, 'is-danger', 'equipment') : '') +
-              (gapCount ? attentionRow('<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1M17 8h4M19 6v4"/></svg>', 'Age groups without main cover', 'Review first-aider coverage assignments', gapCount, 'is-warning', 'coverage') : '') +
-              (unassignedFirstAiders.length ? attentionRow('<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1M17 8h4M19 6v4"/></svg>', 'First aiders without an assignment', 'Review active first-aider group assignments', unassignedFirstAiders.length, 'is-warning', 'volunteers') : '') +
-            '</div>' :
-            '<div class="fa-overview-all-clear"><strong>All clear</strong><span>Coverage, first-aider assignments and issued equipment have no current issues.</span></div>') +
-          (upcomingExpiryBags.length ? '<p class="fa-overview-note">' + upcomingExpiryBags.length + ' issued bag' + (upcomingExpiryBags.length === 1 ? ' has' : 's have') + ' contents approaching expiry.</p>' : '') +
-        '</section>';
+        (gapCount || unassignedFirstAiders.length || equipmentIssueCount ?
+            '<section class="fa-overview-section"><div class="fa-overview-section-heading"><h3>Areas to review</h3><p>Select an area above to see the details and take action.</p></div></section>' :
+            '<section class="fa-overview-all-clear"><strong>First-aid provision looks healthy</strong><span>Coverage, first-aider assignments and issued equipment are all in good order.</span></section>');
 
     renderShell(
         '<div class="card system-admin-home fa-admin">' + systemAdminDashboardStyles + '<style>' +
