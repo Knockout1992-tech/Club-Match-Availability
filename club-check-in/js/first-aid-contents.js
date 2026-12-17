@@ -7,8 +7,10 @@
     const catalogue = () => firstAiderAdminData?.master_contents || [];
     const contentsScreenStyles = `<style>
 .fa-contents-screen{max-width:960px!important;margin:0 auto!important;padding:clamp(14px,3vw,26px)!important}
-.fa-contents-screen .fa-catalogue-list{display:grid!important;grid-template-columns:1fr!important;gap:9px!important;width:100%!important;max-width:680px!important;margin:0 auto!important}
-.fa-contents-screen .fa-catalogue-row{display:flex!important;flex:0 1 auto!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;width:100%!important;max-width:680px!important;min-height:0!important;box-sizing:border-box!important;padding:11px 12px!important;border:1px solid #e5e5e5!important;border-radius:11px!important;background:#fff!important}
+.fa-contents-screen .sp-form-panel{display:block!important;width:100%!important;max-width:none!important;min-width:0!important;box-sizing:border-box!important}
+.fa-contents-screen .fa-catalogue-list{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:9px!important;width:100%!important;max-width:none!important;margin:0!important;box-sizing:border-box!important}
+.fa-contents-screen .fa-catalogue-row{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:center!important;justify-content:stretch!important;gap:12px!important;flex:1 1 100%!important;align-self:stretch!important;width:100%!important;max-width:none!important;min-width:0!important;min-height:0!important;box-sizing:border-box!important}
+.fa-contents-screen .fa-catalogue-row{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:center!important;justify-content:stretch!important;gap:12px!important;flex:1 1 100%!important;align-self:stretch!important;width:100%!important;max-width:none!important;min-width:0!important;min-height:0!important;box-sizing:border-box!important;padding:11px 12px!important;border:1px solid #e5e5e5!important;border-radius:11px!important;background:#fff!important}
 .fa-contents-screen .fa-catalogue-row>div:first-child{flex:1 1 auto!important;min-width:0!important}
 .fa-contents-screen .fa-catalogue-copy{display:block!important;min-width:0!important}
 .fa-contents-screen .fa-catalogue-copy strong{display:block!important;font-size:12px!important;line-height:1.3!important;font-weight:750!important;color:#222!important}
