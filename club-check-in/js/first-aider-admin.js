@@ -5,7 +5,7 @@
    ========================================================= */
 
 let firstAiderAdminData = null;
-let firstAiderActivePanel = "coverage";
+let firstAiderActivePanel = "overview";
 
 function firstAiderEscape(value) {
     return escapeHTML(String(value ?? ""));
@@ -36,7 +36,7 @@ function firstAiderGroupLabel(group) {
 
 function setFirstAiderPanel(panel) {
     if (!requireSystemAdminSession()) return;
-    if (!["coverage", "volunteers", "equipment", "master"].includes(panel)) return;
+    if (!["overview", "coverage", "volunteers", "equipment", "master"].includes(panel)) return;
     firstAiderActivePanel = panel;
     if (panel === "master") { showFirstAidMasterContents(); return; }
     renderFirstAiderManagement();
@@ -136,9 +136,66 @@ function renderFirstAiderManagement() {
           '<button class="secondary-button small-button" onclick="showFirstAidBagForm(' + Number(bag.id) + ')">Manage bag</button></div></article>';
     }).join("");
 
+    const issuedBags = equipmentBags.filter(b => b.issued);
+    const attentionBags = issuedBags.filter(b => bagReadiness(b).status !== "Ready");
+    const overdueChecks = issuedBags.filter(b => b.next_check_due_date && b.next_check_due_date < todayKey);
+    const upcomingChecks = issuedBags.filter(b => b.next_check_due_date && b.next_check_due_date >= todayKey && b.next_check_due_date <= soonKey);
+    const contentReviewBags = issuedBags.filter(b => (b.contents || []).some(item =>
+        (item.expiry_date && item.expiry_date < todayKey) ||
+        (item.expiry_required && !item.expiry_date) ||
+        item.condition_status === "damaged" || item.condition_status === "missing" || !item.checked_at
+    ));
+    const upcomingExpiryBags = issuedBags.filter(b =>
+        (b.contents || []).some(item => item.expiry_date && item.expiry_date >= todayKey && item.expiry_date <= soonKey)
+    );
+    const attentionRow = (symbol, title, detail, count, tone, panel) =>
+        '<button type="button" class="fa-overview-alert ' + tone + '" onclick="setFirstAiderPanel(\\'' + panel + '\\')">' +
+        '<span class="fa-overview-alert-icon">' + symbol + '</span><span class="fa-overview-alert-copy"><strong>' + title +
+        '</strong><small>' + detail + '</small></span><b>' + count + '</b><span class="fa-overview-alert-arrow">›</span></button>';
+    const overviewContent =
+        '<section class="fa-overview-grid" aria-label="First-aider provision overview">' +
+          '<article class="fa-overview-card"><div class="fa-overview-card-top"><span class="fa-overview-icon">▦</span><span class="fa-overview-label">COVERAGE</span></div>' +
+            '<strong>' + coveredCount + '<small> / ' + groups.length + '</small></strong><p>Age groups covered</p>' +
+            '<span class="fa-overview-foot ' + (gapCount ? 'is-warning' : 'is-good') + '">' + (gapCount ? gapCount + ' coverage gap' + (gapCount === 1 ? '' : 's') : 'All active groups covered') + '</span></article>' +
+          '<article class="fa-overview-card"><div class="fa-overview-card-top"><span class="fa-overview-icon">♙</span><span class="fa-overview-label">FIRST AIDERS</span></div>' +
+            '<strong>' + activeVolunteers.length + '</strong><p>Active first aiders</p><span class="fa-overview-foot">' + activeVolunteers.filter(v => (v.assignments || []).length).length + ' with age-group assignments</span></article>' +
+          '<article class="fa-overview-card"><div class="fa-overview-card-top"><span class="fa-overview-icon">▣</span><span class="fa-overview-label">EQUIPMENT</span></div>' +
+            '<strong>' + issuedBags.length + '</strong><p>Issued bags</p><span class="fa-overview-foot ' + (attentionBags.length ? 'is-warning' : 'is-good') + '">' + attentionBags.length + ' needing attention</span></article>' +
+          '<article class="fa-overview-card"><div class="fa-overview-card-top"><span class="fa-overview-icon">◷</span><span class="fa-overview-label">REVIEWS &amp; EXPIRIES</span></div>' +
+            '<strong>' + (upcomingChecks.length + upcomingExpiryBags.length) + '</strong><p>Upcoming reviews</p><span class="fa-overview-foot">Within the next 30 days</span></article>' +
+        '</section>' +
+        '<section class="fa-overview-section"><div class="fa-overview-section-heading"><h3>Requires attention</h3><p>Items that may need action across your first-aid provision.</p></div>' +
+          (overdueChecks.length || upcomingChecks.length || contentReviewBags.length || gapCount ?
+            '<div class="fa-overview-alert-list">' +
+              (overdueChecks.length ? attentionRow('!', 'Overdue bag checks', 'Next check date has passed', overdueChecks.length, 'is-danger', 'equipment') : '') +
+              (upcomingChecks.length ? attentionRow('◷', 'Bag checks due soon', 'Due within the next 30 days', upcomingChecks.length, 'is-warning', 'equipment') : '') +
+              (contentReviewBags.length ? attentionRow('＋', 'Contents requiring review', 'Expired, missing, damaged or unchecked items', contentReviewBags.length, 'is-danger', 'equipment') : '') +
+              (gapCount ? attentionRow('◎', 'Age groups without main cover', 'Review first-aider coverage assignments', gapCount, 'is-warning', 'coverage') : '') +
+            '</div>' :
+            '<div class="fa-overview-all-clear"><strong>All clear</strong><span>No current coverage gaps or outstanding equipment reviews.</span></div>') +
+          (upcomingExpiryBags.length ? '<p class="fa-overview-note">' + upcomingExpiryBags.length + ' issued bag' + (upcomingExpiryBags.length === 1 ? ' has' : 's have') + ' contents approaching expiry.</p>' : '') +
+        '</section>';
+
     renderShell(
-        '<div class="card system-admin-home fa-admin">' + systemAdminDashboardStyles + '<style>' +
+        '<div class="card system-admin-home fa-admin"> + systemAdminDashboardStyles + '<style>' +
         '.fa-admin{max-width:960px;margin:0 auto;padding:clamp(14px,3vw,26px)}' +
+        '.fa-admin .fa-overview-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 18px}' +
+        '.fa-admin .fa-overview-card{min-width:0;padding:15px;border:1px solid #dedede;border-radius:14px;background:#fff;box-shadow:0 3px 10px rgba(0,0,0,.035)}' +
+        '.fa-admin .fa-overview-card-top{display:flex;align-items:center;gap:8px;margin-bottom:10px}' +
+        '.fa-admin .fa-overview-icon{display:inline-flex;width:29px;height:29px;align-items:center;justify-content:center;border-radius:9px;background:#242424;color:#fff;font-size:17px}' +
+        '.fa-admin .fa-overview-label{font-size:9px;font-weight:850;letter-spacing:.8px;color:#777}' +
+        '.fa-admin .fa-overview-card>strong{display:block;color:#171717;font-size:27px;line-height:1.05;font-weight:850;font-variant-numeric:tabular-nums}' +
+        '.fa-admin .fa-overview-card>strong small{font-size:15px;color:#888}.fa-admin .fa-overview-card>p{margin:5px 0 8px;color:#333;font-size:12px;font-weight:750}' +
+        '.fa-admin .fa-overview-foot{display:block;color:#777;font-size:10px;line-height:1.35}.fa-admin .fa-overview-foot.is-warning{color:#946200;font-weight:800}.fa-admin .fa-overview-foot.is-good{color:#176b37;font-weight:800}' +
+        '.fa-admin .fa-overview-section{margin:0 0 16px;padding:17px;border:1px solid #e1e1e1;border-radius:15px;background:#fff;box-shadow:0 3px 10px rgba(0,0,0,.035)}' +
+        '.fa-admin .fa-overview-section-heading h3{margin:0 0 4px;color:#222;font-size:17px}.fa-admin .fa-overview-section-heading p{margin:0 0 12px;color:#888;font-size:11px;line-height:1.45}' +
+        '.fa-admin .fa-overview-alert-list{display:grid;gap:8px}.fa-admin .fa-overview-alert{display:flex;align-items:center;gap:10px;width:100%;min-width:0;padding:11px;border:1px solid #e4e4e4;border-radius:11px;background:#fff;color:#222;text-align:left;cursor:pointer}' +
+        '.fa-admin .fa-overview-alert.is-danger{border-left:4px solid #b42318}.fa-admin .fa-overview-alert.is-warning{border-left:4px solid #c18a22}' +
+        '.fa-admin .fa-overview-alert-icon{display:flex;flex:0 0 27px;width:27px;height:27px;align-items:center;justify-content:center;border-radius:50%;background:#f1f1f1;font-weight:900}' +
+        '.fa-admin .fa-overview-alert-copy{display:block;flex:1;min-width:0}.fa-admin .fa-overview-alert-copy strong,.fa-admin .fa-overview-alert-copy small{display:block}.fa-admin .fa-overview-alert-copy strong{font-size:12px}.fa-admin .fa-overview-alert-copy small{margin-top:3px;color:#777;font-size:10px;line-height:1.35}' +
+        '.fa-admin .fa-overview-alert>b{font-size:17px;font-variant-numeric:tabular-nums}.fa-admin .fa-overview-alert-arrow{color:#888;font-size:21px}' +
+        '.fa-admin .fa-overview-all-clear{display:flex;flex-direction:column;gap:4px;padding:15px;border:1px solid #cfe3d4;border-radius:11px;background:#f2f8f3;color:#176b37}.fa-admin .fa-overview-all-clear strong{font-size:13px}.fa-admin .fa-overview-all-clear span{font-size:11px;color:#456b50}.fa-admin .fa-overview-note{margin:10px 0 0;color:#946200;font-size:10px;font-weight:750}' +
+        '@media(max-width:480px){.fa-admin .fa-overview-grid{gap:8px}.fa-admin .fa-overview-card{padding:12px}.fa-admin .fa-overview-card>strong{font-size:24px}.fa-admin .fa-overview-section{padding:13px}}' +
         '.fa-admin .fa-hero{position:relative;overflow:hidden;padding:22px;border-radius:17px;background:linear-gradient(135deg,#171717,#303030);color:#fff;margin:4px 0 18px}' +
         '.fa-admin .fa-hero:after{content:"";position:absolute;right:-45px;top:-85px;width:190px;height:190px;border:1px solid rgba(255,255,255,.1);border-radius:50%;box-shadow:0 0 0 22px rgba(255,255,255,.035),0 0 0 48px rgba(255,255,255,.025);pointer-events:none}' +
         '.fa-admin .fa-hero-kicker{font-size:10px;font-weight:800;letter-spacing:1.5px;color:#bdbdbd;text-transform:uppercase}' +
@@ -165,7 +222,7 @@ function renderFirstAiderManagement() {
         '.fa-admin .fa-shared-line{display:flex;flex-direction:row;align-items:flex-start;justify-content:space-between;gap:8px;margin-top:9px;padding-top:8px;border-top:1px solid #ededed;color:#777;font-size:10px}' +
         '.fa-admin .fa-shared-line strong{color:#444;font-size:11px;font-weight:650;text-align:right;overflow-wrap:anywhere}' +
         '.fa-admin .fa-volunteer-list{display:block;border:1px solid #e5e5e5;border-radius:13px;overflow:hidden;background:#fff}' +
-        '.fa-admin .fa-admin-nav{grid-template-columns:repeat(4,minmax(0,1fr));margin-top:20px}' +
+        '.fa-admin .fa-admin-nav{grid-template-columns:repeat(5,minmax(0,1fr));margin-top:20px}' +
         '.fa-admin .fa-volunteer-table-head,.fa-admin .fa-volunteer-row{display:grid;grid-template-columns:minmax(160px,1.25fr) minmax(90px,.7fr) minmax(110px,1fr) 72px 150px;align-items:center;gap:12px;padding:11px 13px}' +
         '.fa-admin .fa-volunteer-table-head{background:#242424;color:#fff;font-size:9px;font-weight:850;letter-spacing:.7px;text-transform:uppercase}' +
         '.fa-admin .fa-volunteer-row{border-top:1px solid #ededed;color:#333;font-size:11px;min-height:57px}' +
@@ -193,7 +250,7 @@ function renderFirstAiderManagement() {
         '@media(max-width:480px){.fa-equipment-list{grid-template-columns:minmax(0,1fr);gap:10px}.fa-equipment-card{padding:13px}.fa-equipment-card-head{gap:8px}.fa-equipment-pill{font-size:9px;padding:6px 9px}.fa-equipment-footer{justify-content:flex-start}.fa-equipment-state{flex:1 0 100%}}' +
         '</style><button class="back-button" onclick="showRetentionAdmin()">← System Admin</button>' +
         '<header class="system-admin-hero"><div class="system-admin-hero-copy"><span class="system-admin-kicker">CLUB OPERATIONS</span><h2>First-Aider Management</h2><p>Manage first aiders and age-group cover.</p></div></header>' +
-        '<div class="fa-summary">' +
+        (firstAiderActivePanel === "overview" ? "" : '<div class="fa-summary">' +
         (["equipment","master"].includes(firstAiderActivePanel) ?
             '<div class="fa-summary-card"><strong>' + equipmentBags.length + '</strong><span>Total bags</span></div>' +
             '<div class="fa-summary-card"><strong>' + equipmentBags.filter(b => b.issued).length + '</strong><span>Issued</span></div>' +
@@ -201,7 +258,8 @@ function renderFirstAiderManagement() {
             '<div class="fa-summary-card"><strong>' + activeVolunteers.length + '</strong><span>Active first aiders</span></div>' +
             '<div class="fa-summary-card"><strong>' + coveredCount + '<small style="font-size:14px;color:#bdbdbd"> / ' + groups.length + '</small></strong><span>Groups covered</span></div>' +
             '<div class="fa-summary-card ' + (gapCount ? 'is-gap' : '') + '"><strong>' + gapCount + '</strong><span>Gaps</span></div>') +
-        '</div>' +
+        '</div>') +
+        (firstAiderActivePanel === "overview" ? overviewContent :
         (firstAiderActivePanel === "coverage" ?
             '<section class="fa-section"><div class="fa-section-heading"><div><h3>Age groups</h3><p>Main cover and additional shared support.</p></div></div><div class="fa-coverage-grid">' +
             (coverageCards || '<div class="fa-empty">No active age groups found.</div>') + '</div></section>' :
@@ -211,8 +269,9 @@ function renderFirstAiderManagement() {
             (inactiveVolunteers.length ? '<button class="fa-inactive-toggle" type="button" onclick="toggleFirstAiderInactiveList()"><span>Inactive first aiders</span><span>' + inactiveVolunteers.length + ' · Show / hide</span></button><div id="fa-inactive-list" class="fa-volunteer-list" style="display:none;margin-top:10px">' +
             '<div class="fa-volunteer-table-head"><span>First aider</span><span>Main group</span><span>Shared groups</span><span>Status</span><span style="text-align:right">Actions</span></div>' + inactiveCards + '</div>' : '') + '</section>' :
             '<section class="fa-section"><div class="fa-section-heading"><div><h3>Equipment register</h3><p>Issued bags, age-group allocations and check dates.</p></div><button class="primary-button" onclick="showFirstAidBagForm()">＋ Add bag</button></div>' +
-            '<div class="fa-equipment-list">' + (equipmentCards || '<div class="fa-empty">No equipment bags have been added.</div>') + '</div></section>') +
+            '<div class="fa-equipment-list">' + (equipmentCards || '<div class="fa-empty">No equipment bags have been added.</div>') + '</div></section>')) +
         '<nav class="system-admin-nav fa-admin-nav" aria-label="First-aider sections">' +
+        '<button type="button" class="' + (firstAiderActivePanel === "overview" ? "is-active" : "") + '" onclick="setFirstAiderPanel(\\'overview\\')"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1"></rect><rect x="13" y="3" width="8" height="5" rx="1"></rect><rect x="13" y="10" width="8" height="11" rx="1"></rect><rect x="3" y="13" width="8" height="8" rx="1"></rect></svg><span>Overview</span></button>' +
         '<button type="button" class="' + (firstAiderActivePanel === "coverage" ? "is-active" : "") + '" onclick="setFirstAiderPanel(\'coverage\')">' +
         '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="8" height="7" rx="1"></rect><rect x="13" y="4" width="8" height="7" rx="1"></rect><rect x="3" y="13" width="8" height="7" rx="1"></rect><rect x="13" y="13" width="8" height="7" rx="1"></rect></svg><span>Coverage</span></button>' +
         '<button type="button" class="' + (firstAiderActivePanel === "volunteers" ? "is-active" : "") + '" onclick="setFirstAiderPanel(\'volunteers\')">' +
