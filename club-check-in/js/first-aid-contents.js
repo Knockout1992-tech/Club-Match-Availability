@@ -160,7 +160,7 @@
                     <option value="missing" ${item.condition_status === "missing" ? "selected" : ""}>Missing</option>
                   </select></label>
                 </div>
-                <div class="fa-bag-item-foot"><span>${item.checked_at ? "Last checked " + new Date(item.checked_at).toLocaleString("en-GB", {day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",hour12:false}) : "Not yet checked"}</span>
+                <div class="fa-bag-item-foot"><span id="fa-item-lastchecked-${Number(item.id)}">${item.checked_at ? "Last checked " + new Date(item.checked_at).toLocaleString("en-GB", {day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",hour12:false}) : "Not yet checked"}</span>
                   <div><label class="fa-checked-label"><input type="checkbox" id="fa-checked-${Number(item.id)}"> Checked now</label>
                     <button class="secondary-button small-button" onclick="saveFirstAidBagContent(${Number(item.id)},${Number(bag.id)})">Save</button>
                     <button class="secondary-button small-button" onclick="removeFirstAidBagContent(${Number(item.id)},${Number(bag.id)})">Remove</button>
@@ -211,7 +211,23 @@
         });
         if (error || !data?.success) { await appAlert(data?.message || error?.message || "The item could not be saved.", "Save failed", "danger"); return; }
         const savedItem = (bagById(bagId)?.contents || []).find(i => Number(i.id) === Number(id));
-        if (savedItem) { savedItem.expiry_date = expiry; savedItem.condition_status = condition; if (checked) { savedItem.checked_at = new Date().toISOString(); savedItem.check_batch_id = window.firstAidBagCheckBatchId; } }
+        if (savedItem) {
+            savedItem.expiry_date = expiry;
+            savedItem.condition_status = condition;
+            if (checked) {
+                savedItem.checked_at = new Date().toISOString();
+                savedItem.check_batch_id = window.firstAidBagCheckBatchId;
+            }
+        }
+        const timestamp = document.getElementById("fa-item-lastchecked-" + id);
+        if (timestamp && checked) timestamp.textContent = "Last checked " + new Date().toLocaleString("en-GB", {day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",hour12:false});
+        const saveButton = document.querySelector('button[onclick="saveFirstAidBagContent(' + Number(id) + ',' + Number(bagId) + ')"]');
+        if (saveButton) {
+            const original = saveButton.textContent;
+            saveButton.textContent = "Saved";
+            saveButton.disabled = true;
+            setTimeout(() => { if (saveButton.isConnected) { saveButton.textContent = original; saveButton.disabled = false; } }, 1200);
+        }
         if (data.inspection_complete) { if (!await loadFirstAiderAdminData()) return; showFirstAidBagContents(bagId); }
     };
 
