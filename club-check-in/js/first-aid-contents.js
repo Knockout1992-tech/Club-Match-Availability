@@ -159,8 +159,8 @@
                     <option value="missing" ${item.condition_status === "missing" ? "selected" : ""}>Missing</option>
                   </select></label>
                 </div>
-                <div class="fa-bag-item-foot"><span>${item.checked_at ? "Last checked " + dateLabel(item.checked_at.slice(0,10)) : "Not yet checked"}</span>
-                  <div><label class="fa-checked-label"><input type="checkbox" id="fa-checked-${Number(item.id)}" ${item.checked_at ? "checked" : ""}> Checked now</label>
+                <div class="fa-bag-item-foot"><span>${item.checked_at ? "Last checked " + new Date(item.checked_at).toLocaleString("en-GB", {day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",hour12:false}) : "Not yet checked"}</span>
+                  <div><label class="fa-checked-label"><input type="checkbox" id="fa-checked-${Number(item.id)}"> Checked now</label>
                     <button class="secondary-button small-button" onclick="saveFirstAidBagContent(${Number(item.id)},${Number(bag.id)})">Save</button>
                     <button class="secondary-button small-button" onclick="removeFirstAidBagContent(${Number(item.id)},${Number(bag.id)})">Remove</button>
                   </div>
