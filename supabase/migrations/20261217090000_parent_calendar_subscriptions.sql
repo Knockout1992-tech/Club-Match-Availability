@@ -6,7 +6,7 @@ create table if not exists public.parent_calendar_subscriptions (
   revoked_at timestamptz,
   last_accessed_at timestamptz
 );
-create index if not exists idx_parent_calendar_subscriptions_active
+create unique index if not exists idx_parent_calendar_subscriptions_active
   on public.parent_calendar_subscriptions(parent_access_id)
   where revoked_at is null;
 alter table public.parent_calendar_subscriptions enable row level security;
