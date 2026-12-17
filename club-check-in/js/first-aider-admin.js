@@ -105,7 +105,7 @@ function renderFirstAiderManagement() {
         const expired = items.some(item => item.expiry_date && item.expiry_date < todayKey);
         const missingExpiry = items.some(item => item.expiry_required && !item.expiry_date);
         const damaged = items.some(item => item.condition_status === "damaged" || item.condition_status === "missing");
-        const unchecked = items.some(item => !item.checked_at);
+        const unchecked = items.some(item => !bag.last_check_batch_id || item.check_batch_id !== bag.last_check_batch_id);
         const approaching = items.some(item => item.expiry_date && item.expiry_date >= todayKey && item.expiry_date <= soonKey);
         const last = bag.last_checked_at || null;
         const next = items.map(item => item.expiry_date).filter(date => date && date >= todayKey).sort()[0] || null;
