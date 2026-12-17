@@ -111,6 +111,14 @@ function openFirstAiderManagement() {
     showFirstAiderManagement();
 }
 
+function firstAiderReturnLabel() {
+    if (firstAiderReturnContext?.role === "coach") return "← Coach dashboard";
+    if (firstAiderReturnContext?.role === "senior") return "← Admin dashboard";
+    if (currentUserRoles?.includes("coach")) return "← Coach dashboard";
+    if (currentUserRoles?.includes("admin")) return "← Admin dashboard";
+    return "← Dashboard";
+}
+
 function returnToPrimaryRole() {
     if (!Array.isArray(currentUserRoles) || !currentUserRoles.includes("first_aider")) return;
 
