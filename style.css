@@ -676,3 +676,34 @@ input:focus,select:focus{border-color:#555;box-shadow:0 0 0 3px rgba(0,0,0,.08)}
  .landing-nav-copy strong{font-size:13px}
  .landing-nav-copy small{font-size:9px}
 }
+
+
+/* Restore the original parent landing-page design */
+.landing-page{max-width:850px;margin:0 auto;padding:16px 15px 24px}
+.landing-hero{position:relative;overflow:hidden;background:#e8e8e8;color:#111;border:1px solid #dedede;border-radius:18px;padding:30px 26px;margin-bottom:16px;box-shadow:0 4px 16px rgba(0,0,0,.045)}
+.landing-hero:after{content:"";position:absolute;width:210px;height:210px;border:1px solid rgba(0,0,0,.055);border-radius:50%;right:-75px;top:-95px;box-shadow:0 0 0 24px rgba(0,0,0,.018),0 0 0 50px rgba(0,0,0,.012);pointer-events:none;display:block}
+.landing-kicker,.footer-kicker{font-size:11px;letter-spacing:1.8px;font-weight:800;color:#666;margin:0 0 15px}
+.landing-hero h1{font-size:clamp(34px,7vw,49px);line-height:1.02;letter-spacing:-1.4px;margin:0 0 14px;max-width:550px}
+.landing-hero h1 span{color:#555}
+.landing-intro{font-size:16px;color:#444;max-width:470px;margin:0}
+.landing-rule{height:3px;width:48px;background:#111;margin:22px 0 12px}
+.landing-note{font-size:13px;color:#666;margin:0;letter-spacing:.2px}
+.landing-options{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.landing-card{background:#fff;border:1px solid #ddd;border-radius:16px;padding:20px;box-shadow:0 2px 9px rgba(0,0,0,.045);display:flex;flex-direction:column}
+.landing-card .eyebrow{margin:0;font-size:10px;letter-spacing:1px}
+.landing-card h2{font-size:23px;margin:0 0 7px}
+.landing-card>p:not(.eyebrow){font-size:14px;color:#666;margin:0 0 15px}
+.landing-card .form-group{margin-bottom:12px}
+.landing-card label{font-size:13px}
+.landing-card input{padding:12px;border-radius:9px}
+.landing-card button,.landing-card .new-members-link{width:100%;min-height:48px;margin-top:3px;display:flex;align-items:center;justify-content:center;gap:8px;background:#111;color:#fff;text-decoration:none;border-radius:9px;font-weight:700;padding:12px 16px}
+.landing-card .new-members-link{margin-top:auto}
+.pwa-install-card{max-width:620px;margin:16px auto 0;padding:20px}
+.pwa-install-card[hidden]{display:none}
+.pwa-install-card .pwa-install-help{font-size:13px;color:#555;margin:12px 0 0;line-height:1.5}
+@media(max-width:620px){
+ .landing-options{grid-template-columns:1fr}
+ .landing-hero{padding:25px 21px}
+ .landing-card{padding:18px}
+ .landing-card .new-members-link{margin-top:6px}
+}
