@@ -126,7 +126,7 @@ function renderFirstAiderManagement() {
           '</h4><p>' + (ageGroupNames.length ? firstAiderEscape((bag.issued ? 'Covers: ' : 'Planned for: ') + ageGroupNames.join(", ")) : (bag.issued ? 'No age groups allocated' : 'No planned age groups')) + '</p></div><span class="fa-equipment-pill ' +
           (bag.issued ? 'fa-equipment-issued' : 'fa-equipment-not-issued') + '">' + (bag.issued ? 'Issued' : 'Not issued') + '</span></div>' +
           '<div class="fa-equipment-meta"><div><span>Bag contact</span><strong>' + firstAiderEscape(bag.bag_contact_name || 'Not assigned') +
-          '</strong></div><div><span>Last checked</span><strong>' + (readiness.last ? new Date(readiness.last).toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}) : 'Not checked') +
+          '</strong></div><div><span>Last checked</span><strong>' + (readiness.last ? new Date(readiness.last).toLocaleDateString('en-GB') : 'Not checked') +
           '</strong></div><div><span>Next expiry</span><strong>' + dateLabel(readiness.next) + '</strong></div></div>' +
           '<div class="fa-equipment-footer"><span class="fa-equipment-state ' + readiness.statusClass + '">' + firstAiderEscape(readiness.status) + '</span>' +
           '<button class="secondary-button small-button" onclick="showFirstAidBagContents(' + Number(bag.id) + ')">Contents</button> ' +
