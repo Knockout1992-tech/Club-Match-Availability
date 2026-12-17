@@ -1,0 +1,20 @@
+{
+  "id": "/",
+  "name": "Rushden & Higham RUFC – Mini Section",
+  "short_name": "R&H Mini Rugby",
+  "description": "Your Mini Section fixtures, events and family availability.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#000000",
+  "icons": [
+    {
+      "src": "/RHRFC.jpg",
+      "sizes": "any",
+      "type": "image/jpeg",
+      "purpose": "any"
+    }
+  ]
+}
