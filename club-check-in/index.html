@@ -60,7 +60,7 @@
 <script src="js/senior.js"></script>
 
 <script src="js/retention-admin.js?v=system-admin-retention-5"></script>
-<script src="js/first-aider-admin.js?v=first-aider-role-3"></script>
+<script src="js/first-aider-admin.js?v=first-aider-role-4"></script>
 <script src="js/first-aid-contents.js?v=first-aid-contents-4"></script>
 <script src="js/dummy-data-admin.js?v=dummy-data-admin-1"></script>
 <script src="js/personal-data-admin.js?v=personal-data-retention-4"></script>
@@ -443,7 +443,7 @@ async function showCoachDashboard() {
                         <button class="coach-dashboard-admin-button" onclick="showAdminDashboardFromCoach()" aria-label="Open Admin area"><span>Admin area</span><span aria-hidden="true">↗</span></button>
                     ` : ""}
                     ${currentUserRoles.includes("first_aider") ? `
-                        <button class="coach-dashboard-admin-button" onclick="openFirstAiderManagement()" aria-label="Open First Aider Management"><span>First Aider Management</span><span aria-hidden="true">↗</span></button>
+                        <button class="coach-dashboard-admin-button" onclick="openFirstAiderManagement()" aria-label="Open First Aider Management"><span>First aid</span><span aria-hidden="true">↗</span></button>
                     ` : ""}
                 </div>
             </header>
@@ -2049,7 +2049,7 @@ function showSeniorDashboard() {
                     ` : ""}
                     ${currentPersonID && currentUserRoles.includes("first_aider") ? `
                         <button class="admin-dashboard-coach" onclick="openFirstAiderManagement()">
-                            <span>First Aider Management</span><span aria-hidden="true">↗</span>
+                            <span>First aid</span><span aria-hidden="true">↗</span>
                         </button>
                     ` : ""}
                 </div>
