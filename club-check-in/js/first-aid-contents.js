@@ -24,7 +24,43 @@
               </div>
             </div>`).join("");
         renderShell(`
-          <div class="card season-planner-shell sp-event-editor-page fa-editor-page">
+          <div class="card season-planner-shell sp-event-editor-page fa-editor-page fa-contents-screen"><style>
+.fa-contents-screen{max-width:960px!important;margin:0 auto!important;padding:clamp(14px,3vw,24px)!important}
+.fa-contents-screen .sp-form-panel{display:block!important;width:100%!important;box-sizing:border-box!important;margin:16px 0!important;padding:18px!important;border:1px solid #dedede!important;border-radius:14px!important;background:#fff!important}
+.fa-contents-screen .sp-form-panel h3{margin:0 0 14px!important;font-size:16px!important;line-height:1.35!important}
+.fa-contents-screen .form-group{display:block!important;margin:0 0 18px!important}
+.fa-contents-screen .form-group>label{display:block!important;margin:0 0 8px!important;font-size:13px!important;font-weight:750!important}
+.fa-contents-screen .text-input,.fa-contents-screen input[type=date],.fa-contents-screen select{box-sizing:border-box!important;width:100%!important;min-height:46px!important;margin-top:8px!important;padding:10px 12px!important;border:1px solid #c9c9c9!important;border-radius:9px!important;background:#fff!important;color:#222!important;font-size:15px!important}
+.fa-contents-screen .fa-bag-items{display:flex!important;flex-direction:column!important;gap:18px!important;width:100%!important}
+.fa-contents-screen .fa-bag-item{box-sizing:border-box!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:18px!important;width:100%!important;min-width:0!important;padding:18px!important;border:1px solid #d8d8d8!important;border-radius:14px!important;background:#fafafa!important}
+.fa-contents-screen .fa-bag-item-head{display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:9px!important;width:100%!important;padding:0 0 14px!important;border-bottom:1px solid #dedede!important}
+.fa-contents-screen .fa-bag-item-head strong{display:block!important;width:100%!important;font-size:16px!important;line-height:1.4!important;color:#202020!important}
+.fa-contents-screen .fa-item-alert,.fa-contents-screen .fa-item-ok{display:inline-flex!important;align-self:flex-start!important;padding:6px 11px!important;border-radius:20px!important;font-size:11px!important;font-weight:800!important;line-height:1.25!important;background:#fde8e8!important;color:#a51f1f!important}
+.fa-contents-screen .fa-item-ok{background:#e6f4eb!important;color:#176b37!important}
+.fa-contents-screen .fa-bag-item-fields{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:16px!important;width:100%!important;margin:0!important}
+.fa-contents-screen .fa-bag-item-fields label{display:block!important;width:100%!important;font-size:13px!important;font-weight:750!important;line-height:1.4!important;color:#444!important}
+.fa-contents-screen .fa-bag-item-fields input,.fa-contents-screen .fa-bag-item-fields select{display:block!important;box-sizing:border-box!important;width:100%!important;min-height:46px!important;margin-top:8px!important;padding:10px 12px!important;border:1px solid #c9c9c9!important;border-radius:9px!important;background:#fff!important;font-size:15px!important}
+.fa-contents-screen .fa-bag-item-foot{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:14px!important;width:100%!important;padding-top:14px!important;border-top:1px solid #dedede!important;font-size:13px!important;line-height:1.5!important;color:#555!important}
+.fa-contents-screen .fa-bag-item-foot>div{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:10px!important;flex-wrap:wrap!important;width:100%!important}
+.fa-contents-screen .fa-checked-label{display:inline-flex!important;align-items:center!important;gap:8px!important;font-size:13px!important;font-weight:700!important}
+.fa-contents-screen .fa-checked-label input{width:18px!important;height:18px!important;margin:0!important}
+.fa-contents-screen .fa-bag-item-foot button,.fa-contents-screen .fa-catalogue-actions button{width:auto!important;min-height:38px!important;padding:8px 13px!important;font-size:12px!important;white-space:nowrap!important}
+.fa-contents-screen .fa-catalogue-list{display:flex!important;flex-direction:column!important;gap:12px!important}
+.fa-contents-screen .fa-catalogue-row{display:flex!important;flex-wrap:wrap!important;align-items:center!important;justify-content:space-between!important;gap:14px!important;padding:15px!important;border:1px solid #dedede!important;border-radius:12px!important;background:#fafafa!important}
+.fa-contents-screen .fa-catalogue-copy{flex:1 1 180px!important;min-width:0!important}
+.fa-contents-screen .fa-catalogue-copy strong{display:block!important;font-size:14px!important;line-height:1.4!important;color:#222!important}
+.fa-contents-screen .fa-catalogue-copy span{display:block!important;margin-top:6px!important;font-size:11px!important;line-height:1.4!important;color:#777!important}
+.fa-contents-screen .fa-catalogue-actions{display:flex!important;flex-wrap:wrap!important;gap:8px!important}
+.fa-contents-screen .fa-expiry-toggle{display:flex!important;align-items:flex-start!important;gap:12px!important;padding:14px!important;border:1px solid #ddd!important;border-radius:11px!important;background:#fafafa!important}
+.fa-contents-screen .fa-expiry-toggle input{flex:0 0 auto!important;width:18px!important;height:18px!important;margin:2px 0 0!important}
+.fa-contents-screen .fa-expiry-toggle span,.fa-contents-screen .fa-expiry-toggle strong,.fa-contents-screen .fa-expiry-toggle small{display:block!important;line-height:1.45!important}
+.fa-contents-screen .fa-expiry-toggle strong{font-size:13px!important}
+.fa-contents-screen .fa-expiry-toggle small{margin-top:4px!important;font-size:11px!important;color:#777!important}
+.fa-contents-screen .fa-content-nav{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:7px!important;margin:20px 0 4px!important}
+.fa-contents-screen .fa-content-nav button{display:flex!important;align-items:center!important;justify-content:center!important;min-width:0!important;min-height:48px!important;padding:8px 4px!important;border:1px solid #dedede!important;border-radius:11px!important;background:#f7f7f7!important;color:#555!important;font-size:10px!important;font-weight:750!important}
+.fa-contents-screen .fa-content-nav button.is-active{background:#242424!important;border-color:#242424!important;color:#fff!important}
+@media(max-width:480px){.fa-contents-screen{padding:12px!important}.fa-contents-screen .sp-form-panel{padding:15px!important}.fa-contents-screen .fa-bag-item{padding:16px!important}.fa-contents-screen .fa-content-nav button{font-size:9px!important}}
+</style>
             <button class="back-button" onclick="setFirstAiderPanel('equipment')">← Equipment register</button>
             <div class="sp-editor-page-heading"><div><h2>Master contents</h2><p>Reusable equipment items. Expiry and check details are recorded separately for each bag.</p></div></div>
             <section class="sp-form-panel"><h3>${edit ? "Edit catalogue item" : "Add catalogue item"}</h3>
@@ -44,6 +80,7 @@
               <button type="button" onclick="setFirstAiderPanel('equipment')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5z"></path><path d="M4 7.5 12 12l8-4.5M12 12v9"></path></svg><span>Equipment</span></button>
               <button type="button" class="is-active" onclick="setFirstAiderPanel('master')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h14v15H5z"></path><path d="M8 8h8M8 12h8M8 16h5"></path></svg><span>Master contents</span></button>
             </nav>
+            <nav class="fa-content-nav" aria-label="First-aider sections"><button type="button" onclick="setFirstAiderPanel('coverage')">Coverage</button><button type="button" onclick="setFirstAiderPanel('volunteers')">Volunteers</button><button type="button" onclick="setFirstAiderPanel('equipment')">Equipment</button><button type="button" class="is-active" onclick="setFirstAiderPanel('master')">Master contents</button></nav>
           </div>`);
     };
 
@@ -137,6 +174,7 @@
             <section class="sp-form-panel"><h3>Bag contents</h3><p class="sp-field-hint">No quantities or bag-owner stock management. Each selected item has its own expiry and check details.</p>
               <div class="fa-bag-items">${rows || '<div class="fa-empty">No contents have been added to this bag.</div>'}</div>
             </section>
+            <nav class="fa-content-nav" aria-label="First-aider sections"><button type="button" onclick="setFirstAiderPanel('coverage')">Coverage</button><button type="button" onclick="setFirstAiderPanel('volunteers')">Volunteers</button><button type="button" class="is-active" onclick="setFirstAiderPanel('equipment')">Equipment</button><button type="button" onclick="setFirstAiderPanel('master')">Master contents</button></nav>
           </div>`);
     };
 
