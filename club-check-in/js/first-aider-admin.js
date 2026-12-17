@@ -194,7 +194,7 @@ function renderFirstAiderManagement() {
         (["equipment","master"].includes(firstAiderActivePanel) ?
             '<div class="fa-summary-card"><strong>' + equipmentBags.length + '</strong><span>Total bags</span></div>' +
             '<div class="fa-summary-card"><strong>' + equipmentBags.filter(b => b.issued).length + '</strong><span>Issued</span></div>' +
-            '<div class="fa-summary-card ' + (equipmentBags.filter(b => bagReadiness(b).status !== "Ready").length ? 'is-gap' : '') + '"><strong>' + equipmentBags.filter(b => bagReadiness(b).status !== "Ready").length + '</strong><span>Bags needing review</span></div>' :
+            '<div class="fa-summary-card ' + (equipmentBags.filter(b => b.issued && bagReadiness(b).status !== "Ready").length ? 'is-gap' : '') + '"><strong>' + equipmentBags.filter(b => b.issued && bagReadiness(b).status !== "Ready").length + '</strong><span>Bags needing review</span></div>' :
             '<div class="fa-summary-card"><strong>' + activeVolunteers.length + '</strong><span>Active volunteers</span></div>' +
             '<div class="fa-summary-card"><strong>' + coveredCount + '<small style="font-size:14px;color:#bdbdbd"> / ' + groups.length + '</small></strong><span>Groups covered</span></div>' +
             '<div class="fa-summary-card ' + (gapCount ? 'is-gap' : '') + '"><strong>' + gapCount + '</strong><span>Gaps</span></div>') +
