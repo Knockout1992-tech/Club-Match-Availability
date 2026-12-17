@@ -162,6 +162,14 @@ function renderFirstAiderManagement() {
     const upcomingExpiryBags = issuedBags.filter(b =>
         (b.contents || []).some(item => item.expiry_date && item.expiry_date >= todayKey && item.expiry_date <= soonKey)
     );
+    // Count each issued bag once if either its scheduled check or any item expiry
+    // falls within the rolling 30-day review window.
+    const upcomingReviewBags = issuedBags.filter(b =>
+        (b.next_check_due_date && b.next_check_due_date >= todayKey && b.next_check_due_date <= soonKey) ||
+        (b.contents || []).some(item =>
+            item.expiry_date && item.expiry_date >= todayKey && item.expiry_date <= soonKey
+        )
+    );
     const attentionRow = (symbol, title, detail, count, tone, panel) =>
         '<button type="button" class="fa-overview-alert ' + tone + '" onclick="setFirstAiderPanel(\'' + panel + '\')">' +
         '<span class="fa-overview-alert-icon">' + symbol + '</span><span class="fa-overview-alert-copy"><strong>' + title +
@@ -177,8 +185,11 @@ function renderFirstAiderManagement() {
             '<strong class="' + (unassignedFirstAiders.length ? 'has-issues' : 'is-clear') + '">' + (unassignedFirstAiders.length || '✓') + '</strong><p>' + (unassignedFirstAiders.length ? 'Active first aiders without assignment' : 'All active first aiders assigned') + '</p>' +
             '<span class="fa-overview-foot ' + (unassignedFirstAiders.length ? 'is-warning' : 'is-good') + '">' + (unassignedFirstAiders.length ? 'Needs attention' : 'Assignments look good') + '</span></button>' +
           '<button type="button" class="fa-overview-card is-equipment" onclick="setFirstAiderPanel(\'equipment\')"><div class="fa-overview-card-top"><span class="fa-overview-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M12 11v6M9 14h6"/></svg></span><span class="fa-overview-label">EQUIPMENT</span></div>' +
-            '<strong class="' + (equipmentIssueCount ? 'has-issues' : 'is-clear') + '">' + (equipmentIssueCount || '✓') + '</strong><p>' + (equipmentIssueCount ? 'Issued bags needing review' : 'All issued bags look ready') + '</p>' +
-            '<span class="fa-overview-foot ' + (equipmentIssueCount ? 'is-warning' : 'is-good') + '">' + (equipmentIssueCount ? 'Check bag readiness' : 'No outstanding bag issues') + '</span></button>' +
+            '<strong class="' + (equipmentIssueCount ? 'has-issues' : 'is-clear') + '">' + (equipmentIssueCount || '✓') + '</strong><p>' + (equipmentIssueCount ? 'Issued bags needing attention' : 'No current bag readiness issues') + '</p>' +
+            '<span class="fa-overview-foot ' + (equipmentIssueCount ? 'is-warning' : 'is-good') + '">' + (equipmentIssueCount ? 'Check bag readiness' : 'Current checks look good') + '</span></button>' +
+          '<button type="button" class="fa-overview-card is-reviews" onclick="setFirstAiderPanel(\'equipment\')"><div class="fa-overview-card-top"><span class="fa-overview-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="17" rx="2"/><path d="M8 2.5v4M16 2.5v4M3 9.5h18M8 14h3M8 17h7"/></svg></span><span class="fa-overview-label">REVIEWS COMING UP</span></div>' +
+            '<strong class="' + (upcomingReviewBags.length ? 'has-issues' : 'is-clear') + '">' + (upcomingReviewBags.length || '✓') + '</strong><p>' + (upcomingReviewBags.length ? 'Issued bags with a check or item expiry due in 30 days' : 'No checks or item expiries due in the next 30 days') + '</p>' +
+            '<span class="fa-overview-foot ' + (upcomingReviewBags.length ? 'is-warning' : 'is-good') + '">' + (upcomingReviewBags.length ? 'Plan upcoming reviews' : 'Upcoming schedule looks clear') + '</span></button>' +
         '</section>';
 
     renderShell(
