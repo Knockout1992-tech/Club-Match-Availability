@@ -2,7 +2,6 @@ const BASE="https://muxxlewtqhpckhoqeinn.supabase.co/functions/v1/";
 const URLS={fixture:BASE+"get_fixture",submit:BASE+"submit_availability",home:BASE+"parent_home",manage:BASE+"manage_submission",family:BASE+"manage_parent_family",calendar:BASE+"parent_calendar"};
 const params=new URLSearchParams(location.search);let fixtureToken=params.get("fixture"),groups=[],parentName="",parentPin="",mode="new",activeFixture=null,activeSubmission=null,parentFixtures=[],parentHomeCards=[],activeEventFilter="all";
 let lockHeartbeatTimer=null,activeLockToken=null,editLockLost=false,familyInviteToken=params.get("family_invite");
-let activeParentTab="home";
 const el=id=>document.getElementById(id);
 const loading=el("loading"),home=el("parent-home"),events=el("events-section"),fixtureBox=el("fixture"),formBox=el("availability-form"),message=el("message"),childrenBox=el("children"),successModal=el("success-modal");
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));}
@@ -71,7 +70,7 @@ async function loadHome(name,pin=parentPin){
 }
 function renderEvents(){
 hide();events.hidden=false;
-el("welcome-heading").textContent="Welcome back";
+el("welcome-heading").textContent="Upcoming fixtures & events";
 const eventsList=el("events-list");if(!eventsList){showMessage("The parent calendar has not loaded correctly. Please refresh the page.",true);return;}eventsList.innerHTML="";
 el("events-empty").hidden=true;
 const calendar=window.parentCalendarEvents||[];
@@ -122,21 +121,11 @@ optionGroups.forEach(group=>{const ageSets=new Set(group.map(card=>card.dataset.
 cards.sort((a,b)=>Date.parse(a.dataset.eventDate+"T12:00:00")-Date.parse(b.dataset.eventDate+"T12:00:00"));
 parentHomeCards=cards;
 cards.forEach(card=>el("events-list").appendChild(card));
- const preview=el("home-next-event");
- if(preview){preview.innerHTML="";if(cards.length){const next=cards[0].cloneNode(true);const originalButton=cards[0].querySelector("button");const previewButton=next.querySelector("button");if(previewButton&&originalButton)previewButton.addEventListener("click",()=>originalButton.click());preview.appendChild(next);}else preview.innerHTML='<div class="empty-next-up">No upcoming events just yet. Check back soon!</div>';}
 const needed=cards.filter(c=>c.dataset.responseState==="needed").length;
 const responded=cards.filter(c=>c.dataset.responseState==="responded").length;
 const summary=el("home-summary");if(!summary){showMessage("The parent calendar summary has not loaded correctly. Please refresh the page.",true);return;}summary.innerHTML='<div class="summary-item"><strong>'+cards.length+'</strong><span>Events</span></div><div class="summary-item"><strong>'+needed+'</strong><span>Need response</span></div><div class="summary-item"><strong>'+responded+'</strong><span>Responses recorded</span></div>';
 applyEventFilter();
- setParentTab("home");
 }
-function setParentTab(tab){
- const allowed=["home","fixtures","account"];if(!allowed.includes(tab))tab="home";activeParentTab=tab;
- allowed.forEach(name=>{const view=el("parent-view-"+name);if(view)view.hidden=name!==tab;});
- document.querySelectorAll("[data-parent-tab]").forEach(button=>{const active=button.dataset.parentTab===tab;button.classList.toggle("active",active);if(active)button.setAttribute("aria-current","page");else button.removeAttribute("aria-current");});
-}
-document.querySelectorAll("[data-parent-tab]").forEach(button=>button.addEventListener("click",()=>setParentTab(button.dataset.parentTab)));
-document.querySelectorAll("[data-go-tab]").forEach(button=>button.addEventListener("click",()=>setParentTab(button.dataset.goTab)));
 const shareAccessToggle=el("share-access-toggle");
 shareAccessToggle?.addEventListener("click",()=>{const panel=el("family-panel");const opening=panel.hidden;panel.hidden=!opening;shareAccessToggle.setAttribute("aria-expanded",String(opening));shareAccessToggle.querySelector("span").textContent=opening?"−":"＋";if(opening)panel.scrollIntoView({behavior:"smooth",block:"nearest"});});
 function showFamilyFeedback(text,error=false){const box=el("family-feedback");if(!box)return;box.textContent=text;box.hidden=false;box.classList.toggle("error-message",error);}
@@ -183,7 +172,7 @@ function applyEventFilter(){
 }
 document.querySelectorAll("[data-event-filter]").forEach(button=>button.addEventListener("click",()=>{activeEventFilter=button.dataset.eventFilter;applyEventFilter();}));
 el("parent-lookup-form").addEventListener("submit",async e=>{e.preventDefault();const b=el("lookup-button");b.disabled=true;b.textContent="Checking...";await loadHome(el("lookup-parent-name").value,el("lookup-parent-pin").value);b.disabled=false;b.textContent="Continue";});
-el("change-name").addEventListener("click",()=>{parentName="";parentPin="";parentFixtures=[];window.parentCalendarEvents=[];el("lookup-parent-name").value="";el("lookup-parent-pin").value="";showHome();});
+el("change-name").addEventListener("click",()=>{parentName="";parentPin="";el("lookup-parent-name").value="";el("lookup-parent-pin").value="";showHome();});
 function showFixture(data){const f=data.fixture;el("opposition").textContent=f.opposition;let d='<p><strong>'+date(f.fixture_date)+'</strong></p><p>'+(f.fixture_type==="home"?"Home fixture":"Away fixture")+'</p>';if(f.kick_off_time)d+='<p>Kick-off: '+esc(f.kick_off_time.slice(0,5))+'</p>';if(f.venue)d+='<p>Venue: '+esc(f.venue)+'</p>';const address=f.venue_address||f.venue;if(f.venue_address)d+='<p>'+esc(f.venue_address)+'</p>';if(address)d+='<p><a class="maps-link" href="'+esc(mapsUrl(address))+'" target="_blank" rel="noopener">Open in Google Maps</a></p>';if(f.response_deadline)d+='<p>Responses requested by: '+date(f.response_deadline)+'</p>';el("fixture-details").innerHTML=d;fixtureBox.hidden=false;formBox.hidden=false;}
 function addChild(child=null){const cards=childrenBox.querySelectorAll(".child-card");if(cards.length>=20){showFormFeedback("You can add a maximum of 20 children to one response.");return;}clearFormFeedback();const opts=groups.map(g=>'<option value="'+Number(g.id)+'" '+(child&&Number(child.age_group_id)===Number(g.id)?"selected":"")+'>'+esc(g.display_name||g.age_group)+'</option>').join("");const card=document.createElement("div");card.className="child-card";card.dataset.id=child?.id||"";const saved=mode==="edit"&&!!child?.id;const schoolYear=String(child?.school_year||"").match(/[0-9]+/)?.[0]||"";card.innerHTML='<div class="child-card-heading"><h3>Child '+(cards.length+1)+'</h3>'+(saved?"":'<button type="button" class="remove-child" aria-label="Remove this child">Remove</button>')+'</div><div class="form-group"><label>Child&#39;s full name</label><input class="child-name" maxlength="100" required value="'+esc(child?.child_name||"")+'" '+(saved?"readonly":"")+'></div><div class="form-group"><label>Age group</label><select class="child-group" required '+(saved?"disabled":"")+'><option value="">Select age group</option>'+opts+'</select></div><div class="form-group"><label>School year</label><input class="child-year" type="number" inputmode="numeric" min="1" max="13" step="1" placeholder="Optional" value="'+esc(schoolYear)+'" '+(saved?"readonly":"")+'></div><div class="form-group"><label>Availability</label><select class="child-availability"><option value="available" '+(child?.availability==="available"?"selected":"")+'>Available</option><option value="unavailable" '+(child?.availability==="unavailable"?"selected":"")+'>Unavailable</option><option value="unsure" '+(child?.availability==="unsure"?"selected":"")+'>Unsure</option></select></div>';const rm=card.querySelector(".remove-child");if(rm)rm.onclick=()=>{card.remove();[...childrenBox.querySelectorAll(".child-card")].forEach((c,i)=>c.querySelector("h3").textContent="Child "+(i+1));};childrenBox.appendChild(card);}
 function newResponse(f){clearFormFeedback();el("submit-button").disabled=false;mode="new";activeFixture=f;activeSubmission=null;fixtureToken=f.fixture_token;groups=f.age_groups||[];if(!fixtureToken){showMessage("This fixture is currently unavailable for online responses.",true);return;}hide();formBox.hidden=false;if(home.classList.contains("fixture-entry"))fixtureBox.hidden=false;el("form-heading").textContent="Player availability";el("form-intro").textContent="Please tell us whether your child or children can attend "+f.opposition+".";el("parent-name-group").hidden=true;el("parent-name").value=parentName;el("add-child").hidden=false;el("add-child").disabled=false;el("submit-button").textContent="Submit availability";childrenBox.innerHTML="";addChild();}
