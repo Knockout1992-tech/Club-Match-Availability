@@ -139,8 +139,12 @@ function returnToPrimaryRole() {
     if (destination?.role === "coach" && currentUserRoles.includes("coach")) {
         currentRole = "coach";
         currentAgeGroup = destination.ageGroup;
-        selectedAgeGroups = destination.selectedAgeGroups;
-        showCoachAgeGroups();
+        selectedAgeGroups = Array.isArray(destination.selectedAgeGroups)
+            ? [...destination.selectedAgeGroups]
+            : [];
+
+        // Return to the active Coach dashboard, not the age-group selection screen.
+        showCoachDashboard();
         return;
     }
 
@@ -152,9 +156,9 @@ function returnToPrimaryRole() {
 
     if (currentUserRoles.includes("coach")) {
         currentRole = "coach";
-        currentAgeGroup = null;
-        selectedAgeGroups = [];
-        showCoachAgeGroups();
+        selectedAgeGroups = getAssignedCoachAgeGroups();
+        currentAgeGroup = selectedAgeGroups[0] || null;
+        showCoachDashboard();
         return;
     }
 
