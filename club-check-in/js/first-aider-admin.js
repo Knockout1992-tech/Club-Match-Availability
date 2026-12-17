@@ -1,6 +1,6 @@
 /* =========================================================
    FIRST-AIDER MANAGEMENT
-   System Admin only. Volunteers are not app users.
+   Available to System Admin and the restricted First Aider role.
    Presentation refresh only; existing RPCs and safeguards retained.
    ========================================================= */
 
@@ -12,9 +12,9 @@ function firstAiderEscape(value) {
 }
 
 async function loadFirstAiderAdminData() {
-    if (!requireSystemAdminSession()) return false;
+    if (!requireFirstAiderManagementSession()) return false;
     const { data, error } = await supabaseClient.rpc("get_first_aider_admin_data", {
-        system_admin_pin: currentSystemAdminPIN
+        system_admin_pin: getFirstAiderManagementCredential()
     });
     if (error || !data) {
         await appAlert("Unable to load first-aider information. Please try again.", "First-aider data unavailable", "danger");
@@ -25,7 +25,7 @@ async function loadFirstAiderAdminData() {
 }
 
 async function showFirstAiderManagement() {
-    if (!requireSystemAdminSession()) return;
+    if (!requireFirstAiderManagementSession()) return;
     if (!await loadFirstAiderAdminData()) return;
     renderFirstAiderManagement();
 }
@@ -35,7 +35,7 @@ function firstAiderGroupLabel(group) {
 }
 
 function setFirstAiderPanel(panel) {
-    if (!requireSystemAdminSession()) return;
+    if (!requireFirstAiderManagementSession()) return;
     if (!["overview", "coverage", "volunteers", "equipment", "master"].includes(panel)) return;
     firstAiderActivePanel = panel;
     if (panel === "master") { showFirstAidMasterContents(); return; }
@@ -52,7 +52,7 @@ window.renderFirstAiderNavigation = function (active) {
 };
 
 function renderFirstAiderManagement() {
-    if (!requireSystemAdminSession() || !firstAiderAdminData) return;
+    if (!requireFirstAiderManagementSession() || !firstAiderAdminData) return;
 
     const groups = (firstAiderAdminData.age_groups || []).filter(g => g.active);
     const volunteers = firstAiderAdminData.volunteers || [];
@@ -302,7 +302,7 @@ function toggleFirstAiderInactiveList() {
 }
 
 function showFirstAidBagForm(bagId) {
-    if (!requireSystemAdminSession() || !firstAiderAdminData) return;
+    if (!requireFirstAiderManagementSession() || !firstAiderAdminData) return;
     const bag = bagId == null ? null : (firstAiderAdminData.equipment_bags || []).find(item => Number(item.id) === Number(bagId));
     if (bagId != null && !bag) return;
     const groups = (firstAiderAdminData.age_groups || []).filter(group => group.active);
@@ -325,12 +325,12 @@ function showFirstAidBagForm(bagId) {
         '<div class="sp-editor-actions"><button class="primary-button" onclick="saveFirstAidBag(' + (bag ? Number(bag.id) : 'null') + ')">Save bag</button><button class="secondary-button" onclick="setFirstAiderPanel(\'equipment\')">Cancel</button></div></section></div>');
 }
 async function saveFirstAidBag(id) {
-    if (!requireSystemAdminSession()) return;
+    if (!requireFirstAiderManagementSession()) return;
     const issued = document.getElementById("fa-bag-issued")?.value === "true";
     const contact = document.getElementById("fa-bag-contact")?.value || null;
     const selected = Array.from(document.querySelectorAll(".fa-bag-group:checked"));
     const { data, error } = await supabaseClient.rpc("save_first_aid_bag", {
-        system_admin_pin: currentSystemAdminPIN, requested_id: id == null ? null : Number(id),
+        system_admin_pin: getFirstAiderManagementCredential(), requested_id: id == null ? null : Number(id),
         requested_issued: issued, requested_contact_person_id: contact,
         requested_age_group_ids: selected.map(input => Number(input.value))
     });
@@ -342,7 +342,7 @@ async function saveFirstAidBag(id) {
     const nextCheckDate = document.getElementById("fa-bag-next-check")?.value;
     if (savedBagId && document.getElementById("fa-bag-next-check")) {
         const dateResult = await supabaseClient.rpc("set_first_aid_bag_next_check_date", {
-            system_admin_pin: currentSystemAdminPIN,
+            system_admin_pin: getFirstAiderManagementCredential(),
             requested_bag_id: savedBagId,
             requested_next_check_due_date: nextCheckDate || null
         });
@@ -357,7 +357,7 @@ async function saveFirstAidBag(id) {
 }
 
 function showFirstAiderForm(volunteer) {
-    if (!requireSystemAdminSession() || !firstAiderAdminData) return;
+    if (!requireFirstAiderManagementSession() || !firstAiderAdminData) return;
     const groups = (firstAiderAdminData.age_groups || []).filter(g => g.active);
     if (!groups.length) {
         appAlert("There are no active age groups available.", "No age groups", "warning");
@@ -395,14 +395,14 @@ function showFirstAiderForm(volunteer) {
 }
 
 function editFirstAider(id) {
-    if (!requireSystemAdminSession() || !firstAiderAdminData) return;
+    if (!requireFirstAiderManagementSession() || !firstAiderAdminData) return;
     const volunteer = (firstAiderAdminData.volunteers || []).find(v => Number(v.id) === Number(id));
     if (!volunteer) return;
     showFirstAiderForm(volunteer);
 }
 
 async function saveFirstAider(id) {
-    if (!requireSystemAdminSession()) return;
+    if (!requireFirstAiderManagementSession()) return;
     let name = (document.getElementById("fa-name")?.value || "").trim();
     const existingVolunteer = id === null ? null : (firstAiderAdminData?.volunteers || []).find(v => Number(v.id) === Number(id));
     if (existingVolunteer?.is_dummy && !/^DUMMY\b/i.test(name)) name = "DUMMY - " + name;
@@ -417,7 +417,7 @@ async function saveFirstAider(id) {
         if (check?.checked) additional.push({ age_group_id: Number(g.id), pitch: "" });
     });
     const { data, error } = await supabaseClient.rpc("save_first_aider", {
-        system_admin_pin: currentSystemAdminPIN,
+        system_admin_pin: getFirstAiderManagementCredential(),
         requested_id: id === null ? null : Number(id),
         requested_name: name,
         requested_main_age_group_id: mainGroup,
@@ -433,11 +433,11 @@ async function saveFirstAider(id) {
 }
 
 async function toggleFirstAiderActive(id, active) {
-    if (!requireSystemAdminSession()) return;
+    if (!requireFirstAiderManagementSession()) return;
     const action = active ? "reactivate" : "deactivate";
     if (!await appConfirm("Are you sure you want to " + action + " this first aider?", "Confirm " + action, action === "deactivate" ? "Deactivate" : "Reactivate")) return;
     const { data, error } = await supabaseClient.rpc("set_first_aider_active", {
-        system_admin_pin: currentSystemAdminPIN,
+        system_admin_pin: getFirstAiderManagementCredential(),
         requested_id: Number(id),
         requested_active: Boolean(active)
     });
