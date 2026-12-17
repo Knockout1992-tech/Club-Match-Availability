@@ -569,3 +569,15 @@ input:focus,select:focus{border-color:#555;box-shadow:0 0 0 3px rgba(0,0,0,.08)}
 .header-logout[hidden]{display:none}
 .header-logout span{font-size:17px;line-height:1}
 @media(max-width:420px){.header-inner{gap:8px}.header-brand{gap:8px}.header-logout{padding:8px 10px;font-size:12px}.club-name{font-size:12px}.header-subtitle{font-size:9px}}
+
+
+/* Reduce the gap between signed-in pages and the sponsor footer.
+   Keep the fixed bottom navigation clear of page content without
+   reserving its full height before the footer. */
+.parent-app{min-height:0}
+.container{padding-bottom:22px}
+.site-footer{margin-top:12px}
+@media(max-width:520px){
+  .container{padding-bottom:22px}
+  .site-footer{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+}
