@@ -104,9 +104,20 @@ function goHome() {
 
 }
 
-// Switch between Coach/Admin access and First Aider Management.
+// Remember the exact dashboard context used to open First-Aider Management.
+let firstAiderReturnContext = null;
+
 function openFirstAiderManagement() {
     if (!Array.isArray(currentUserRoles) || !currentUserRoles.includes("first_aider")) return;
+
+    if (currentRole !== "first_aider") {
+        firstAiderReturnContext = {
+            role: currentRole,
+            ageGroup: currentAgeGroup ?? null,
+            selectedAgeGroups: Array.isArray(selectedAgeGroups) ? [...selectedAgeGroups] : []
+        };
+    }
+
     currentRole = "first_aider";
     showFirstAiderManagement();
 }
@@ -121,6 +132,23 @@ function firstAiderReturnLabel() {
 
 function returnToPrimaryRole() {
     if (!Array.isArray(currentUserRoles) || !currentUserRoles.includes("first_aider")) return;
+
+    const destination = firstAiderReturnContext;
+    firstAiderReturnContext = null;
+
+    if (destination?.role === "coach" && currentUserRoles.includes("coach")) {
+        currentRole = "coach";
+        currentAgeGroup = destination.ageGroup;
+        selectedAgeGroups = destination.selectedAgeGroups;
+        showCoachAgeGroups();
+        return;
+    }
+
+    if (destination?.role === "senior" && currentUserRoles.includes("admin")) {
+        currentRole = "senior";
+        showSeniorDashboard();
+        return;
+    }
 
     if (currentUserRoles.includes("coach")) {
         currentRole = "coach";
@@ -139,6 +167,7 @@ function returnToPrimaryRole() {
     currentRole = "first_aider";
     showFirstAiderManagement();
 }
+
 // Logout ==========================================
 
 async function logout() {
