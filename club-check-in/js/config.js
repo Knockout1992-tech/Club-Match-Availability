@@ -2,7 +2,7 @@
    CONFIG / APPLICATION STATE
    ========================================================= */
 
-const APP_VERSION = "V5.4.8";
+const APP_VERSION = "V5.4.9";
 
 let ageGroups = [];
 let players = {};
