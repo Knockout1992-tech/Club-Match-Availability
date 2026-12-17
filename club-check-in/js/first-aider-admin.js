@@ -357,3 +357,5 @@ async function toggleFirstAiderActive(id, active) {
 }
 
 window.showFirstAiderManagement = showFirstAiderManagement;
+
+// Deployment trigger: equipment review summary metrics.
