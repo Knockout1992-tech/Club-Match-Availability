@@ -35,23 +35,27 @@ function renderShell(
             ${
                 showHome
                 ? `
-
                     <div class="header-actions">
-
-                        <button
-                            class="header-button"
-                            onclick="logout()">
-
-                            Logout
-
-                        </button>
-
+                        ${Array.isArray(currentUserRoles) && currentUserRoles.includes("first_aider")
+                            ? (currentRole === "first_aider"
+                                ? ((currentUserRoles.includes("coach") || currentUserRoles.includes("admin"))
+                                    ? `
+                                        <button class="header-button" onclick="returnToPrimaryRole()">
+                                            Back to Dashboard
+                                        </button>
+                                    `
+                                    : "")
+                                : `
+                                    <button class="header-button" onclick="openFirstAiderManagement()">
+                                        First Aider Management
+                                    </button>
+                                `)
+                            : ""}
+                        <button class="header-button" onclick="logout()">Logout</button>
                     </div>
-
                 `
                 : ""
             }
-
         </div>
 
         <main class="page">
