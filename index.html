@@ -6,36 +6,31 @@
 <section id="parent-home" class="landing-page" hidden>
   <div class="landing-hero">
     <p class="landing-kicker">RUSHDEN &amp; HIGHAM RUFC · MINI SECTION</p>
-    <h1>Your Mini Section<span>.</span></h1>
-    <p class="landing-intro">Everything happening across our Mini Section, all in one place.</p>
+    <h1>Welcome to your<br><span>Mini Section</span></h1>
+    <p class="landing-intro">Everything for your family's rugby journey, all in one place.</p>
     <div class="landing-rule"></div>
     <p class="landing-note">Great rugby. Great friends. A club for everyone.</p>
   </div>
-  <nav class="landing-navigation" aria-label="Mini Section navigation">
-    <a class="landing-nav-item landing-nav-primary" href="#parent-signin">
-      <span class="landing-nav-number">01</span>
-      <span class="landing-nav-copy"><strong>Parent Portal</strong><small>Fixtures, events &amp; availability</small></span>
-      <span class="landing-nav-arrow" aria-hidden="true">→</span>
-    </a>
-    <a class="landing-nav-item" href="new-members/">
-      <span class="landing-nav-number">02</span>
-      <span class="landing-nav-copy"><strong>New Members</strong><small>Discover Mini Rugby</small></span>
-      <span class="landing-nav-arrow" aria-hidden="true">↗</span>
-    </a>
-  </nav>
-  <section class="landing-card sign-in-card" id="parent-signin">
-    <div class="landing-signin-heading">
-      <p class="eyebrow">PARENT PORTAL</p>
-      <h2>Welcome back</h2>
-      <p>Sign in to view your family's schedule and manage availability.</p>
-    </div>
-    <p id="login-feedback" class="form-feedback" role="alert" aria-live="polite" hidden></p>
-    <form id="parent-lookup-form">
-      <div class="form-group"><label for="lookup-parent-name">Parent / Guardian name</label><input type="text" id="lookup-parent-name" maxlength="100" autocomplete="name" required></div>
-      <div class="form-group"><label for="lookup-parent-pin">6-digit PIN</label><input type="password" id="lookup-parent-pin" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="off" required></div>
-      <button type="submit" id="lookup-button">Sign in <span aria-hidden="true">→</span></button>
-    </form>
-  </section>
+  <div class="landing-options">
+    <section class="landing-card sign-in-card">
+      <div class="landing-card-top"><p class="eyebrow">FOR PARENTS &amp; GUARDIANS</p></div>
+      <h2>Parent sign in</h2>
+      <p>View upcoming events and let us know when your child is available.</p>
+      <p id="login-feedback" class="form-feedback" role="alert" aria-live="polite" hidden></p>
+      <form id="parent-lookup-form">
+        <div class="form-group"><label for="lookup-parent-name">Parent / Guardian name</label><input type="text" id="lookup-parent-name" maxlength="100" autocomplete="name" required></div>
+        <div class="form-group"><label for="lookup-parent-pin">6-digit PIN</label><input type="password" id="lookup-parent-pin" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="off" required></div>
+        <button type="submit" id="lookup-button">Sign in <span aria-hidden="true">→</span></button>
+      </form>
+    </section>
+    <section class="landing-card new-rugby-card">
+      <div class="landing-card-top"><p class="eyebrow">YOUR RUGBY JOURNEY STARTS HERE</p></div>
+      <h2>New to rugby?</h2>
+      <p>Never played before? No problem. Find out about our Mini Section, your first sessions and how to get started.</p>
+      <a class="new-members-link" href="new-members/">Discover the Mini Section <span aria-hidden="true">→</span></a>
+      <div class="new-rugby-footnote">All abilities welcome. Come and give rugby a try.</div>
+    </section>
+  </div>
   <section class="landing-card pwa-install-card" id="pwa-install-card" hidden>
     <div class="pwa-install-copy">
       <p class="eyebrow">QUICK ACCESS</p>
