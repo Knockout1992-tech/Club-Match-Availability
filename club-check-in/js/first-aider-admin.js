@@ -191,9 +191,13 @@ function renderFirstAiderManagement() {
         '</style><button class="back-button" onclick="showRetentionAdmin()">← System Admin</button>' +
         '<header class="system-admin-hero"><div class="system-admin-hero-copy"><span class="system-admin-kicker">CLUB OPERATIONS</span><h2>First-Aider Management</h2><p>Manage volunteers and age-group cover.</p></div></header>' +
         '<div class="fa-summary">' +
-        '<div class="fa-summary-card"><strong>' + activeVolunteers.length + '</strong><span>Active volunteers</span></div>' +
-        '<div class="fa-summary-card"><strong>' + coveredCount + '<small style="font-size:14px;color:#bdbdbd"> / ' + groups.length + '</small></strong><span>Groups covered</span></div>' +
-        '<div class="fa-summary-card ' + (gapCount ? 'is-gap' : '') + '"><strong>' + gapCount + '</strong><span>Gaps</span></div>' +
+        (["equipment","master"].includes(firstAiderActivePanel) ?
+            '<div class="fa-summary-card"><strong>' + equipmentBags.length + '</strong><span>Total bags</span></div>' +
+            '<div class="fa-summary-card"><strong>' + equipmentBags.filter(b => b.issued).length + '</strong><span>Issued</span></div>' +
+            '<div class="fa-summary-card ' + (equipmentBags.filter(b => bagReadiness(b).status !== "Ready").length ? 'is-gap' : '') + '"><strong>' + equipmentBags.filter(b => bagReadiness(b).status !== "Ready").length + '</strong><span>Bags needing review</span></div>' :
+            '<div class="fa-summary-card"><strong>' + activeVolunteers.length + '</strong><span>Active volunteers</span></div>' +
+            '<div class="fa-summary-card"><strong>' + coveredCount + '<small style="font-size:14px;color:#bdbdbd"> / ' + groups.length + '</small></strong><span>Groups covered</span></div>' +
+            '<div class="fa-summary-card ' + (gapCount ? 'is-gap' : '') + '"><strong>' + gapCount + '</strong><span>Gaps</span></div>') +
         '</div>' +
         (firstAiderActivePanel === "coverage" ?
             '<section class="fa-section"><div class="fa-section-heading"><div><h3>Age groups</h3><p>Main cover and additional shared support.</p></div></div><div class="fa-coverage-grid">' +
@@ -204,7 +208,6 @@ function renderFirstAiderManagement() {
             (inactiveVolunteers.length ? '<button class="fa-inactive-toggle" type="button" onclick="toggleFirstAiderInactiveList()"><span>Inactive volunteers</span><span>' + inactiveVolunteers.length + ' · Show / hide</span></button><div id="fa-inactive-list" class="fa-volunteer-list" style="display:none;margin-top:10px">' +
             '<div class="fa-volunteer-table-head"><span>Volunteer</span><span>Main group</span><span>Shared groups</span><span>Status</span><span style="text-align:right">Actions</span></div>' + inactiveCards + '</div>' : '') + '</section>' :
             '<section class="fa-section"><div class="fa-section-heading"><div><h3>Equipment register</h3><p>Issued bags, age-group allocations and check dates.</p></div><button class="primary-button" onclick="showFirstAidBagForm()">＋ Add bag</button></div>' +
-            '<div class="fa-equipment-summary"><div><strong>' + equipmentBags.length + '</strong><span>Total bags</span></div><div><strong>' + equipmentBags.filter(b => b.issued).length + '</strong><span>Issued</span></div><div><strong>' + (firstAiderAdminData.master_contents || []).filter(item => item.active).length + '</strong><span>Master items</span></div></div>' +
             '<div class="fa-equipment-list">' + (equipmentCards || '<div class="fa-empty">No equipment bags have been added.</div>') + '</div></section>') +
         '<nav class="system-admin-nav fa-admin-nav" aria-label="First-aider sections">' +
         '<button type="button" class="' + (firstAiderActivePanel === "coverage" ? "is-active" : "") + '" onclick="setFirstAiderPanel(\'coverage\')">' +
