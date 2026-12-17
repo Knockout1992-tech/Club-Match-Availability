@@ -109,13 +109,16 @@ function renderFirstAiderManagement() {
         const approaching = items.some(item => item.expiry_date && item.expiry_date >= todayKey && item.expiry_date <= soonKey);
         const last = items.map(item => item.checked_at).filter(Boolean).sort().slice(-1)[0] || null;
         const next = items.map(item => item.expiry_date).filter(date => date && date >= todayKey).sort()[0] || null;
+        const nextCheck = bag.next_check_due_date || null;
+        const checkOverdue = Boolean(bag.issued && nextCheck && nextCheck < todayKey);
         let status = items.length ? "Ready" : "Contents not set";
         let statusClass = "fa-equipment-ready";
         if (!items.length || expired || missingExpiry || damaged || unchecked) {
             status = expired ? "Expired — review" : missingExpiry ? "Expiry missing — review" : damaged ? "Item issue — review" : unchecked ? "Checks required" : "Contents not set";
             statusClass = expired || missingExpiry || damaged ? "fa-equipment-danger" : "fa-equipment-warning";
-        } else if (approaching) { status = "Expiry approaching"; statusClass = "fa-equipment-warning"; }
-        return { status, statusClass, last, next };
+        } else if (checkOverdue) { status = "Check overdue"; statusClass = "fa-equipment-danger"; }
+        else if (approaching) { status = "Expiry approaching"; statusClass = "fa-equipment-warning"; }
+        return { status, statusClass, last, next, nextCheck };
     };
     const equipmentCards = equipmentBags.map(bag => {
         const ageGroupNames = ((bag.issued ? bag.age_groups : (bag.planned_age_groups || bag.age_groups)) || []).map(firstAiderGroupLabel);
@@ -127,7 +130,7 @@ function renderFirstAiderManagement() {
           (bag.issued ? 'fa-equipment-issued' : 'fa-equipment-not-issued') + '">' + (bag.issued ? 'Issued' : 'Not issued') + '</span></div>' +
           '<div class="fa-equipment-meta"><div><span>Bag contact</span><strong>' + firstAiderEscape(bag.bag_contact_name || 'Not assigned') +
           '</strong></div><div><span>Last checked</span><strong>' + (readiness.last ? new Date(readiness.last).toLocaleDateString('en-GB') : 'Not checked') +
-          '</strong></div><div><span>Next expiry</span><strong>' + dateLabel(readiness.next) + '</strong></div></div>' +
+          '</strong></div><div><span>Next expiry</span><strong>' + dateLabel(readiness.next) + '</strong></div><div><span>Next check due</span><strong>' + dateLabel(readiness.nextCheck) + '</strong></div></div>' +
           '<div class="fa-equipment-footer"><span class="fa-equipment-state ' + readiness.statusClass + '">' + firstAiderEscape(readiness.status) + '</span>' +
           '<button class="secondary-button small-button" onclick="showFirstAidBagContents(' + Number(bag.id) + ')">Contents</button> ' +
           '<button class="secondary-button small-button" onclick="showFirstAidBagForm(' + Number(bag.id) + ')">Manage bag</button></div></article>';
