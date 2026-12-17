@@ -585,3 +585,41 @@ input:focus,select:focus{border-color:#555;box-shadow:0 0 0 3px rgba(0,0,0,.08)}
 /* Parent portal PWA installation prompt */
 .pwa-install-card{max-width:620px;margin:16px auto 0}
 .pwa-install-card .pwa-install-help{font-size:13px;color:#555;margin:12px 0 0;line-height:1.5}
+
+
+/* Simplified monochrome parent landing page */
+.landing-page{max-width:760px;padding:22px 15px 28px}
+.landing-hero{background:#fff;border:0;border-radius:0;box-shadow:none;padding:12px 4px 20px;margin-bottom:12px}
+.landing-hero:after{display:none}
+.landing-hero h1{font-size:clamp(30px,6vw,40px);line-height:1.08;letter-spacing:-1.2px;margin:0 0 7px}
+.landing-hero h1 span{color:#777}
+.landing-intro{font-size:15px;color:#666}
+.landing-options{grid-template-columns:minmax(0,1.3fr) minmax(220px,.8fr);gap:12px;align-items:stretch}
+.landing-card{border-radius:13px;padding:20px;box-shadow:0 1px 5px rgba(0,0,0,.035)}
+.landing-card .eyebrow{font-size:10px;letter-spacing:1.2px;color:#777;font-weight:800;margin:0 0 10px}
+.landing-card h2{font-size:21px;letter-spacing:-.35px;margin:0 0 6px}
+.landing-card>p:not(.eyebrow):not(.form-feedback){font-size:13px;line-height:1.5;color:#666;margin:0 0 14px}
+.sign-in-card form{margin-top:4px}
+.sign-in-card .form-group{margin-bottom:10px}
+.sign-in-card input{min-height:44px}
+.sign-in-card button{margin-top:4px}
+.new-rugby-card{justify-content:center}
+.new-rugby-card .new-members-link{margin-top:12px}
+.pwa-install-card{max-width:none;margin:12px 0 0;padding:14px 18px;display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:16px}
+.pwa-install-card[hidden]{display:none}
+.pwa-install-copy{min-width:0}
+.pwa-install-copy .eyebrow{margin-bottom:4px}
+.pwa-install-copy h2{font-size:16px;margin:0 0 3px}
+.pwa-install-copy>p:not(.eyebrow){font-size:12px!important;margin:0!important}
+.pwa-install-card button{width:auto;min-width:175px;min-height:42px;margin:0;flex-shrink:0}
+.pwa-install-card .pwa-install-help{flex-basis:100%;margin:0}
+@media(max-width:620px){
+ .landing-page{padding:14px 12px 22px}
+ .landing-hero{padding:10px 3px 16px;margin-bottom:8px}
+ .landing-options{grid-template-columns:1fr;gap:10px}
+ .landing-card{padding:17px}
+ .new-rugby-card{padding:16px 17px}
+ .new-rugby-card .new-members-link{margin-top:8px}
+ .pwa-install-card{align-items:flex-start;flex-wrap:wrap;gap:10px}
+ .pwa-install-card button{width:100%;min-width:0}
+}
