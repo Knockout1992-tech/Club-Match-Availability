@@ -73,6 +73,8 @@ async function makeFeed(client: any) {
   for (const items of groups.values()) {
     const e = items[0];
     const id = Math.min(...items.map(x => Number(x.id)));
+    const modifiedMs = Math.max(...items.map(x => new Date(x.updated_at || (x.event_date + "T00:00:00Z")).getTime()).filter(Number.isFinite));
+    const modified = new Date(Number.isFinite(modifiedMs) ? modifiedMs : Date.now()).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
     const cancelled = String(e.event_type).toLowerCase() === "cancelled";
     const title = e.event_type === "match" ? (e.opposition || e.title) : e.title;
     lines.push("BEGIN:VEVENT", "UID:mini-event-" + id + "@rhrufc.org", "DTSTAMP:" + stamp, "LAST-MODIFIED:" + modified,
