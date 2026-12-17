@@ -48,12 +48,6 @@
 </style>`;;
 
 
-    const firstAiderContentsNav = active => "<nav class='system-admin-nav fa-admin-nav' aria-label='First-aider sections'>" +
-        "<button type='button' class='" + (active === 'overview' ? 'is-active' : '') + "' onclick=\"setFirstAiderPanel('overview')\"><svg viewBox='0 0 24 24' aria-hidden='true'><rect x='3' y='3' width='8' height='8' rx='1'></rect><rect x='13' y='3' width='8' height='5' rx='1'></rect><rect x='13' y='10' width='8' height='11' rx='1'></rect><rect x='3' y='13' width='8' height='8' rx='1'></rect></svg><span>Overview</span></button>" +
-        "<button type='button' class='" + (active === 'coverage' ? 'is-active' : '') + "' onclick=\"setFirstAiderPanel('coverage')\"><svg viewBox='0 0 24 24' aria-hidden='true'><rect x='3' y='4' width='8' height='7' rx='1'></rect><rect x='13' y='4' width='8' height='7' rx='1'></rect><rect x='3' y='13' width='8' height='7' rx='1'></rect><rect x='13' y='13' width='8' height='7' rx='1'></rect></svg><span>Coverage</span></button>" +
-        "<button type='button' class='" + (active === 'volunteers' ? 'is-active' : '') + "' onclick=\"setFirstAiderPanel('volunteers')\"><svg viewBox='0 0 24 24' aria-hidden='true'><circle cx='9' cy='8' r='3'></circle><path d='M3 20v-1a6 6 0 0 1 12 0v1'></path><path d='M16 5a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 5v1'></path></svg><span>First aiders</span></button>" +
-        "<button type='button' class='" + (active === 'equipment' ? 'is-active' : '') + "' onclick=\"setFirstAiderPanel('equipment')\"><svg viewBox='0 0 24 24' aria-hidden='true'><path d='M4 7.5 12 3l8 4.5v9L12 21l-8-4.5z'></path><path d='M4 7.5 12 12l8-4.5M12 12v9'></path></svg><span>Equipment</span></button>" +
-        "<button type='button' class='" + (active === 'master' ? 'is-active' : '') + "' onclick=\"setFirstAiderPanel('master')\"><svg viewBox='0 0 24 24' aria-hidden='true'><path d='M5 4.5h14v15H5z'></path><path d='M8 8h8M8 12h8M8 16h5'></path></svg><span>Master contents</span></button></nav>";
     window.showFirstAidMasterContents = function (editId) {
         if (!requireSystemAdminSession() || !firstAiderAdminData) return;
         const items = catalogue();
@@ -86,7 +80,7 @@
               <div class="sp-editor-actions"><button class="primary-button" onclick="saveFirstAidMasterContent(${edit ? Number(edit.id) : "null"})">Save item</button></div>
             </section>
             <section class="sp-form-panel"><h3>Catalogue items</h3><div class="fa-catalogue-list">${rows || '<div class="fa-empty">No master contents have been added yet.</div>'}</div></section>
-            ${firstAiderContentsNav("master")}
+            ${window.renderFirstAiderNavigation("master")}
           </div>`);
     };
 
@@ -181,7 +175,7 @@
             <section class="sp-form-panel"><h3>Bag contents</h3><p class="sp-field-hint">No quantities or bag-owner stock management. Each selected item has its own expiry and check details.</p>
               <div class="fa-bag-items">${rows || '<div class="fa-empty">No contents have been added to this bag.</div>'}</div>
             </section>
-            ${firstAiderContentsNav("equipment")}
+            ${window.renderFirstAiderNavigation("equipment")}
           </div>`);
     };
 
