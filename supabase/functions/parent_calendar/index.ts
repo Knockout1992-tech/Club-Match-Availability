@@ -30,7 +30,7 @@ async function authenticate(client: any, name: string, pin: string) {
   const { data: result, error: verifyError } = await client.rpc("verify_parent_pin_attempt", {
     p_parent_access_id: Number(account.id), p_supplied_hash: supplied,
   });
-  if (verifyError || !result) return { ok: false, status: 500, error: "Unable to verify parent access." };
+  if (verifyError || !result || (typeof result.reason === "undefined" && result.ok !== true)) return { ok: false, status: 500, error: "Unable to verify parent access." };
   if (result.ok !== true) return { ok: false, status: result.reason === "account_locked" || result.reason === "five_failed_attempts" ? 429 : 401,
     error: result.reason === "account_locked" || result.reason === "five_failed_attempts" ? "Too many incorrect PIN attempts. Please try again later." : "That PIN is incorrect." };
   return { ok: true, account };
