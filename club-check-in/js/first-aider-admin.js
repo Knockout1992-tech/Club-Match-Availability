@@ -237,12 +237,16 @@ function showFirstAidBagForm(bagId) {
     const contacts = ['<option value="">Not assigned</option>'].concat((firstAiderAdminData.bag_contacts || []).map(contact =>
         '<option value="' + firstAiderEscape(contact.person_id) + '" ' + (contact.person_id === bag?.bag_contact_person_id ? 'selected' : '') + '>' +
         firstAiderEscape(contact.name) + '</option>')).join("");
+    const defaultNextCheck = bag?.next_check_due_date || (bag?.last_checked_at
+        ? new Date(new Date(bag.last_checked_at).setFullYear(new Date(bag.last_checked_at).getFullYear() + 1)).toISOString().slice(0,10)
+        : "");
+
     renderShell('<div class="card season-planner-shell sp-event-editor-page fa-editor-page"><button class="back-button" onclick="setFirstAiderPanel(\'equipment\')">← Equipment register</button>' +
         '<div class="sp-editor-page-heading"><div><h2>' + (bag ? 'Manage equipment bag' : 'Add equipment bag') + '</h2><p>Issue status, allocation and bag contact.</p></div></div>' +
         '<section class="sp-form-panel"><div class="form-group"><label for="fa-bag-issued">Issue status</label><select id="fa-bag-issued"><option value="true" ' + (bag?.issued !== false ? 'selected' : '') + '>Issued</option><option value="false" ' + (bag?.issued === false ? 'selected' : '') + '>Not issued</option></select></div>' +
         '<div class="form-group"><label for="fa-bag-contact">Bag contact</label><select id="fa-bag-contact">' + contacts + '</select><p class="sp-field-hint">Point of contact only, not a first-aider or equipment checker.</p></div>' +
         '<div class="form-group"><label>Age groups covered</label><p class="sp-field-hint">Select the age groups this bag is intended for. If the bag is Not issued, this is a planned allocation only and the current issued bag keeps its coverage. Coverage transfers only when this bag is marked Issued.</p><div class="fa-additional-list">' + rows + '</div></div>' +
-        '<p class="sp-field-hint">Check dates will be calculated automatically from completed bag checks and item expiry requirements. They cannot be entered here.</p>' +
+        (bag ? '<div class="form-group"><label for="fa-bag-next-check">Next check due</label><input id="fa-bag-next-check" type="date" value="' + firstAiderEscape(defaultNextCheck) + '"><p class="sp-field-hint">Defaults to 12 months after the last check. Change it here if the bag needs checking sooner or later.</p></div>' : '') +
         '<div class="sp-editor-actions"><button class="primary-button" onclick="saveFirstAidBag(' + (bag ? Number(bag.id) : 'null') + ')">Save bag</button><button class="secondary-button" onclick="setFirstAiderPanel(\'equipment\')">Cancel</button></div></section></div>');
 }
 async function saveFirstAidBag(id) {
@@ -258,6 +262,19 @@ async function saveFirstAidBag(id) {
     if (error || !data || data.success !== true) {
         console.error("Equipment bag save failed:", error || data);
         await appAlert(error?.message || "The equipment bag could not be saved.", "Save failed", "danger"); return;
+    }
+    const savedBagId = id == null ? Number(data.id || data.bag_id) : Number(id);
+    const nextCheckDate = document.getElementById("fa-bag-next-check")?.value;
+    if (savedBagId && document.getElementById("fa-bag-next-check")) {
+        const dateResult = await supabaseClient.rpc("set_first_aid_bag_next_check_date", {
+            system_admin_pin: currentSystemAdminPIN,
+            requested_bag_id: savedBagId,
+            requested_next_check_due_date: nextCheckDate || null
+        });
+        if (dateResult.error || !dateResult.data?.success) {
+            await appAlert("The bag was saved, but its next check date could not be updated. Please reopen Manage bag and try again.", "Date not saved", "danger");
+            return;
+        }
     }
     if (!await loadFirstAiderAdminData()) return;
     firstAiderActivePanel = "equipment";
