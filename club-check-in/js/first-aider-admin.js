@@ -189,13 +189,13 @@ function renderFirstAiderManagement() {
         '.fa-equipment-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}.fa-equipment-meta span{display:block;color:#888;font-size:9px;font-weight:800;text-transform:uppercase}.fa-equipment-meta strong{display:block;color:#333;font-size:11px}.fa-equipment-footer{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-top:13px;padding-top:10px;border-top:1px solid #eee}.fa-equipment-state{font-size:10px;font-weight:850}.fa-equipment-ready{color:#176b37}.fa-equipment-warning{color:#946200}.fa-equipment-danger{color:#b42318}' +
         '@media(max-width:480px){.fa-equipment-list{grid-template-columns:minmax(0,1fr);gap:10px}.fa-equipment-card{padding:13px}.fa-equipment-card-head{gap:8px}.fa-equipment-pill{font-size:9px;padding:6px 9px}.fa-equipment-footer{justify-content:flex-start}.fa-equipment-state{flex:1 0 100%}}' +
         '</style><button class="back-button" onclick="showRetentionAdmin()">← System Admin</button>' +
-        '<header class="system-admin-hero"><div class="system-admin-hero-copy"><span class="system-admin-kicker">CLUB OPERATIONS</span><h2>First-Aider Management</h2><p>Manage volunteers and age-group cover.</p></div></header>' +
+        '<header class="system-admin-hero"><div class="system-admin-hero-copy"><span class="system-admin-kicker">CLUB OPERATIONS</span><h2>First-Aider Management</h2><p>Manage first aiders and age-group cover.</p></div></header>' +
         '<div class="fa-summary">' +
         (["equipment","master"].includes(firstAiderActivePanel) ?
             '<div class="fa-summary-card"><strong>' + equipmentBags.length + '</strong><span>Total bags</span></div>' +
             '<div class="fa-summary-card"><strong>' + equipmentBags.filter(b => b.issued).length + '</strong><span>Issued</span></div>' +
             '<div class="fa-summary-card ' + (equipmentBags.filter(b => b.issued && bagReadiness(b).status !== "Ready").length ? 'is-gap' : '') + '"><strong>' + equipmentBags.filter(b => b.issued && bagReadiness(b).status !== "Ready").length + '</strong><span>Bags needing review</span></div>' :
-            '<div class="fa-summary-card"><strong>' + activeVolunteers.length + '</strong><span>Active volunteers</span></div>' +
+            '<div class="fa-summary-card"><strong>' + activeVolunteers.length + '</strong><span>Active first aiders</span></div>' +
             '<div class="fa-summary-card"><strong>' + coveredCount + '<small style="font-size:14px;color:#bdbdbd"> / ' + groups.length + '</small></strong><span>Groups covered</span></div>' +
             '<div class="fa-summary-card ' + (gapCount ? 'is-gap' : '') + '"><strong>' + gapCount + '</strong><span>Gaps</span></div>') +
         '</div>' +
@@ -203,10 +203,10 @@ function renderFirstAiderManagement() {
             '<section class="fa-section"><div class="fa-section-heading"><div><h3>Age groups</h3><p>Main cover and additional shared support.</p></div></div><div class="fa-coverage-grid">' +
             (coverageCards || '<div class="fa-empty">No active age groups found.</div>') + '</div></section>' :
             firstAiderActivePanel === "volunteers" ?
-            '<section class="fa-section"><div class="fa-section-heading"><div><h3>Volunteer directory</h3><p>' + activeVolunteers.length + ' active volunteers</p></div><button class="primary-button" onclick="showFirstAiderForm()">＋ Add first aider</button></div>' +
-            '<div class="fa-volunteer-list">' + (activeCards ? '<div class="fa-volunteer-table-head"><span>Volunteer</span><span>Main group</span><span>Shared groups</span><span>Status</span><span style="text-align:right">Actions</span></div>' + activeCards : '<div class="fa-empty">No active first-aider volunteers have been added.</div>') + '</div>' +
-            (inactiveVolunteers.length ? '<button class="fa-inactive-toggle" type="button" onclick="toggleFirstAiderInactiveList()"><span>Inactive volunteers</span><span>' + inactiveVolunteers.length + ' · Show / hide</span></button><div id="fa-inactive-list" class="fa-volunteer-list" style="display:none;margin-top:10px">' +
-            '<div class="fa-volunteer-table-head"><span>Volunteer</span><span>Main group</span><span>Shared groups</span><span>Status</span><span style="text-align:right">Actions</span></div>' + inactiveCards + '</div>' : '') + '</section>' :
+            '<section class="fa-section"><div class="fa-section-heading"><div><h3>First aider directory</h3><p>' + activeVolunteers.length + ' active first aiders</p></div><button class="primary-button" onclick="showFirstAiderForm()">＋ Add first aider</button></div>' +
+            '<div class="fa-volunteer-list">' + (activeCards ? '<div class="fa-volunteer-table-head"><span>First aider</span><span>Main group</span><span>Shared groups</span><span>Status</span><span style="text-align:right">Actions</span></div>' + activeCards : '<div class="fa-empty">No active first aiders have been added.</div>') + '</div>' +
+            (inactiveVolunteers.length ? '<button class="fa-inactive-toggle" type="button" onclick="toggleFirstAiderInactiveList()"><span>Inactive first aiders</span><span>' + inactiveVolunteers.length + ' · Show / hide</span></button><div id="fa-inactive-list" class="fa-volunteer-list" style="display:none;margin-top:10px">' +
+            '<div class="fa-volunteer-table-head"><span>First aider</span><span>Main group</span><span>Shared groups</span><span>Status</span><span style="text-align:right">Actions</span></div>' + inactiveCards + '</div>' : '') + '</section>' :
             '<section class="fa-section"><div class="fa-section-heading"><div><h3>Equipment register</h3><p>Issued bags, age-group allocations and check dates.</p></div><button class="primary-button" onclick="showFirstAidBagForm()">＋ Add bag</button></div>' +
             '<div class="fa-equipment-list">' + (equipmentCards || '<div class="fa-empty">No equipment bags have been added.</div>') + '</div></section>') +
         '<nav class="system-admin-nav fa-admin-nav" aria-label="First-aider sections">' +
@@ -288,13 +288,13 @@ function showFirstAiderForm(volunteer) {
         '<div class="card season-planner-shell sp-event-editor-page fa-editor-page">' +
         '<button class="back-button" onclick="renderFirstAiderManagement()">← First-Aider Management</button>' +
         '<div class="sp-editor-page-heading"><div><h2>' + (volunteer ? "Edit first aider" : "Add first aider") +
-        '</h2><p>Set the volunteer’s main age group and any additional/shared cover.</p></div></div>' +
-        '<section class="sp-form-panel"><div class="form-group"><label for="fa-name">Volunteer name</label>' +
+        '</h2><p>Set the first aider’s main age group and any additional/shared cover.</p></div></div>' +
+        '<section class="sp-form-panel"><div class="form-group"><label for="fa-name">First aider name</label>' +
         '<input id="fa-name" type="text" maxlength="80" autocomplete="off" value="' +
         firstAiderEscape(volunteer ? volunteer.name : "") + '" placeholder="Enter volunteer name"></div>' +
         '<div class="form-group"><label for="fa-main-group">Main age group</label><select id="fa-main-group">' +
         options + '</select></div><div class="form-group fa-additional-section"><label>Additional/shared cover</label>' +
-        '<p class="sp-field-hint">Select any additional age groups this volunteer can cover.</p>' +
+        '<p class="sp-field-hint">Select any additional age groups this first aider can cover.</p>' +
         '<div class="fa-additional-list">' + (additionalRows || '<div class="sp-empty">No other active age groups.</div>') +
         '</div></div><div class="sp-editor-actions"><button class="primary-button" onclick="saveFirstAider(' +
         (volunteer ? Number(volunteer.id) : "null") + ')">Save first aider</button>' +
@@ -316,7 +316,7 @@ async function saveFirstAider(id) {
     if (existingVolunteer?.is_dummy && !/^DUMMY\b/i.test(name)) name = "DUMMY - " + name;
     const mainGroup = Number(document.getElementById("fa-main-group")?.value);
     if (!name || name.length > 80 || !mainGroup) {
-        await appAlert("Enter a volunteer name and select a main age group.", "Check the details", "warning");
+        await appAlert("Enter a first aider name and select a main age group.", "Check the details", "warning");
         return;
     }
     const additional = [];
