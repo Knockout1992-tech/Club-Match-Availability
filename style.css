@@ -547,3 +547,14 @@ input:focus,select:focus{border-color:#555;box-shadow:0 0 0 3px rgba(0,0,0,.08)}
 .page-heading.welcome-strip h1{margin:0 0 6px}
 .page-heading.welcome-strip p:last-child{margin:0;font-size:14px;line-height:1.4}
 @media(max-width:520px){.page-heading.welcome-strip{padding:19px 16px;min-height:104px}}
+
+
+/* Header brand navigation and signed-in logout control */
+.header-inner{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.header-brand{display:flex;align-items:center;gap:12px;min-width:0;color:inherit;text-decoration:none}
+.header-brand:hover{opacity:.86}
+.header-brand .header-copy{display:flex;flex-direction:column;min-width:0}
+.header-logout{display:inline-flex;align-items:center;justify-content:center;gap:7px;flex:0 0 auto;width:auto;margin:0;padding:9px 13px;border:1px solid #d8d8d8;border-radius:999px;background:#f3f3f3;color:#111;font-size:13px;font-weight:700}
+.header-logout[hidden]{display:none}
+.header-logout span{font-size:17px;line-height:1}
+@media(max-width:420px){.header-inner{gap:8px}.header-brand{gap:8px}.header-logout{padding:8px 10px;font-size:12px}.club-name{font-size:12px}.header-subtitle{font-size:9px}}
