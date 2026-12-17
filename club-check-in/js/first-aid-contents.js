@@ -1,5 +1,5 @@
 /* First-aid contents catalogue and per-bag records.
-   System Admin protected through PIN-verified RPCs. */
+   Access protected by First-Aider Management session authorisation. */
 (function () {
     const today = () => new Date().toISOString().slice(0, 10);
     const dateLabel = value => value ? new Date(value + "T00:00:00").toLocaleDateString("en-GB") : "—";
@@ -56,7 +56,7 @@
 
 
     window.showFirstAidMasterContents = function (editId) {
-        if (!requireSystemAdminSession() || !firstAiderAdminData) return;
+        if (!requireFirstAiderManagementSession() || !firstAiderAdminData) return;
         const items = catalogue();
         const edit = editId == null ? null : items.find(i => Number(i.id) === Number(editId));
         if (editId != null && !edit) return;
@@ -92,12 +92,12 @@
     };
 
     window.saveFirstAidMasterContent = async function (id) {
-        if (!requireSystemAdminSession()) return;
+        if (!requireFirstAiderManagementSession()) return;
         const name = document.getElementById("fa-master-name")?.value?.trim() || "";
         const expiry = document.getElementById("fa-master-expiry")?.checked === true;
         if (!name) { await appAlert("Enter an item name.", "Item name required", "warning"); return; }
         const { data, error } = await supabaseClient.rpc("save_first_aid_master_content", {
-            system_admin_pin: currentSystemAdminPIN, requested_id: id == null ? null : Number(id),
+            system_admin_pin: getFirstAiderManagementCredential(), requested_id: id == null ? null : Number(id),
             requested_name: name, requested_expiry_required: expiry, requested_active: true
         });
         if (error || !data?.success) { await appAlert(data?.message || error?.message || "The item could not be saved.", "Save failed", "danger"); return; }
@@ -106,11 +106,11 @@
     };
 
     window.archiveFirstAidMasterContent = async function (id) {
-        if (!requireSystemAdminSession()) return;
+        if (!requireFirstAiderManagementSession()) return;
         const item = catalogue().find(i => Number(i.id) === Number(id));
         if (!item || !await appConfirm('Archive "' + item.item_name + '"? Existing bag records will be retained.', "Archive item", "Archive")) return;
         const { data, error } = await supabaseClient.rpc("save_first_aid_master_content", {
-            system_admin_pin: currentSystemAdminPIN, requested_id: Number(id),
+            system_admin_pin: getFirstAiderManagementCredential(), requested_id: Number(id),
             requested_name: item.item_name, requested_expiry_required: item.expiry_required, requested_active: false
         });
         if (error || !data?.success) { await appAlert(data?.message || error?.message || "The item could not be archived.", "Archive failed", "danger"); return; }
@@ -119,7 +119,7 @@
     };
 
     window.deleteFirstAidMasterContent = async function (id) {
-        if (!requireSystemAdminSession()) return;
+        if (!requireFirstAiderManagementSession()) return;
         const item = catalogue().find(i => Number(i.id) === Number(id));
         if (!item) return;
         if (!await appConfirm(
@@ -128,7 +128,7 @@
             "Delete"
         )) return;
         const { data, error } = await supabaseClient.rpc("delete_first_aid_master_content", {
-            system_admin_pin: currentSystemAdminPIN, requested_id: Number(id)
+            system_admin_pin: getFirstAiderManagementCredential(), requested_id: Number(id)
         });
         if (error || !data?.success) {
             await appAlert(data?.message || error?.message || "The item could not be deleted.", "Delete failed", "danger");
@@ -139,7 +139,7 @@
     };
 
     window.showFirstAidBagContents = function (bagId) {
-        if (!requireSystemAdminSession() || !firstAiderAdminData) return;
+        if (!requireFirstAiderManagementSession() || !firstAiderAdminData) return;
         const bag = bagById(bagId);
         if (!bag) return;
         const items = bag.contents || [];
@@ -187,11 +187,11 @@
     };
 
     window.addFirstAidBagContent = async function (bagId) {
-        if (!requireSystemAdminSession()) return;
+        if (!requireFirstAiderManagementSession()) return;
         const itemId = Number(document.getElementById("fa-add-master-item")?.value || 0);
         if (!itemId) { await appAlert("Choose an item from the master contents list.", "Select an item", "warning"); return; }
         const { data, error } = await supabaseClient.rpc("add_first_aid_bag_content", {
-            system_admin_pin: currentSystemAdminPIN, requested_bag_id: Number(bagId), requested_master_content_id: itemId
+            system_admin_pin: getFirstAiderManagementCredential(), requested_bag_id: Number(bagId), requested_master_content_id: itemId
         });
         if (error || !data?.success) { await appAlert(data?.message || error?.message || "The item could not be added.", "Add failed", "danger"); return; }
         if (!await loadFirstAiderAdminData()) return;
@@ -199,7 +199,7 @@
     };
 
     window.saveFirstAidBagContent = async function (id, bagId) {
-        if (!requireSystemAdminSession()) return;
+        if (!requireFirstAiderManagementSession()) return;
         const item = (bagById(bagId)?.contents || []).find(i => Number(i.id) === Number(id));
         if (!item) return;
         const expiry = document.getElementById("fa-expiry-" + id)?.value || null;
@@ -207,7 +207,7 @@
         const checked = document.getElementById("fa-checked-" + id)?.checked === true;
         if (item.expiry_required && !expiry) { await appAlert("This item requires an expiry date.", "Expiry date required", "warning"); return; }
         const { data, error } = await supabaseClient.rpc("update_first_aid_bag_content", {
-            system_admin_pin: currentSystemAdminPIN, requested_id: Number(id),
+            system_admin_pin: getFirstAiderManagementCredential(), requested_id: Number(id),
             requested_expiry_date: expiry, requested_condition_status: condition, requested_checked: checked,
             requested_check_batch_id: window.firstAidBagCheckBatchId || null
         });
@@ -234,10 +234,10 @@
     };
 
     window.removeFirstAidBagContent = async function (id, bagId) {
-        if (!requireSystemAdminSession()) return;
+        if (!requireFirstAiderManagementSession()) return;
         if (!await appConfirm("Remove this item from the bag? The record will be retained.", "Remove bag item", "Remove")) return;
         const { data, error } = await supabaseClient.rpc("remove_first_aid_bag_content", {
-            system_admin_pin: currentSystemAdminPIN, requested_id: Number(id)
+            system_admin_pin: getFirstAiderManagementCredential(), requested_id: Number(id)
         });
         if (error || !data?.success) { await appAlert(data?.message || error?.message || "The item could not be removed.", "Remove failed", "danger"); return; }
         if (!await loadFirstAiderAdminData()) return;
