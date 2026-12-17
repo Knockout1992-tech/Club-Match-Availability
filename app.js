@@ -61,6 +61,7 @@ async function loadHome(name,pin=parentPin){
    else newResponse(existing||activeFixture);
   }else renderEvents();
   await refreshFamilyPanel();
+  await refreshCalendarSubscription();
  }catch(e){
   hide();home.hidden=false;if(fixtureToken)fixtureBox.hidden=false;
   el("login-feedback").textContent=e.message||"Unable to sign in. Please try again.";
@@ -243,23 +244,48 @@ document.addEventListener("visibilitychange",()=>{
 });
 window.addEventListener("pagehide",()=>{if(activeLockToken&&activeSubmission?.edit_token){const token=activeLockToken;activeLockToken=null;stopLockHeartbeat();fetch(URLS.manage,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"unlock",edit_token:activeSubmission.edit_token,lock_token:token}),keepalive:true}).catch(()=>{});}});
 async function start(){if(!fixtureToken){home.classList.remove("fixture-entry");showHome();return;}try{const r=await post(URLS.fixture,{token:fixtureToken});groups=r.age_groups||[];activeFixture={...r.fixture,fixture_token:fixtureToken,age_groups:groups};home.classList.add("fixture-entry");hide();showFixture(r);formBox.hidden=true;home.hidden=false;el("lookup-parent-name").value=parentName;el("lookup-parent-pin").value="";const heading=home.querySelector(".sign-in-card h2");if(heading)heading.textContent="Sign in to respond";const intro=home.querySelector(".sign-in-card > p:not(.eyebrow):not(.form-feedback)");if(intro)intro.textContent="Enter your parent or guardian details to submit or update availability for this fixture.";}catch(e){showMessage(e.message||"Unable to load this fixture.",true);}}
+async function refreshCalendarSubscription(){
+ const button=el("calendar-subscribe-button");
+ if(!button||!parentName||!parentPin)return;
+ try{
+  const result=await post(URLS.calendar,{action:"status",parent_name:parentName,parent_pin:parentPin});
+  button.textContent=result.active?"Replace calendar":"Add to Calendar";
+ }catch(error){
+  button.textContent="Add to Calendar";
+ }
+}
 el("calendar-subscribe-button")?.addEventListener("click",async()=>{
- const button=el("calendar-subscribe-button"),box=el("calendar-subscription-link"),status=el("calendar-subscription-status");
- button.disabled=true;button.textContent="Adding calendar…";
+ const button=el("calendar-subscribe-button");
+ if(!parentName||!parentPin)return;
+ button.disabled=true;
+ const wasReplace=button.textContent==="Replace calendar";
+ button.textContent=wasReplace?"Replacing calendar…":"Adding calendar…";
+ // Open the destination synchronously so mobile browsers do not block the hand-off after authentication.
+ const destination=window.open("about:blank","_blank");
  try{
   const result=await post(URLS.calendar,{action:"create",parent_name:parentName,parent_pin:parentPin});
-  box.hidden=false;
-  box.innerHTML='<p><strong>Calendar link ready</strong></p><input id="calendar-feed-url" type="url" readonly value="'+esc(result.feed_url)+'"><button type="button" id="calendar-copy-link">Copy calendar link</button>';
-  el("calendar-copy-link").addEventListener("click",async()=>{
-   try{await navigator.clipboard.writeText(result.feed_url);status.textContent="Copied. Add this link to your calendar app as a subscription to receive automatic updates.";}
-   catch(error){el("calendar-feed-url").select();status.textContent="Copy the selected link and add it to your calendar app as a subscription.";}
-   status.hidden=false;
-  });
-  try{await navigator.clipboard.writeText(result.feed_url);status.textContent="Calendar link copied. Add it to your calendar app as a subscription for automatic updates.";}
-  catch(error){status.textContent="Your calendar link is ready. Copy it below and add it to your calendar app as a subscription.";}
-  status.hidden=false;button.textContent="Refresh calendar link";
- }catch(error){status.textContent=error.message||"Unable to add the calendar. Please try again.";status.hidden=false;button.textContent="Try again";}
- finally{button.disabled=false;}
+  const feed=result.feed_url;
+  const ua=navigator.userAgent||"";
+  let target="";
+  if(/iPhone|iPad|iPod/i.test(ua)){
+   target=feed.replace(/^https:/i,"webcal:");
+  }else if(/Android/i.test(ua)){
+   const webcal=feed.replace(/^https:/i,"webcal:");
+   target="https://calendar.google.com/calendar/r?cid="+encodeURIComponent(webcal);
+  }else if(/Windows/i.test(ua)){
+   target="https://outlook.live.com/calendar/0/addcalendar?url="+encodeURIComponent(feed)+"&name="+encodeURIComponent("Rushden & Higham RUFC - Mini Section");
+  }else{
+   const webcal=feed.replace(/^https:/i,"webcal:");
+   target="https://calendar.google.com/calendar/r?cid="+encodeURIComponent(webcal);
+  }
+  if(destination)destination.location.replace(target);
+  else window.location.assign(target);
+  button.textContent="Replace calendar";
+ }catch(error){
+  if(destination)destination.close();
+  button.textContent=wasReplace?"Replace calendar":"Add to Calendar";
+  alert(error.message||"Unable to add the club calendar. Please try again.");
+ }finally{button.disabled=false;}
 });
 
 start();
