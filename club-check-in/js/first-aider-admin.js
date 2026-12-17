@@ -177,7 +177,7 @@ function renderFirstAiderManagement() {
         '</section>';
 
     renderShell(
-        '<div class="card system-admin-home fa-admin"> + systemAdminDashboardStyles + '<style>' +
+        '<div class="card system-admin-home fa-admin">' + systemAdminDashboardStyles + '<style>' +
         '.fa-admin{max-width:960px;margin:0 auto;padding:clamp(14px,3vw,26px)}' +
         '.fa-admin .fa-overview-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 18px}' +
         '.fa-admin .fa-overview-card{min-width:0;padding:15px;border:1px solid #dedede;border-radius:14px;background:#fff;box-shadow:0 3px 10px rgba(0,0,0,.035)}' +
