@@ -141,6 +141,7 @@
         const bag = bagById(bagId);
         if (!bag) return;
         const items = bag.contents || [];
+        window.firstAidBagCheckBatchId = (window.crypto && typeof window.crypto.randomUUID === 'function') ? window.crypto.randomUUID() : 'fa-' + Date.now() + '-' + Math.random().toString(16).slice(2);
         const available = catalogue().filter(i => i.active && !items.some(b => Number(b.master_content_id) === Number(i.id)));
         const options = ['<option value="">Choose an item from master contents</option>'].concat(available.map(i =>
             '<option value="' + Number(i.id) + '">' + firstAiderEscape(i.item_name) + (i.expiry_required ? ' · Expiry required' : '') + '</option>')).join("");
@@ -205,11 +206,13 @@
         if (item.expiry_required && !expiry) { await appAlert("This item requires an expiry date.", "Expiry date required", "warning"); return; }
         const { data, error } = await supabaseClient.rpc("update_first_aid_bag_content", {
             system_admin_pin: currentSystemAdminPIN, requested_id: Number(id),
-            requested_expiry_date: expiry, requested_condition_status: condition, requested_checked: checked
+            requested_expiry_date: expiry, requested_condition_status: condition, requested_checked: checked,
+            requested_check_batch_id: window.firstAidBagCheckBatchId || null
         });
         if (error || !data?.success) { await appAlert(data?.message || error?.message || "The item could not be saved.", "Save failed", "danger"); return; }
-        if (!await loadFirstAiderAdminData()) return;
-        showFirstAidBagContents(bagId);
+        const savedItem = (bagById(bagId)?.contents || []).find(i => Number(i.id) === Number(id));
+        if (savedItem) { savedItem.expiry_date = expiry; savedItem.condition_status = condition; if (checked) { savedItem.checked_at = new Date().toISOString(); savedItem.check_batch_id = window.firstAidBagCheckBatchId; } }
+        if (data.inspection_complete) { if (!await loadFirstAiderAdminData()) return; showFirstAidBagContents(bagId); }
     };
 
     window.removeFirstAidBagContent = async function (id, bagId) {
