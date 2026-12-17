@@ -301,3 +301,11 @@ el("calendar-subscribe-button")?.addEventListener("click",async()=>{
 });
 
 start();
+
+// Parent portal PWA: register the root-scoped worker without caching private data.
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js", { scope: "/" })
+      .catch(error => console.warn("Parent portal offline shell unavailable:", error));
+  });
+}
