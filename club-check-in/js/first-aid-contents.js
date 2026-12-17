@@ -5,26 +5,7 @@
     const dateLabel = value => value ? new Date(value + "T00:00:00").toLocaleDateString("en-GB") : "—";
     const bagById = id => (firstAiderAdminData?.equipment_bags || []).find(b => Number(b.id) === Number(id));
     const catalogue = () => firstAiderAdminData?.master_contents || [];
-
-    window.showFirstAidMasterContents = function (editId) {
-        if (!requireSystemAdminSession() || !firstAiderAdminData) return;
-        const items = catalogue();
-        const edit = editId == null ? null : items.find(i => Number(i.id) === Number(editId));
-        if (editId != null && !edit) return;
-        const rows = items.map(item => `
-            <div class="fa-catalogue-row">
-              <div class="fa-catalogue-copy">
-                <strong>${firstAiderEscape(item.item_name)}</strong>
-                <span class="fa-catalogue-expiry ${item.expiry_required ? "is-required" : ""}">${item.expiry_required ? "Expiry required" : "No expiry required"}${item.active ? "" : " · Archived"}</span>
-              </div>
-              <div class="fa-catalogue-actions">
-                <button class="secondary-button small-button" onclick="showFirstAidMasterContents(${Number(item.id)})">Edit</button>
-                ${item.active ? `<button class="secondary-button small-button" onclick="archiveFirstAidMasterContent(${Number(item.id)})">Archive</button>` : ""}
-                <button class="red-button small-button" onclick="deleteFirstAidMasterContent(${Number(item.id)})">Delete</button>
-              </div>
-            </div>`).join("");
-        renderShell(`
-          <div class="card season-planner-shell sp-event-editor-page fa-editor-page fa-contents-screen"><style>
+    const contentsScreenStyles = `<style>
 .fa-contents-screen{max-width:960px!important;margin:0 auto!important;padding:clamp(14px,3vw,24px)!important}
 .fa-contents-screen .sp-form-panel{display:block!important;width:100%!important;box-sizing:border-box!important;margin:16px 0!important;padding:18px!important;border:1px solid #dedede!important;border-radius:14px!important;background:#fff!important}
 .fa-contents-screen .sp-form-panel h3{margin:0 0 14px!important;font-size:16px!important;line-height:1.35!important}
@@ -60,7 +41,27 @@
 .fa-contents-screen .fa-content-nav button{display:flex!important;align-items:center!important;justify-content:center!important;min-width:0!important;min-height:48px!important;padding:8px 4px!important;border:1px solid #dedede!important;border-radius:11px!important;background:#f7f7f7!important;color:#555!important;font-size:10px!important;font-weight:750!important}
 .fa-contents-screen .fa-content-nav button.is-active{background:#242424!important;border-color:#242424!important;color:#fff!important}
 @media(max-width:480px){.fa-contents-screen{padding:12px!important}.fa-contents-screen .sp-form-panel{padding:15px!important}.fa-contents-screen .fa-bag-item{padding:16px!important}.fa-contents-screen .fa-content-nav button{font-size:9px!important}}
-</style>
+</style>`;
+
+    window.showFirstAidMasterContents = function (editId) {
+        if (!requireSystemAdminSession() || !firstAiderAdminData) return;
+        const items = catalogue();
+        const edit = editId == null ? null : items.find(i => Number(i.id) === Number(editId));
+        if (editId != null && !edit) return;
+        const rows = items.map(item => `
+            <div class="fa-catalogue-row">
+              <div class="fa-catalogue-copy">
+                <strong>${firstAiderEscape(item.item_name)}</strong>
+                <span class="fa-catalogue-expiry ${item.expiry_required ? "is-required" : ""}">${item.expiry_required ? "Expiry required" : "No expiry required"}${item.active ? "" : " · Archived"}</span>
+              </div>
+              <div class="fa-catalogue-actions">
+                <button class="secondary-button small-button" onclick="showFirstAidMasterContents(${Number(item.id)})">Edit</button>
+                ${item.active ? `<button class="secondary-button small-button" onclick="archiveFirstAidMasterContent(${Number(item.id)})">Archive</button>` : ""}
+                <button class="red-button small-button" onclick="deleteFirstAidMasterContent(${Number(item.id)})">Delete</button>
+              </div>
+            </div>`).join("");
+        renderShell(`
+          <div class="card season-planner-shell sp-event-editor-page fa-editor-page fa-contents-screen">${contentsScreenStyles}
             <button class="back-button" onclick="setFirstAiderPanel('equipment')">← Equipment register</button>
             <div class="sp-editor-page-heading"><div><h2>Master contents</h2><p>Reusable equipment items. Expiry and check details are recorded separately for each bag.</p></div></div>
             <section class="sp-form-panel"><h3>${edit ? "Edit catalogue item" : "Add catalogue item"}</h3>
@@ -74,7 +75,6 @@
               <div class="sp-editor-actions"><button class="primary-button" onclick="saveFirstAidMasterContent(${edit ? Number(edit.id) : "null"})">Save item</button></div>
             </section>
             <section class="sp-form-panel"><h3>Catalogue items</h3><div class="fa-catalogue-list">${rows || '<div class="fa-empty">No master contents have been added yet.</div>'}</div></section>
-      </nav>
             <nav class="fa-content-nav" aria-label="First-aider sections"><button type="button" onclick="setFirstAiderPanel('coverage')">Coverage</button><button type="button" onclick="setFirstAiderPanel('volunteers')">Volunteers</button><button type="button" onclick="setFirstAiderPanel('equipment')">Equipment</button><button type="button" class="is-active" onclick="setFirstAiderPanel('master')">Master contents</button></nav>
           </div>`);
     };
@@ -158,7 +158,7 @@
               </article>`;
         }).join("");
         renderShell(`
-          <div class="card season-planner-shell sp-event-editor-page fa-editor-page">
+          <div class="card season-planner-shell sp-event-editor-page fa-editor-page fa-contents-screen">${contentsScreenStyles}
             <button class="back-button" onclick="setFirstAiderPanel('equipment')">← Equipment register</button>
             <div class="sp-editor-page-heading"><div><h2>${firstAiderEscape(bag.bag_name || "First Aid Bag")}</h2><p>Bag contents, expiry dates and item checks.</p></div></div>
             <section class="sp-form-panel"><h3>Add from master contents</h3>
