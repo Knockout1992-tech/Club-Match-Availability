@@ -525,3 +525,18 @@ input:focus,select:focus{border-color:#555;box-shadow:0 0 0 3px rgba(0,0,0,.08)}
 .event-card.calendar-other .eyebrow{color:#d97706}
 .event-card.calendar-holiday .eyebrow{color:#b58e00}
 .event-card.calendar-cancelled .eyebrow{color:#777}
+
+
+/* Final parent navigation and calendar spacing refinements */
+.bottom-nav-item .nav-icon{display:grid;place-items:center;width:25px;height:24px}
+.bottom-nav-item .nav-icon svg{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.calendar-subscription-panel{display:flex;flex-direction:column;align-items:flex-start;gap:0;padding:15px 16px;margin:10px 0 12px}
+.calendar-subscription-panel>div:first-child{width:100%;flex:0 0 auto}
+.calendar-subscription-panel .eyebrow{margin:0 0 4px}
+.calendar-subscription-panel h2{margin:0 0 3px;line-height:1.2}
+.calendar-subscription-panel p:not(.eyebrow){margin:0;line-height:1.35}
+.calendar-subscription-panel button{width:auto;min-width:0;margin:11px 0 0;padding:9px 15px}
+@media(max-width:520px){
+ .calendar-subscription-panel{padding:14px 15px;gap:0}
+ .calendar-subscription-panel button{width:auto;margin:10px 0 0}
+}
