@@ -540,3 +540,10 @@ input:focus,select:focus{border-color:#555;box-shadow:0 0 0 3px rgba(0,0,0,.08)}
  .calendar-subscription-panel{padding:14px 15px;gap:0}
  .calendar-subscription-panel button{width:auto;margin:10px 0 0}
 }
+
+
+/* Keep signed-in sections visually consistent with the home welcome panel */
+.page-heading.welcome-strip{padding:22px 20px;margin:0 0 17px;min-height:112px}
+.page-heading.welcome-strip h1{margin:0 0 6px}
+.page-heading.welcome-strip p:last-child{margin:0;font-size:14px;line-height:1.4}
+@media(max-width:520px){.page-heading.welcome-strip{padding:19px 16px;min-height:104px}}
