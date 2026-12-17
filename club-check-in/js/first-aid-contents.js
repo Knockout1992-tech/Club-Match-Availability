@@ -7,8 +7,8 @@
     const catalogue = () => firstAiderAdminData?.master_contents || [];
     const contentsScreenStyles = `<style>
 .fa-contents-screen{max-width:960px!important;margin:0 auto!important;padding:clamp(14px,3vw,26px)!important}
-.fa-contents-screen .fa-catalogue-list{display:grid!important;grid-template-columns:1fr!important;gap:9px!important;width:100%!important}
-.fa-contents-screen .fa-catalogue-row{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;width:100%!important;min-height:0!important;box-sizing:border-box!important;padding:11px 12px!important;border:1px solid #e5e5e5!important;border-radius:11px!important;background:#fff!important}
+.fa-contents-screen .fa-catalogue-list{display:grid!important;grid-template-columns:1fr!important;gap:9px!important;width:100%!important;max-width:680px!important;margin:0 auto!important}
+.fa-contents-screen .fa-catalogue-row{display:flex!important;flex:0 1 auto!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;width:100%!important;max-width:680px!important;min-height:0!important;box-sizing:border-box!important;padding:11px 12px!important;border:1px solid #e5e5e5!important;border-radius:11px!important;background:#fff!important}
 .fa-contents-screen .fa-catalogue-row>div:first-child{flex:1 1 auto!important;min-width:0!important}
 .fa-contents-screen .fa-catalogue-copy{display:block!important;min-width:0!important}
 .fa-contents-screen .fa-catalogue-copy strong{display:block!important;font-size:12px!important;line-height:1.3!important;font-weight:750!important;color:#222!important}
@@ -62,7 +62,7 @@
               <div class="sp-editor-actions"><button class="primary-button" onclick="saveFirstAidMasterContent(${edit ? Number(edit.id) : "null"})">Save item</button></div>
             </section>
             <section class="sp-form-panel"><h3>Catalogue items</h3><div class="fa-catalogue-list">${rows || '<div class="fa-empty">No master contents have been added yet.</div>'}</div></section>
-            ${firstAiderContentsNav("equipment")}
+            ${firstAiderContentsNav("master")}
           </div>`);
     };
 
@@ -145,7 +145,7 @@
               </article>`;
         }).join("");
         renderShell(`
-          <div class="card season-planner-shell sp-event-editor-page fa-editor-page fa-contents-screen">${contentsScreenStyles}
+          <div class="card system-admin-home fa-admin fa-contents-screen">${contentsScreenStyles}
             <button class="back-button" onclick="setFirstAiderPanel('equipment')">← Equipment register</button>
             <div class="sp-editor-page-heading"><div><h2>${firstAiderEscape(bag.bag_name || "First Aid Bag")}</h2><p>Bag contents, expiry dates and item checks.</p></div></div>
             <section class="sp-form-panel"><h3>Add from master contents</h3>
@@ -156,7 +156,7 @@
             <section class="sp-form-panel"><h3>Bag contents</h3><p class="sp-field-hint">No quantities or bag-owner stock management. Each selected item has its own expiry and check details.</p>
               <div class="fa-bag-items">${rows || '<div class="fa-empty">No contents have been added to this bag.</div>'}</div>
             </section>
-            <nav class="system-admin-nav fa-admin-nav" aria-label="First-aider sections"><button type="button" data-panel="coverage" onclick="setFirstAiderPanel(this.dataset.panel)"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="7" rx="1"></rect><rect x="13" y="4" width="8" height="7" rx="1"></rect><rect x="3" y="13" width="8" height="7" rx="1"></rect><rect x="13" y="13" width="8" height="7" rx="1"></rect></svg><span>Coverage</span></button><button type="button" data-panel="volunteers" onclick="setFirstAiderPanel(this.dataset.panel)"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"></circle><path d="M3 20v-1a6 6 0 0 1 12 0v1M16 5a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 5v1"></path></svg><span>Volunteers</span></button><button type="button" data-panel="equipment" class="is-active" onclick="setFirstAiderPanel(this.dataset.panel)"><svg viewBox="0 0 24 24"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5zM4 7.5 12 12l8-4.5M12 12v9"></path></svg><span>Equipment</span></button><button type="button" data-panel="master" onclick="setFirstAiderPanel(this.dataset.panel)"><svg viewBox="0 0 24 24"><path d="M5 4.5h14v15H5zM8 8h8M8 12h8M8 16h5"></path></svg><span>Master contents</span></button></nav>
+            ${firstAiderContentsNav("equipment")}
           </div>`);
     };
 
