@@ -300,6 +300,67 @@ el("calendar-subscribe-button")?.addEventListener("click",async()=>{
  }finally{button.disabled=false;}
 });
 
+
+/* Parent portal PWA installation */
+let deferredParentInstallPrompt = null;
+
+function parentPortalIsInstalled() {
+  return window.matchMedia("(display-mode: standalone)").matches ||
+    window.navigator.standalone === true;
+}
+
+function setupParentPortalInstall() {
+  const card = el("pwa-install-card");
+  const button = el("pwa-install-button");
+  const help = el("pwa-install-help");
+  if (!card || !button || !help) return;
+
+  if (parentPortalIsInstalled() || fixtureToken) {
+    card.hidden = true;
+    return;
+  }
+
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+  card.hidden = false;
+
+  if (isIOS) {
+    help.textContent = "On iPhone or iPad: tap Share in Safari, choose Add to Home Screen, then tap Add.";
+    help.hidden = false;
+  }
+
+  window.addEventListener("beforeinstallprompt", event => {
+    event.preventDefault();
+    deferredParentInstallPrompt = event;
+    card.hidden = parentPortalIsInstalled();
+  });
+
+  window.addEventListener("appinstalled", () => {
+    deferredParentInstallPrompt = null;
+    card.hidden = true;
+  });
+
+  button.addEventListener("click", async () => {
+    if (deferredParentInstallPrompt) {
+      const promptEvent = deferredParentInstallPrompt;
+      deferredParentInstallPrompt = null;
+      await promptEvent.prompt();
+      const choice = await promptEvent.userChoice;
+      if (choice?.outcome === "accepted") card.hidden = true;
+      return;
+    }
+
+    if (isIOS) {
+      help.textContent = "To install: open this page in Safari, tap the Share button, select Add to Home Screen, then tap Add.";
+    } else {
+      help.textContent = "Open your browser menu and choose Install app or Add to Home screen. The wording varies by browser.";
+    }
+    help.hidden = false;
+  });
+}
+
+setupParentPortalInstall();
 start();
 
 // Parent portal PWA: register the root-scoped worker without caching private data.
