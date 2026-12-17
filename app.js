@@ -1,5 +1,5 @@
 const BASE="https://muxxlewtqhpckhoqeinn.supabase.co/functions/v1/";
-const URLS={fixture:BASE+"get_fixture",submit:BASE+"submit_availability",home:BASE+"parent_home",manage:BASE+"manage_submission",family:BASE+"manage_parent_family"};
+const URLS={fixture:BASE+"get_fixture",submit:BASE+"submit_availability",home:BASE+"parent_home",manage:BASE+"manage_submission",family:BASE+"manage_parent_family",calendar:BASE+"parent_calendar"};
 const params=new URLSearchParams(location.search);let fixtureToken=params.get("fixture"),groups=[],parentName="",parentPin="",mode="new",activeFixture=null,activeSubmission=null,parentFixtures=[],parentHomeCards=[],activeEventFilter="all";
 let lockHeartbeatTimer=null,activeLockToken=null,editLockLost=false,familyInviteToken=params.get("family_invite");
 const el=id=>document.getElementById(id);
@@ -61,6 +61,7 @@ async function loadHome(name,pin=parentPin){
    else newResponse(existing||activeFixture);
   }else renderEvents();
   await refreshFamilyPanel();
+  await refreshCalendarSubscription();
  }catch(e){
   hide();home.hidden=false;if(fixtureToken)fixtureBox.hidden=false;
   el("login-feedback").textContent=e.message||"Unable to sign in. Please try again.";
@@ -243,4 +244,33 @@ document.addEventListener("visibilitychange",()=>{
 });
 window.addEventListener("pagehide",()=>{if(activeLockToken&&activeSubmission?.edit_token){const token=activeLockToken;activeLockToken=null;stopLockHeartbeat();fetch(URLS.manage,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"unlock",edit_token:activeSubmission.edit_token,lock_token:token}),keepalive:true}).catch(()=>{});}});
 async function start(){if(!fixtureToken){home.classList.remove("fixture-entry");showHome();return;}try{const r=await post(URLS.fixture,{token:fixtureToken});groups=r.age_groups||[];activeFixture={...r.fixture,fixture_token:fixtureToken,age_groups:groups};home.classList.add("fixture-entry");hide();showFixture(r);formBox.hidden=true;home.hidden=false;el("lookup-parent-name").value=parentName;el("lookup-parent-pin").value="";const heading=home.querySelector(".sign-in-card h2");if(heading)heading.textContent="Sign in to respond";const intro=home.querySelector(".sign-in-card > p:not(.eyebrow):not(.form-feedback)");if(intro)intro.textContent="Enter your parent or guardian details to submit or update availability for this fixture.";}catch(e){showMessage(e.message||"Unable to load this fixture.",true);}}
+async function refreshCalendarSubscription(){
+ const status=el("calendar-subscription-status"),create=el("calendar-subscribe-button"),revoke=el("calendar-revoke-button");
+ if(!status||!parentName||!parentPin)return;
+ try{
+  const r=await post(URLS.calendar,{action:"status",parent_name:parentName,parent_pin:parentPin});
+  status.textContent=r.active?"Your calendar subscription is active. If you no longer have its link, create a replacement below.":"No calendar subscription is currently active.";
+  create.textContent=r.active?"Replace calendar subscription link":"Create calendar subscription";
+  revoke.hidden=!r.active;
+ }catch(e){status.textContent=e.message||"Unable to check calendar subscription."; }
+}
+el("calendar-subscribe-button")?.addEventListener("click",async()=>{
+ const b=el("calendar-subscribe-button"),box=el("calendar-subscription-link"),status=el("calendar-subscription-status");
+ b.disabled=true;b.textContent="Creating secure link…";
+ try{
+  const r=await post(URLS.calendar,{action:"create",parent_name:parentName,parent_pin:parentPin});
+  box.hidden=false;box.innerHTML='<p><strong>Your private calendar link</strong></p><input id="calendar-feed-url" type="url" readonly value="'+esc(r.feed_url)+'"><div class="family-actions"><button type="button" id="calendar-copy-link">Copy subscription link</button><a class="secondary-button" href="'+esc(r.feed_url)+'" target="_blank" rel="noopener">Open calendar feed</a></div><p>Copy this link into your calendar app using its “Subscribe by URL” option. This link is shown only now. If you lose it, replace the subscription to generate a new link.</p>';
+  el("calendar-copy-link").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(r.feed_url);status.textContent="Calendar link copied. Paste it into your calendar app's subscription-by-URL option.";}catch(e){el("calendar-feed-url").select();status.textContent="Select and copy the calendar link above."; }});
+  status.textContent="Subscription created. Keep the link private; anyone with it can view the Mini Section calendar.";
+  b.textContent="Replace calendar subscription link";el("calendar-revoke-button").hidden=false;
+ }catch(e){status.textContent=e.message||"Unable to create calendar subscription.";b.textContent="Try again";}
+ finally{b.disabled=false;}
+});
+el("calendar-revoke-button")?.addEventListener("click",async()=>{
+ if(!confirm("Revoke this calendar link? Any calendar app using it will stop receiving updates."))return;
+ const b=el("calendar-revoke-button");b.disabled=true;
+ try{await post(URLS.calendar,{action:"revoke",parent_name:parentName,parent_pin:parentPin});el("calendar-subscription-status").textContent="Calendar subscription revoked.";el("calendar-subscription-link").hidden=true;el("calendar-subscribe-button").textContent="Create calendar subscription";b.hidden=true;}
+ catch(e){el("calendar-subscription-status").textContent=e.message||"Unable to revoke subscription.";}
+ finally{b.disabled=false;}
+});
 start();
