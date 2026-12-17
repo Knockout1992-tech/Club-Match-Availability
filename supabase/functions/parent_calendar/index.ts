@@ -23,7 +23,7 @@ async function pinHash(pin: string, salt64: string) {
 async function authenticate(client: any, name: string, pin: string) {
   const { data: account, error } = await client.from("match_parent_access")
     .select("id,pin_salt,locked_until,disabled_at").eq("normalised_name", normalise(name)).maybeSingle();
-  if (error || !account || account.disabled_at) return { ok: false, status: 401, error: "Parent account not found or disabled." };
+  if (error) return { ok: false, status: 500, error: "Unable to verify parent access." };\n  if (!account || account.disabled_at) return { ok: false, status: 401, error: "Parent account not found or disabled." };
   if (account.locked_until && new Date(account.locked_until).getTime() > Date.now())
     return { ok: false, status: 429, error: "Too many incorrect PIN attempts. Please try again later." };
   const supplied = await pinHash(pin, account.pin_salt);
@@ -62,7 +62,7 @@ async function makeFeed(client: any) {
   if (error) throw new Error("Unable to load club calendar.");
   const groups = new Map<string, any[]>();
   for (const e of data ?? []) {
-    const key = [e.event_date,e.title,e.event_type,e.match_location ?? "",e.start_time ?? "",e.end_time ?? "",e.venue ?? "",e.opposition ?? ""].join("|");
+    const key = [e.event_date,e.title,e.event_type,e.event_type === "match" ? (e.match_location || "home") : (e.match_location ?? ""),String(e.start_time ?? "").slice(0,5),String(e.end_time ?? "").slice(0,5),e.venue ?? "",e.notes ?? "",e.availability_enabled === true ? "on" : "off"].join("|");
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key)!.push(e);
   }
@@ -74,7 +74,7 @@ async function makeFeed(client: any) {
     const id = Math.min(...items.map(x => Number(x.id)));
     const cancelled = String(e.event_type).toLowerCase() === "cancelled";
     const title = e.event_type === "match" ? (e.opposition || e.title) : e.title;
-    lines.push("BEGIN:VEVENT", "UID:mini-event-" + id + "@rhrufc.org", "DTSTAMP:" + stamp, "LAST-MODIFIED:" + stamp,
+    lines.push("BEGIN:VEVENT", "UID:mini-event-" + id + "@rhrufc.org", "DTSTAMP:" + stamp, "LAST-MODIFIED:" + modified,
       "SUMMARY:" + icsEscape(title || "Mini Section event"));
     if (e.start_time) {
       lines.push("DTSTART;TZID=Europe/London:" + dateOnly(e.event_date) + "T" + timeValue(e.start_time));
