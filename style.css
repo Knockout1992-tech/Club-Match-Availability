@@ -581,3 +581,7 @@ input:focus,select:focus{border-color:#555;box-shadow:0 0 0 3px rgba(0,0,0,.08)}
   .container{padding-bottom:22px}
   .site-footer{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 }
+
+/* Parent portal PWA installation prompt */
+.pwa-install-card{max-width:620px;margin:16px auto 0}
+.pwa-install-card .pwa-install-help{font-size:13px;color:#555;margin:12px 0 0;line-height:1.5}
