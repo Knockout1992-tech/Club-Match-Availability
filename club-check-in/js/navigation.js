@@ -71,6 +71,12 @@ function getInstallButtonHTML() {
 
 function goHome() {
 
+    if (currentRole === "first_aider") {
+        showFirstAiderManagement();
+        return;
+    }
+
+
     if (
         currentRole === "coach"
     ) {
