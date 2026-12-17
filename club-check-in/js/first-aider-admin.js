@@ -42,6 +42,15 @@ function setFirstAiderPanel(panel) {
     renderFirstAiderManagement();
 }
 
+window.renderFirstAiderNavigation = function (active) {
+    return "<nav class='system-admin-nav fa-admin-nav' aria-label='First-aider sections'>" +
+        "<button type='button' class='" + (active === 'overview' ? 'is-active' : '') + "' onclick=\"setFirstAiderPanel('overview')\"><svg viewBox='0 0 24 24' aria-hidden='true'><rect x='3' y='3' width='8' height='8' rx='1'></rect><rect x='13' y='3' width='8' height='5' rx='1'></rect><rect x='13' y='10' width='8' height='11' rx='1'></rect><rect x='3' y='13' width='8' height='8' rx='1'></rect></svg><span>Overview</span></button>" +
+        "<button type='button' class='" + (active === 'coverage' ? 'is-active' : '') + "' onclick=\"setFirstAiderPanel('coverage')\"><svg viewBox='0 0 24 24' aria-hidden='true'><rect x='3' y='4' width='8' height='7' rx='1'></rect><rect x='13' y='4' width='8' height='7' rx='1'></rect><rect x='3' y='13' width='8' height='7' rx='1'></rect><rect x='13' y='13' width='8' height='7' rx='1'></rect></svg><span>Coverage</span></button>" +
+        "<button type='button' class='" + (active === 'volunteers' ? 'is-active' : '') + "' onclick=\"setFirstAiderPanel('volunteers')\"><svg viewBox='0 0 24 24' aria-hidden='true'><circle cx='9' cy='8' r='3'></circle><path d='M3 20v-1a6 6 0 0 1 12 0v1'></path><path d='M16 5a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 5v1'></path></svg><span>First aiders</span></button>" +
+        "<button type='button' class='" + (active === 'equipment' ? 'is-active' : '') + "' onclick=\"setFirstAiderPanel('equipment')\"><svg viewBox='0 0 24 24' aria-hidden='true'><path d='M4 7.5 12 3l8 4.5v9L12 21l-8-4.5z'></path><path d='M4 7.5 12 12l8-4.5M12 12v9'></path></svg><span>Equipment</span></button>" +
+        "<button type='button' class='" + (active === 'master' ? 'is-active' : '') + "' onclick=\"setFirstAiderPanel('master')\"><svg viewBox='0 0 24 24' aria-hidden='true'><path d='M5 4.5h14v15H5z'></path><path d='M8 8h8M8 12h8M8 16h5'></path></svg><span>Master contents</span></button></nav>";
+};
+
 function renderFirstAiderManagement() {
     if (!requireSystemAdminSession() || !firstAiderAdminData) return;
 
@@ -282,15 +291,7 @@ function renderFirstAiderManagement() {
             '<div class="fa-volunteer-table-head"><span>First aider</span><span>Main group</span><span>Shared groups</span><span>Status</span><span style="text-align:right">Actions</span></div>' + inactiveCards + '</div>' : '') + '</section>' :
             '<section class="fa-section"><div class="fa-section-heading"><div><h3>Equipment register</h3><p>Issued bags, age-group allocations and check dates.</p></div><button class="primary-button" onclick="showFirstAidBagForm()">＋ Add bag</button></div>' +
             '<div class="fa-equipment-list">' + (equipmentCards || '<div class="fa-empty">No equipment bags have been added.</div>') + '</div></section>')) +
-        '<nav class="system-admin-nav fa-admin-nav" aria-label="First-aider sections">' +
-        '<button type="button" class="' + (firstAiderActivePanel === "overview" ? "is-active" : "") + '" onclick="setFirstAiderPanel(\'overview\')"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1"></rect><rect x="13" y="3" width="8" height="5" rx="1"></rect><rect x="13" y="10" width="8" height="11" rx="1"></rect><rect x="3" y="13" width="8" height="8" rx="1"></rect></svg><span>Overview</span></button>' +
-        '<button type="button" class="' + (firstAiderActivePanel === "coverage" ? "is-active" : "") + '" onclick="setFirstAiderPanel(\'coverage\')">' +
-        '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="8" height="7" rx="1"></rect><rect x="13" y="4" width="8" height="7" rx="1"></rect><rect x="3" y="13" width="8" height="7" rx="1"></rect><rect x="13" y="13" width="8" height="7" rx="1"></rect></svg><span>Coverage</span></button>' +
-        '<button type="button" class="' + (firstAiderActivePanel === "volunteers" ? "is-active" : "") + '" onclick="setFirstAiderPanel(\'volunteers\')">' +
-        '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"></circle><path d="M3 20v-1a6 6 0 0 1 12 0v1"></path><path d="M16 5a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 5v1"></path></svg><span>First aiders</span></button>' +
-        '<button type="button" class="' + (firstAiderActivePanel === "equipment" ? "is-active" : "") + '" onclick="setFirstAiderPanel(\'equipment\')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5z"></path><path d="M4 7.5 12 12l8-4.5M12 12v9"></path></svg><span>Equipment</span></button>' +
-        '<button type="button" class="' + (firstAiderActivePanel === "master" ? "is-active" : "") + '" onclick="setFirstAiderPanel(\'master\')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h14v15H5z"></path><path d="M8 8h8M8 12h8M8 16h5"></path></svg><span>Master contents</span></button>' +
-        '</nav></div>'
+        window.renderFirstAiderNavigation(firstAiderActivePanel) + '</div>'
     );
 }
 
