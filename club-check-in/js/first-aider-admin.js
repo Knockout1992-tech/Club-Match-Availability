@@ -154,23 +154,23 @@ function renderFirstAiderManagement() {
         '</strong><small>' + detail + '</small></span><b>' + count + '</b><span class="fa-overview-alert-arrow">›</span></button>';
     const overviewContent =
         '<section class="fa-overview-grid" aria-label="First-aider provision overview">' +
-          '<article class="fa-overview-card"><div class="fa-overview-card-top"><span class="fa-overview-icon">▦</span><span class="fa-overview-label">COVERAGE</span></div>' +
+          '<article class="fa-overview-card is-coverage"><div class="fa-overview-card-top"><span class="fa-overview-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7.5 9-4.5 9 4.5-9 4.5-9-4.5ZM3 12l9 4.5 9-4.5M3 16.5 12 21l9-4.5"/></svg></span><span class="fa-overview-label">COVERAGE</span></div>' +
             '<strong>' + coveredCount + '<small> / ' + groups.length + '</small></strong><p>Age groups covered</p>' +
             '<span class="fa-overview-foot ' + (gapCount ? 'is-warning' : 'is-good') + '">' + (gapCount ? gapCount + ' coverage gap' + (gapCount === 1 ? '' : 's') : 'All active groups covered') + '</span></article>' +
-          '<article class="fa-overview-card"><div class="fa-overview-card-top"><span class="fa-overview-icon">♙</span><span class="fa-overview-label">FIRST AIDERS</span></div>' +
+          '<article class="fa-overview-card is-people"><div class="fa-overview-card-top"><span class="fa-overview-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1.5A4.5 4.5 0 0 1 7 14h4a4.5 4.5 0 0 1 4.5 4.5V20M16 5a3.5 3.5 0 0 1 0 6.5M17 14h.5a4 4 0 0 1 4 4v2"/></svg></span><span class="fa-overview-label">FIRST AIDERS</span></div>' +
             '<strong>' + activeVolunteers.length + '</strong><p>Active first aiders</p><span class="fa-overview-foot">' + activeVolunteers.filter(v => (v.assignments || []).length).length + ' with age-group assignments</span></article>' +
-          '<article class="fa-overview-card"><div class="fa-overview-card-top"><span class="fa-overview-icon">▣</span><span class="fa-overview-label">EQUIPMENT</span></div>' +
+          '<article class="fa-overview-card is-equipment"><div class="fa-overview-card-top"><span class="fa-overview-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M12 11v6M9 14h6"/></svg></span><span class="fa-overview-label">EQUIPMENT</span></div>' +
             '<strong>' + issuedBags.length + '</strong><p>Issued bags</p><span class="fa-overview-foot ' + (attentionBags.length ? 'is-warning' : 'is-good') + '">' + attentionBags.length + ' needing attention</span></article>' +
-          '<article class="fa-overview-card"><div class="fa-overview-card-top"><span class="fa-overview-icon">◷</span><span class="fa-overview-label">REVIEWS &amp; EXPIRIES</span></div>' +
+          '<article class="fa-overview-card is-reviews"><div class="fa-overview-card-top"><span class="fa-overview-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h3M8 17h7"/></svg></span><span class="fa-overview-label">REVIEWS &amp; EXPIRIES</span></div>' +
             '<strong>' + (upcomingChecks.length + upcomingExpiryBags.length) + '</strong><p>Upcoming reviews</p><span class="fa-overview-foot">Within the next 30 days</span></article>' +
         '</section>' +
         '<section class="fa-overview-section"><div class="fa-overview-section-heading"><h3>Requires attention</h3><p>Items that may need action across your first-aid provision.</p></div>' +
           (overdueChecks.length || upcomingChecks.length || contentReviewBags.length || gapCount ?
             '<div class="fa-overview-alert-list">' +
-              (overdueChecks.length ? attentionRow('!', 'Overdue bag checks', 'Next check date has passed', overdueChecks.length, 'is-danger', 'equipment') : '') +
-              (upcomingChecks.length ? attentionRow('◷', 'Bag checks due soon', 'Due within the next 30 days', upcomingChecks.length, 'is-warning', 'equipment') : '') +
-              (contentReviewBags.length ? attentionRow('＋', 'Contents requiring review', 'Expired, missing, damaged or unchecked items', contentReviewBags.length, 'is-danger', 'equipment') : '') +
-              (gapCount ? attentionRow('◎', 'Age groups without main cover', 'Review first-aider coverage assignments', gapCount, 'is-warning', 'coverage') : '') +
+              (overdueChecks.length ? attentionRow('<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>', 'Overdue bag checks', 'Next check date has passed', overdueChecks.length, 'is-danger', 'equipment') : '') +
+              (upcomingChecks.length ? attentionRow('<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>', 'Bag checks due soon', 'Due within the next 30 days', upcomingChecks.length, 'is-warning', 'equipment') : '') +
+              (contentReviewBags.length ? attentionRow('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18"/></svg>', 'Contents requiring review', 'Expired, missing, damaged or unchecked items', contentReviewBags.length, 'is-danger', 'equipment') : '') +
+              (gapCount ? attentionRow('<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1M17 8h4M19 6v4"/></svg>', 'Age groups without main cover', 'Review first-aider coverage assignments', gapCount, 'is-warning', 'coverage') : '') +
             '</div>' :
             '<div class="fa-overview-all-clear"><strong>All clear</strong><span>No current coverage gaps or outstanding equipment reviews.</span></div>') +
           (upcomingExpiryBags.length ? '<p class="fa-overview-note">' + upcomingExpiryBags.length + ' issued bag' + (upcomingExpiryBags.length === 1 ? ' has' : 's have') + ' contents approaching expiry.</p>' : '') +
@@ -179,11 +179,17 @@ function renderFirstAiderManagement() {
     renderShell(
         '<div class="card system-admin-home fa-admin">' + systemAdminDashboardStyles + '<style>' +
         '.fa-admin{max-width:960px;margin:0 auto;padding:clamp(14px,3vw,26px)}' +
-        '.fa-admin .fa-overview-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 18px}' +
-        '.fa-admin .fa-overview-card{min-width:0;padding:15px;border:1px solid #dedede;border-radius:14px;background:#fff;box-shadow:0 3px 10px rgba(0,0,0,.035)}' +
-        '.fa-admin .fa-overview-card-top{display:flex;align-items:center;gap:8px;margin-bottom:10px}' +
-        '.fa-admin .fa-overview-icon{display:inline-flex;width:29px;height:29px;align-items:center;justify-content:center;border-radius:9px;background:#242424;color:#fff;font-size:17px}' +
-        '.fa-admin .fa-overview-label{font-size:9px;font-weight:850;letter-spacing:.8px;color:#777}' +
+        '.fa-admin .fa-overview-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin:0 0 18px}' +
+        '.fa-admin .fa-overview-card{position:relative;overflow:hidden;min-width:0;padding:16px 15px 15px;border:1px solid #e0e3e8;border-radius:15px;background:#fff;box-shadow:0 4px 13px rgba(22,34,51,.055)}' +
+        '.fa-admin .fa-overview-card:before{content:"";position:absolute;inset:0 0 auto;height:4px;background:var(--fa-accent)}' +
+        '.fa-admin .fa-overview-card.is-coverage{--fa-accent:#3984d6;--fa-tint:#eaf3ff;--fa-ink:#245f9e}' +
+        '.fa-admin .fa-overview-card.is-people{--fa-accent:#8a69c7;--fa-tint:#f2edfb;--fa-ink:#6545a2}' +
+        '.fa-admin .fa-overview-card.is-equipment{--fa-accent:#239b91;--fa-tint:#e8f7f5;--fa-ink:#16746d}' +
+        '.fa-admin .fa-overview-card.is-reviews{--fa-accent:#d49a35;--fa-tint:#fff5e3;--fa-ink:#936318}' +
+        '.fa-admin .fa-overview-card-top{display:flex;align-items:center;gap:9px;margin:2px 0 12px}' +
+        '.fa-admin .fa-overview-icon{display:inline-flex;width:36px;height:36px;align-items:center;justify-content:center;border-radius:11px;background:var(--fa-tint);color:var(--fa-ink)}' +
+        '.fa-admin .fa-overview-icon svg,.fa-admin .fa-overview-alert-icon svg{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}' +
+        '.fa-admin .fa-overview-label{font-size:9px;font-weight:850;letter-spacing:.9px;color:var(--fa-ink)}' +
         '.fa-admin .fa-overview-card>strong{display:block;color:#171717;font-size:27px;line-height:1.05;font-weight:850;font-variant-numeric:tabular-nums}' +
         '.fa-admin .fa-overview-card>strong small{font-size:15px;color:#888}.fa-admin .fa-overview-card>p{margin:5px 0 8px;color:#333;font-size:12px;font-weight:750}' +
         '.fa-admin .fa-overview-foot{display:block;color:#777;font-size:10px;line-height:1.35}.fa-admin .fa-overview-foot.is-warning{color:#946200;font-weight:800}.fa-admin .fa-overview-foot.is-good{color:#176b37;font-weight:800}' +
@@ -191,7 +197,8 @@ function renderFirstAiderManagement() {
         '.fa-admin .fa-overview-section-heading h3{margin:0 0 4px;color:#222;font-size:17px}.fa-admin .fa-overview-section-heading p{margin:0 0 12px;color:#888;font-size:11px;line-height:1.45}' +
         '.fa-admin .fa-overview-alert-list{display:grid;gap:8px}.fa-admin .fa-overview-alert{display:flex;align-items:center;gap:10px;width:100%;min-width:0;padding:11px;border:1px solid #e4e4e4;border-radius:11px;background:#fff;color:#222;text-align:left;cursor:pointer}' +
         '.fa-admin .fa-overview-alert.is-danger{border-left:4px solid #b42318}.fa-admin .fa-overview-alert.is-warning{border-left:4px solid #c18a22}' +
-        '.fa-admin .fa-overview-alert-icon{display:flex;flex:0 0 27px;width:27px;height:27px;align-items:center;justify-content:center;border-radius:50%;background:#f1f1f1;font-weight:900}' +
+        '.fa-admin .fa-overview-alert-icon{display:flex;flex:0 0 32px;width:32px;height:32px;align-items:center;justify-content:center;border-radius:10px;background:#f2f4f7;color:#515c6b;font-weight:900}' +
+        '.fa-admin .fa-overview-alert.is-danger .fa-overview-alert-icon{background:#fff0ef;color:#b42318}.fa-admin .fa-overview-alert.is-warning .fa-overview-alert-icon{background:#fff5e4;color:#a66b12}' +
         '.fa-admin .fa-overview-alert-copy{display:block;flex:1;min-width:0}.fa-admin .fa-overview-alert-copy strong,.fa-admin .fa-overview-alert-copy small{display:block}.fa-admin .fa-overview-alert-copy strong{font-size:12px}.fa-admin .fa-overview-alert-copy small{margin-top:3px;color:#777;font-size:10px;line-height:1.35}' +
         '.fa-admin .fa-overview-alert>b{font-size:17px;font-variant-numeric:tabular-nums}.fa-admin .fa-overview-alert-arrow{color:#888;font-size:21px}' +
         '.fa-admin .fa-overview-all-clear{display:flex;flex-direction:column;gap:4px;padding:15px;border:1px solid #cfe3d4;border-radius:11px;background:#f2f8f3;color:#176b37}.fa-admin .fa-overview-all-clear strong{font-size:13px}.fa-admin .fa-overview-all-clear span{font-size:11px;color:#456b50}.fa-admin .fa-overview-note{margin:10px 0 0;color:#946200;font-size:10px;font-weight:750}' +
