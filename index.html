@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="theme-color" content="#000000"><title>Match Availability | Rushden & Higham RUFC</title><link rel="stylesheet" href="style.css?v=0.9.1"></head>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="theme-color" content="#000000"><title>Match Availability | Rushden & Higham RUFC</title><link rel="stylesheet" href="style.css?v=0.9.2"></head>
 <body><header class="site-header"><div class="header-inner"><img src="RHRFC.jpg" alt="Rushden & Higham RUFC crest" class="club-logo"><div class="header-copy"><div class="club-name">RUSHDEN & HIGHAM RUFC</div><div class="header-subtitle">MINI SECTION · PARENT PORTAL</div></div></div></header>
 <main class="container">
 <section id="loading" class="panel"><p>Loading...</p></section>
@@ -35,19 +35,19 @@
 <section id="events-section" class="parent-app" hidden>
   <div id="parent-view-home" class="parent-view">
     <section class="welcome-strip">
-      <div><p class="eyebrow">YOUR MINI SECTION</p><h1 id="welcome-heading">Welcome back</h1><p>Your Mini Section updates, all in one place.</p></div>
+      <div><h1 id="welcome-heading">Welcome back</h1><p>Your Mini Section updates, all in one place.</p></div>
       <div class="welcome-mark" aria-hidden="true">🏉</div>
     </section>
     <div id="home-summary" class="home-summary" aria-live="polite"></div>
     <section class="next-up-section"><div class="section-heading"><div><p class="eyebrow">UP NEXT</p><h2>Coming up</h2></div><button type="button" class="text-action" data-go-tab="fixtures">See all</button></div><div id="home-next-event"></div></section>
   </div>
   <div id="parent-view-fixtures" class="parent-view" hidden>
-    <div class="page-heading"><p class="eyebrow">YOUR CLUB SCHEDULE</p><h1>Fixtures &amp; events</h1><p>See what's coming up and let your coaches know if your child can make it.</p></div>
+    <section class="welcome-strip page-heading"><div><h1>Fixtures &amp; events</h1><p>See what's coming up and let your coaches know if your child can make it.</p></div><div class="welcome-mark" aria-hidden="true">📅</div></section>
     <div class="event-filter-bar" id="event-filters" role="group" aria-label="Filter events"><button type="button" class="event-filter active" data-event-filter="all" aria-pressed="true">All events</button><button type="button" class="event-filter" data-event-filter="needed" aria-pressed="false">Needs response</button><button type="button" class="event-filter" data-event-filter="responded" aria-pressed="false">Responded</button></div>
     <p id="event-count" class="event-count" aria-live="polite"></p><div id="events-list"></div><div id="events-empty" class="panel" hidden></div>
   </div>
   <div id="parent-view-account" class="parent-view" hidden>
-    <div class="page-heading"><p class="eyebrow">YOUR FAMILY</p><h1>Account &amp; sharing</h1><p>Manage who can access your family's rugby schedule.</p></div>
+    <section class="welcome-strip page-heading"><div><h1>Account &amp; sharing</h1><p>Manage who can access your family's rugby schedule.</p></div><div class="welcome-mark" aria-hidden="true">👤</div></section>
     <section class="account-card calendar-subscription-panel" id="calendar-subscription-panel" aria-labelledby="calendar-subscription-heading"><div><p class="eyebrow">STAY IN THE LOOP</p><h2 id="calendar-subscription-heading">Club calendar</h2><p>Keep fixtures and events in your personal calendar.</p></div><button type="button" id="calendar-subscribe-button">Add to Calendar</button><div id="calendar-subscription-link" class="family-invite-result" hidden></div><p id="calendar-subscription-status" class="family-feedback" role="status" aria-live="polite" hidden></p></section>
     <section class="account-card family-access-card"><div class="account-card-heading"><div><p class="eyebrow">SHARED PARENT ACCESS</p><h2>Family sharing</h2><p>Let another parent or carer manage the same children and responses.</p></div></div><button type="button" class="secondary-button" id="share-access-toggle" aria-expanded="false" aria-controls="family-panel">Manage family access <span aria-hidden="true">＋</span></button></section>
     <section class="panel family-panel" id="family-panel" aria-labelledby="family-heading" hidden><div class="family-panel-heading"><div><p class="eyebrow">SHARED ACCESS</p><h2 id="family-heading">Family sharing</h2></div></div><p>Give another parent or carer access to the same fixtures and availability responses, so you can manage everything together.</p><div id="family-members" class="family-members"><p>Loading linked people…</p></div><div id="family-invitations" class="family-invitations"></div><div class="family-actions"><button type="button" id="family-invite-button">Invite someone</button><button type="button" class="secondary-button" id="family-leave-button" hidden>Leave shared access</button></div><p id="family-feedback" class="family-feedback" role="status" aria-live="polite" hidden></p><div id="family-invite-result" class="family-invite-result" hidden></div></section>
