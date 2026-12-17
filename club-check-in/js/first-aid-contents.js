@@ -7,6 +7,19 @@
     const catalogue = () => firstAiderAdminData?.master_contents || [];
     const contentsScreenStyles = `<style>
 .fa-contents-screen{max-width:960px!important;margin:0 auto!important;padding:clamp(14px,3vw,24px)!important}
+.fa-contents-screen{padding-bottom:112px!important}
+.fa-contents-screen .fa-catalogue-list{display:flex!important;flex-direction:column!important;gap:9px!important}
+.fa-contents-screen .fa-catalogue-row{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:center!important;gap:12px!important;padding:12px 14px!important;border:1px solid #e5e5e5!important;border-radius:12px!important;background:#fff!important}
+.fa-contents-screen .fa-catalogue-copy{display:flex!important;flex-direction:column!important;gap:5px!important;min-width:0!important}
+.fa-contents-screen .fa-catalogue-copy strong{font-size:13px!important;line-height:1.3!important}
+.fa-contents-screen .fa-catalogue-copy span{margin:0!important;font-size:10px!important}
+.fa-contents-screen .fa-catalogue-actions{display:flex!important;flex:0 0 auto!important;gap:6px!important;width:auto!important;flex-wrap:nowrap!important}
+.fa-contents-screen .fa-catalogue-actions button{display:inline-flex!important;width:auto!important;min-width:0!important;min-height:32px!important;height:32px!important;padding:5px 9px!important;margin:0!important;font-size:10px!important;white-space:nowrap!important}
+.fa-contents-screen .system-admin-nav{position:fixed!important;z-index:1000!important;left:50%!important;bottom:0!important;transform:translateX(-50%)!important;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;width:min(100%,960px)!important;box-sizing:border-box!important;margin:0!important;padding:9px 10px calc(9px + env(safe-area-inset-bottom))!important;border-top:1px solid #343434!important;background:#171717!important;box-shadow:0 -8px 24px rgba(0,0,0,.14)!important}
+.fa-contents-screen .system-admin-nav button{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:4px!important;min-width:0!important;min-height:52px!important;padding:5px 3px!important;border:0!important;background:transparent!important;color:#bdbdbd!important;font-size:10px!important;font-weight:750!important}
+.fa-contents-screen .system-admin-nav button.is-active{background:#303030!important;color:#fff!important}
+.fa-contents-screen .system-admin-nav svg{width:20px!important;height:20px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.7!important;stroke-linecap:round!important;stroke-linejoin:round!important}
+@media(max-width:480px){.fa-contents-screen .fa-catalogue-row{grid-template-columns:minmax(0,1fr)!important}.fa-contents-screen .fa-catalogue-actions{flex-wrap:wrap!important;justify-content:flex-start!important}}
 .fa-contents-screen .sp-form-panel{display:block!important;width:100%!important;box-sizing:border-box!important;margin:16px 0!important;padding:18px!important;border:1px solid #dedede!important;border-radius:14px!important;background:#fff!important}
 .fa-contents-screen .sp-form-panel h3{margin:0 0 14px!important;font-size:16px!important;line-height:1.35!important}
 .fa-contents-screen .form-group{display:block!important;margin:0 0 18px!important}
@@ -61,7 +74,7 @@
               </div>
             </div>`).join("");
         renderShell(`
-          <div class="card season-planner-shell sp-event-editor-page fa-editor-page fa-contents-screen">${contentsScreenStyles}
+          <div class="card season-planner-shell sp-event-editor-page fa-editor-page fa-admin fa-contents-screen">${contentsScreenStyles}
             <button class="back-button" onclick="setFirstAiderPanel('equipment')">← Equipment register</button>
             <div class="sp-editor-page-heading"><div><h2>Master contents</h2><p>Reusable equipment items. Expiry and check details are recorded separately for each bag.</p></div></div>
             <section class="sp-form-panel"><h3>${edit ? "Edit catalogue item" : "Add catalogue item"}</h3>
@@ -75,7 +88,7 @@
               <div class="sp-editor-actions"><button class="primary-button" onclick="saveFirstAidMasterContent(${edit ? Number(edit.id) : "null"})">Save item</button></div>
             </section>
             <section class="sp-form-panel"><h3>Catalogue items</h3><div class="fa-catalogue-list">${rows || '<div class="fa-empty">No master contents have been added yet.</div>'}</div></section>
-            <nav class="fa-content-nav" aria-label="First-aider sections"><button type="button" onclick="setFirstAiderPanel('coverage')">Coverage</button><button type="button" onclick="setFirstAiderPanel('volunteers')">Volunteers</button><button type="button" onclick="setFirstAiderPanel('equipment')">Equipment</button><button type="button" class="is-active" onclick="setFirstAiderPanel('master')">Master contents</button></nav>
+            <nav class="system-admin-nav fa-admin-nav" aria-label="First-aider sections"><button type="button" data-panel="coverage" onclick="setFirstAiderPanel(this.dataset.panel)"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="7" rx="1"></rect><rect x="13" y="4" width="8" height="7" rx="1"></rect><rect x="3" y="13" width="8" height="7" rx="1"></rect><rect x="13" y="13" width="8" height="7" rx="1"></rect></svg><span>Coverage</span></button><button type="button" data-panel="volunteers" onclick="setFirstAiderPanel(this.dataset.panel)"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"></circle><path d="M3 20v-1a6 6 0 0 1 12 0v1M16 5a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 5v1"></path></svg><span>Volunteers</span></button><button type="button" data-panel="equipment" onclick="setFirstAiderPanel(this.dataset.panel)"><svg viewBox="0 0 24 24"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5zM4 7.5 12 12l8-4.5M12 12v9"></path></svg><span>Equipment</span></button><button type="button" data-panel="master" class="is-active" onclick="setFirstAiderPanel(this.dataset.panel)"><svg viewBox="0 0 24 24"><path d="M5 4.5h14v15H5zM8 8h8M8 12h8M8 16h5"></path></svg><span>Master contents</span></button></nav>
           </div>`);
     };
 
@@ -169,7 +182,7 @@
             <section class="sp-form-panel"><h3>Bag contents</h3><p class="sp-field-hint">No quantities or bag-owner stock management. Each selected item has its own expiry and check details.</p>
               <div class="fa-bag-items">${rows || '<div class="fa-empty">No contents have been added to this bag.</div>'}</div>
             </section>
-            <nav class="fa-content-nav" aria-label="First-aider sections"><button type="button" onclick="setFirstAiderPanel('coverage')">Coverage</button><button type="button" onclick="setFirstAiderPanel('volunteers')">Volunteers</button><button type="button" class="is-active" onclick="setFirstAiderPanel('equipment')">Equipment</button><button type="button" onclick="setFirstAiderPanel('master')">Master contents</button></nav>
+            <nav class="system-admin-nav fa-admin-nav" aria-label="First-aider sections"><button type="button" data-panel="coverage" onclick="setFirstAiderPanel(this.dataset.panel)"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="7" rx="1"></rect><rect x="13" y="4" width="8" height="7" rx="1"></rect><rect x="3" y="13" width="8" height="7" rx="1"></rect><rect x="13" y="13" width="8" height="7" rx="1"></rect></svg><span>Coverage</span></button><button type="button" data-panel="volunteers" onclick="setFirstAiderPanel(this.dataset.panel)"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"></circle><path d="M3 20v-1a6 6 0 0 1 12 0v1M16 5a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 5v1"></path></svg><span>Volunteers</span></button><button type="button" data-panel="equipment" class="is-active" onclick="setFirstAiderPanel(this.dataset.panel)"><svg viewBox="0 0 24 24"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5zM4 7.5 12 12l8-4.5M12 12v9"></path></svg><span>Equipment</span></button><button type="button" data-panel="master" onclick="setFirstAiderPanel(this.dataset.panel)"><svg viewBox="0 0 24 24"><path d="M5 4.5h14v15H5zM8 8h8M8 12h8M8 16h5"></path></svg><span>Master contents</span></button></nav>
           </div>`);
     };
 
