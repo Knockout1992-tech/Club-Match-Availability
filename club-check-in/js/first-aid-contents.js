@@ -17,12 +17,12 @@
 .fa-contents-screen .fa-catalogue-copy span{display:block!important;margin-top:5px!important;font-size:11px!important;line-height:1.3!important;color:#777!important}
 .fa-contents-screen .fa-catalogue-actions{display:flex!important;flex:0 0 auto!important;align-items:center!important;justify-content:flex-end!important;gap:6px!important;width:auto!important;flex-wrap:nowrap!important}
 .fa-contents-screen .fa-catalogue-actions button{display:inline-flex!important;flex:0 0 auto!important;align-items:center!important;justify-content:center!important;width:auto!important;min-width:0!important;max-width:none!important;min-height:34px!important;height:34px!important;padding:6px 9px!important;margin:0!important;font-size:11px!important;line-height:1!important;white-space:nowrap!important;border-radius:8px!important}
-.fa-contents-screen .fa-admin-nav{grid-template-columns:repeat(5,minmax(0,1fr))!important;margin-top:20px!important}
-.fa-contents-screen .system-admin-nav{position:sticky!important;bottom:0!important;z-index:5!important;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px!important;margin:20px -1px -1px!important;padding:9px 8px calc(9px + env(safe-area-inset-bottom,0px))!important;border:1px solid #dedede!important;border-radius:15px!important;background:rgba(255,255,255,.96)!important;box-shadow:0 -5px 18px rgba(0,0,0,.07)!important;backdrop-filter:blur(12px)!important}
-.fa-contents-screen .system-admin-nav button{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:5px!important;min-height:54px!important;padding:7px 4px!important;border:1px solid transparent!important;border-radius:11px!important;background:transparent!important;color:#777!important;font-size:10px!important;font-weight:750!important}
-.fa-contents-screen .system-admin-nav button svg{width:19px!important;height:19px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.7!important;stroke-linecap:round!important;stroke-linejoin:round!important}
-.fa-contents-screen .system-admin-nav button.is-active{border-color:#dedede!important;background:#242424!important;color:#fff!important}
-@media(max-width:560px){.fa-contents-screen{padding:12px!important}.fa-contents-screen .system-admin-nav{margin:16px -1px -1px!important;gap:4px!important}.fa-contents-screen .system-admin-nav button{min-height:51px!important;font-size:9px!important}}
+
+
+
+
+
+@media(max-width:560px){.fa-contents-screen{padding:12px!important}}
 @media(max-width:520px){.fa-contents-screen .fa-catalogue-row{gap:9px!important;padding:11px!important}.fa-contents-screen .fa-catalogue-copy strong{font-size:14px!important}.fa-contents-screen .fa-catalogue-copy span{font-size:11px!important}.fa-contents-screen .fa-catalogue-actions{gap:5px!important}.fa-contents-screen .fa-catalogue-actions button{min-height:33px!important;height:33px!important;padding:6px 8px!important;font-size:10px!important}}
 @media(max-width:360px){.fa-contents-screen .fa-catalogue-row{grid-template-columns:minmax(0,1fr)!important;align-items:stretch!important}.fa-contents-screen .fa-catalogue-actions{justify-content:flex-start!important;flex-wrap:wrap!important}}
 
