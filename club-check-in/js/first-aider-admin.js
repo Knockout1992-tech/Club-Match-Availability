@@ -149,7 +149,7 @@ function renderFirstAiderManagement() {
         (b.contents || []).some(item => item.expiry_date && item.expiry_date >= todayKey && item.expiry_date <= soonKey)
     );
     const attentionRow = (symbol, title, detail, count, tone, panel) =>
-        '<button type="button" class="fa-overview-alert ' + tone + '" onclick="setFirstAiderPanel(\\'' + panel + '\\')">' +
+        '<button type="button" class="fa-overview-alert ' + tone + '" onclick="setFirstAiderPanel(\'' + panel + '\')">' +
         '<span class="fa-overview-alert-icon">' + symbol + '</span><span class="fa-overview-alert-copy"><strong>' + title +
         '</strong><small>' + detail + '</small></span><b>' + count + '</b><span class="fa-overview-alert-arrow">›</span></button>';
     const overviewContent =
