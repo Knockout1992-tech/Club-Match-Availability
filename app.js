@@ -61,6 +61,7 @@ async function loadHome(name,pin=parentPin){
    else newResponse(existing||activeFixture);
   }else renderEvents();
   await refreshFamilyPanel();
+  await refreshCalendarSubscription();
  }catch(e){
   hide();home.hidden=false;if(fixtureToken)fixtureBox.hidden=false;
   el("login-feedback").textContent=e.message||"Unable to sign in. Please try again.";
