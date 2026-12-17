@@ -104,6 +104,33 @@ function goHome() {
 
 }
 
+// Switch between Coach/Admin access and First Aider Management.
+function openFirstAiderManagement() {
+    if (!Array.isArray(currentUserRoles) || !currentUserRoles.includes("first_aider")) return;
+    currentRole = "first_aider";
+    showFirstAiderManagement();
+}
+
+function returnToPrimaryRole() {
+    if (!Array.isArray(currentUserRoles) || !currentUserRoles.includes("first_aider")) return;
+
+    if (currentUserRoles.includes("coach")) {
+        currentRole = "coach";
+        currentAgeGroup = null;
+        selectedAgeGroups = [];
+        showCoachAgeGroups();
+        return;
+    }
+
+    if (currentUserRoles.includes("admin")) {
+        currentRole = "senior";
+        showSeniorDashboard();
+        return;
+    }
+
+    currentRole = "first_aider";
+    showFirstAiderManagement();
+}
 // Logout ==========================================
 
 async function logout() {
