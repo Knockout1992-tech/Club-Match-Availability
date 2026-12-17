@@ -508,3 +508,20 @@ input:focus,select:focus{border-color:#555;box-shadow:0 0 0 3px rgba(0,0,0,.08)}
 #submit-button,.success-modal-card button{background:#000}
 #add-child,.secondary-button{background:#e5e5e5;color:#111}
 @media(min-width:700px){.bottom-nav{border-color:#ddd}}
+
+
+/* Retain the original event-category colour markers on the monochrome redesign. */
+.event-card.calendar-match:not(.calendar-match-home):not(.calendar-match-away){border-left-color:#2f855a}
+.event-card.calendar-match-home{border-left-color:#198754}
+.event-card.calendar-match-away{border-left-color:#0d6efd}
+.event-card.calendar-training{border-left-color:#8960ad}
+.event-card.calendar-other{border-left-color:#d97706}
+.event-card.calendar-holiday{border-left-color:#d6a900}
+.event-card.calendar-cancelled{border-left-color:#999}
+.event-card.calendar-match:not(.calendar-match-home):not(.calendar-match-away) .eyebrow{color:#2f855a}
+.event-card.calendar-match-home .eyebrow{color:#198754}
+.event-card.calendar-match-away .eyebrow{color:#0d6efd}
+.event-card.calendar-training .eyebrow{color:#8960ad}
+.event-card.calendar-other .eyebrow{color:#d97706}
+.event-card.calendar-holiday .eyebrow{color:#b58e00}
+.event-card.calendar-cancelled .eyebrow{color:#777}
