@@ -23,7 +23,8 @@ async function pinHash(pin: string, salt64: string) {
 async function authenticate(client: any, name: string, pin: string) {
   const { data: account, error } = await client.from("match_parent_access")
     .select("id,pin_salt,locked_until,disabled_at").eq("normalised_name", normalise(name)).maybeSingle();
-  if (error) return { ok: false, status: 500, error: "Unable to verify parent access." };\n  if (!account || account.disabled_at) return { ok: false, status: 401, error: "Parent account not found or disabled." };
+  if (error) return { ok: false, status: 500, error: "Unable to verify parent access." };
+  if (!account || account.disabled_at) return { ok: false, status: 401, error: "Parent account not found or disabled." };
   if (account.locked_until && new Date(account.locked_until).getTime() > Date.now())
     return { ok: false, status: 429, error: "Too many incorrect PIN attempts. Please try again later." };
   const supplied = await pinHash(pin, account.pin_salt);
