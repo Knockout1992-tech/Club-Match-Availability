@@ -148,7 +148,7 @@
         const rows = items.map(item => {
             const expired = item.expiry_date && item.expiry_date < today();
             const noExpiry = item.expiry_required && !item.expiry_date;
-            const issue = expired ? "Expired" : noExpiry ? "Expiry missing" : item.condition_status !== "serviceable" ? (item.condition_status === "missing" ? "Missing" : "Damaged") : !item.checked_at ? "Not checked" : "";
+            const issue = expired ? "Expired" : noExpiry ? "Expiry missing" : item.condition_status !== "serviceable" ? (item.condition_status === "missing" ? "Missing" : "Damaged") : (!bag.last_check_batch_id || item.check_batch_id !== bag.last_check_batch_id) ? "Not checked" : "";
             return `
               <article class="fa-bag-item">
                 <div class="fa-bag-item-head"><strong>${firstAiderEscape(item.item_name)}</strong><span class="${issue ? "fa-item-alert" : "fa-item-ok"}">${issue ? firstAiderEscape(issue) : "Recorded"}</span></div>
