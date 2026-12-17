@@ -177,7 +177,6 @@ function renderFirstAiderManagement() {
         equipmentFilterButton("due", "Due soon", dueSoonBags.length) +
         equipmentFilterButton("ready", "Ready", readyBags.length) + '</div>';
 
-    const issuedBags = equipmentBags.filter(b => b.issued);
     const expiredBags = issuedBags.filter(b => (b.contents || []).some(item => item.expiry_date && item.expiry_date < todayKey));
     const overdueExpiredBags = issuedBags.filter(b =>
         (b.next_check_due_date && b.next_check_due_date < todayKey) ||
