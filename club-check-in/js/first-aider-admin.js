@@ -157,25 +157,33 @@ function renderFirstAiderManagement() {
         '<button type="button" class="fa-overview-alert ' + tone + '" onclick="setFirstAiderPanel(\'' + panel + '\')">' +
         '<span class="fa-overview-alert-icon">' + symbol + '</span><span class="fa-overview-alert-copy"><strong>' + title +
         '</strong><small>' + detail + '</small></span><b>' + count + '</b><span class="fa-overview-alert-arrow">›</span></button>';
+    const unassignedFirstAiders = activeVolunteers.filter(v => !(v.assignments || []).length);
+    const equipmentReviewCount = attentionBags.length;
     const overviewContent =
-        '<section class="fa-overview-grid" aria-label="First-aider provision overview">' +
-          '<article class="fa-overview-card is-coverage"><div class="fa-overview-card-top"><span class="fa-overview-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M2.5 20v-1a5.5 5.5 0 0 1 11 0v1M16 5h5M18.5 2.5v5M15 14h.5a4 4 0 0 1 4 4v2"/></svg></span><span class="fa-overview-label">COVERAGE &amp; FIRST AIDERS</span></div>' +
-            '<div class="fa-overview-dual"><div><strong>' + coveredCount + '<small> / ' + groups.length + '</small></strong><p>Age groups covered</p><span class="fa-overview-foot ' + (gapCount ? 'is-warning' : 'is-good') + '">' + (gapCount ? gapCount + ' gap' + (gapCount === 1 ? '' : 's') : 'All covered') + '</span></div>' +
-            '<div><strong>' + activeVolunteers.length + '</strong><p>Active first aiders</p><span class="fa-overview-foot">' + activeVolunteers.filter(v => (v.assignments || []).length).length + ' assigned to groups</span></div></div></article>' +
+        '<section class="fa-overview-grid" aria-label="First-aider provision status">' +
+          '<article class="fa-overview-card is-coverage"><div class="fa-overview-card-top"><span class="fa-overview-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7.5 9-4.5 9 4.5-9 4.5-9-4.5ZM3 12l9 4.5 9-4.5M3 16.5 12 21l9-4.5"/></svg></span><span class="fa-overview-label">COVERAGE</span></div>' +
+            '<strong class="' + (gapCount ? 'has-issues' : 'is-clear') + '">' + (gapCount || '✓') + '</strong><p>' + (gapCount ? 'Age groups without main cover' : 'All age groups have main cover') + '</p>' +
+            '<span class="fa-overview-foot ' + (gapCount ? 'is-warning' : 'is-good') + '">' + (gapCount ? 'Needs attention' : 'Coverage looks good') + '</span></article>' +
+          '<article class="fa-overview-card is-people"><div class="fa-overview-card-top"><span class="fa-overview-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1.5A4.5 4.5 0 0 1 7 14h4a4.5 4.5 0 0 1 4.5 4.5V20M16 5a3.5 3.5 0 0 1 0 6.5M17 14h.5a4 4 0 0 1 4 4v2"/></svg></span><span class="fa-overview-label">FIRST AIDERS</span></div>' +
+            '<strong class="' + (unassignedFirstAiders.length ? 'has-issues' : 'is-clear') + '">' + (unassignedFirstAiders.length || '✓') + '</strong><p>' + (unassignedFirstAiders.length ? 'Active first aiders not assigned' : 'All active first aiders assigned') + '</p>' +
+            '<span class="fa-overview-foot ' + (unassignedFirstAiders.length ? 'is-warning' : 'is-good') + '">' + (unassignedFirstAiders.length ? 'Check their assignments' : 'Assignments look good') + '</span></article>' +
           '<article class="fa-overview-card is-equipment"><div class="fa-overview-card-top"><span class="fa-overview-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M12 11v6M9 14h6"/></svg></span><span class="fa-overview-label">EQUIPMENT</span></div>' +
-            '<strong>' + issuedBags.length + '</strong><p>Issued bags</p><span class="fa-overview-foot ' + (attentionBags.length ? 'is-warning' : 'is-good') + '">' + attentionBags.length + ' needing attention</span></article>' +
+            '<strong class="' + (equipmentReviewCount ? 'has-issues' : 'is-clear') + '">' + (equipmentReviewCount || '✓') + '</strong><p>' + (equipmentReviewCount ? 'Issued bags needing review' : 'All issued bags look ready') + '</p>' +
+            '<span class="fa-overview-foot ' + (equipmentReviewCount ? 'is-warning' : 'is-good') + '">' + (equipmentReviewCount ? 'Check bag readiness' : 'No outstanding bag issues') + '</span></article>' +
           '<article class="fa-overview-card is-alert"><div class="fa-overview-card-top"><span class="fa-overview-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 22 20H2L12 3Z"/><path d="M12 9v5M12 17h.01"/></svg></span><span class="fa-overview-label">OVERDUE &amp; EXPIRED</span></div>' +
-            '<strong>' + overdueExpiredBags.length + '</strong><p>Bags needing immediate attention</p><span class="fa-overview-foot ' + (overdueExpiredBags.length ? 'is-danger' : 'is-good') + '">' + overdueChecks.length + ' overdue checks · ' + expiredBags.length + ' with expired items</span></article>' +
+            '<strong class="' + (overdueExpiredBags.length ? 'has-issues' : 'is-clear') + '">' + (overdueExpiredBags.length || '✓') + '</strong><p>' + (overdueExpiredBags.length ? 'Issued bags with overdue or expired items' : 'Nothing overdue or expired') + '</p>' +
+            '<span class="fa-overview-foot ' + (overdueExpiredBags.length ? 'is-danger' : 'is-good') + '">' + overdueChecks.length + ' overdue checks · ' + expiredBags.length + ' expired contents</span></article>' +
         '</section>' +
-        '<section class="fa-overview-section"><div class="fa-overview-section-heading"><h3>Requires attention</h3><p>Items that may need action across your first-aid provision.</p></div>' +
-          (overdueChecks.length || upcomingChecks.length || contentReviewBags.length || gapCount ?
+        '<section class="fa-overview-section"><div class="fa-overview-section-heading"><h3>Requires attention</h3><p>Only items needing action are listed here.</p></div>' +
+          (overdueChecks.length || upcomingChecks.length || contentReviewBags.length || gapCount || unassignedFirstAiders.length ?
             '<div class="fa-overview-alert-list">' +
               (overdueChecks.length ? attentionRow('<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>', 'Overdue bag checks', 'Next check date has passed', overdueChecks.length, 'is-danger', 'equipment') : '') +
               (upcomingChecks.length ? attentionRow('<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>', 'Bag checks due soon', 'Due within the next 30 days', upcomingChecks.length, 'is-warning', 'equipment') : '') +
               (contentReviewBags.length ? attentionRow('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18"/></svg>', 'Contents requiring review', 'Expired, missing, damaged or unchecked items', contentReviewBags.length, 'is-danger', 'equipment') : '') +
               (gapCount ? attentionRow('<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1M17 8h4M19 6v4"/></svg>', 'Age groups without main cover', 'Review first-aider coverage assignments', gapCount, 'is-warning', 'coverage') : '') +
+              (unassignedFirstAiders.length ? attentionRow('<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1M17 8h4M19 6v4"/></svg>', 'First aiders without an assignment', 'Review active first-aider group assignments', unassignedFirstAiders.length, 'is-warning', 'volunteers') : '') +
             '</div>' :
-            '<div class="fa-overview-all-clear"><strong>All clear</strong><span>No current coverage gaps or outstanding equipment reviews.</span></div>') +
+            '<div class="fa-overview-all-clear"><strong>All clear</strong><span>Coverage, first-aider assignments and issued equipment have no current issues.</span></div>') +
           (upcomingExpiryBags.length ? '<p class="fa-overview-note">' + upcomingExpiryBags.length + ' issued bag' + (upcomingExpiryBags.length === 1 ? ' has' : 's have') + ' contents approaching expiry.</p>' : '') +
         '</section>';
 
@@ -201,6 +209,7 @@ function renderFirstAiderManagement() {
         '.fa-admin .fa-overview-icon svg,.fa-admin .fa-overview-alert-icon svg{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}' +
         '.fa-admin .fa-overview-label{font-size:9px;font-weight:850;letter-spacing:.9px;color:var(--fa-ink)}' +
         '.fa-admin .fa-overview-card>strong{display:block;color:#171717;font-size:27px;line-height:1.05;font-weight:850;font-variant-numeric:tabular-nums}' +
+        '.fa-admin .fa-overview-card>strong.has-issues{color:#b42318}.fa-admin .fa-overview-card>strong.is-clear{color:#17804f;font-size:30px}' +
         '.fa-admin .fa-overview-card>strong small{font-size:15px;color:#888}.fa-admin .fa-overview-card>p{margin:5px 0 8px;color:#333;font-size:12px;font-weight:750}' +
         '.fa-admin .fa-overview-foot{display:block;color:#777;font-size:10px;line-height:1.35}.fa-admin .fa-overview-foot.is-warning{color:#946200;font-weight:800}.fa-admin .fa-overview-foot.is-good{color:#176b37;font-weight:800}' +
         '.fa-admin .fa-overview-section{margin:0 0 16px;padding:17px;border:1px solid #e1e1e1;border-radius:15px;background:#fff;box-shadow:0 3px 10px rgba(0,0,0,.035)}' +
