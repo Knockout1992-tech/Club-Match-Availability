@@ -422,7 +422,7 @@ async function showEditUserAccess(personID) {
 
             <div class="info-box">
                 <strong>Role assignments</strong>
-                <p>Users can hold both roles. Coach access requires at least one assigned age group. Existing shared PIN access is unchanged.</p>
+                <p>Users can hold multiple roles. Coach access requires at least one assigned age group. First Aider access covers all First-Aider Management areas only; it does not grant System Admin access.</p>
                 <label style="display:flex;gap:10px;align-items:center;margin:12px 0;">
                     <input type="checkbox" id="accessRoleCoach" ${roles.includes("coach") ? "checked" : ""}>
                     Coach
@@ -430,6 +430,10 @@ async function showEditUserAccess(personID) {
                 <label style="display:flex;gap:10px;align-items:center;margin:12px 0;">
                     <input type="checkbox" id="accessRoleAdmin" ${roles.includes("admin") ? "checked" : ""}>
                     Admin
+                </label>
+                <label style="display:flex;gap:10px;align-items:center;margin:12px 0;">
+                    <input type="checkbox" id="accessRoleFirstAider" ${roles.includes("first_aider") ? "checked" : ""}>
+                    First Aider
                 </label>
             </div>
 
@@ -466,6 +470,7 @@ async function saveUserAccessAssignments(personID) {
 
     if (document.getElementById("accessRoleCoach").checked) roles.push("coach");
     if (document.getElementById("accessRoleAdmin").checked) roles.push("admin");
+    if (document.getElementById("accessRoleFirstAider").checked) roles.push("first_aider");
 
     const ageGroupIDs = Array.from(
         document.querySelectorAll(".access-age-group:checked")
