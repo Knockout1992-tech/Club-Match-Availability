@@ -155,13 +155,6 @@ async function authenticateParent(supabase: any, parentName: string, pin: string
     return { ok: false, status: 429, error: "Too many incorrect PIN attempts. Please try again in 10 minutes." };
   }
 
-  if (account.verification_status === "rejected") {
-    return { ok: false, status: 403, error: "This parent account has been declined by the club. Please contact the club administrator if you believe this is incorrect." };
-  }
-  if (account.review_blocked_at) {
-    return { ok: false, status: 403, error: "Your registration is awaiting a club review. Please contact the club administrator." };
-  }
-
   const verification = await verifyParentPinAtomically(supabase, account, pin);
   if (!verification.ok) return { ...verification, created: false };
 
