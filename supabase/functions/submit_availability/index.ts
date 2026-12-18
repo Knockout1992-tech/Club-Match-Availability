@@ -137,9 +137,17 @@ async function verifyParentPinAtomically(supabase: any, account: any, pin: strin
     throw new Error("Unable to verify parent access");
   }
   if (result.ok === true) {
-    return { ok: true, account };
+    return { ok: true, account: { ...account, verification_status: result.verification_status ?? account.verification_status ?? "pending" } };
   }
   const reason = result.reason;
+  if (reason === "parent_rejected") {
+    await writeSecurityAudit(supabase, "parent_access_rejected_login", "denied", "warning", Number(account.id), { reason });
+    return { ok: false, status: 403, error: "This parent account has been declined by the club. Please contact the club administrator if you believe this is incorrect." };
+  }
+  if (reason === "parent_review_required") {
+    await writeSecurityAudit(supabase, "parent_access_review_required", "blocked", "warning", Number(account.id), { reason });
+    return { ok: false, status: 403, error: "Your registration is awaiting a club review. Please contact the club administrator." };
+  }
   const locked = reason === "five_failed_attempts";
   const blocked = reason === "account_locked";
   const outcome = locked ? "locked_out" : blocked ? "blocked" : "failed";
