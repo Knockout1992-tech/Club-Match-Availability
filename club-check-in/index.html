@@ -2035,7 +2035,8 @@ function showSeniorDashboard() {
     renderShell(`
         <div class="card admin-dashboard fa-admin">
 
-            <header class="system-admin-hero">
+            <div class="admin-dashboard-panel is-active" data-admin-panel="overview">
+            <header class="fa-hero">
                 <div class="system-admin-hero-copy">
                     <span class="fa-hero-kicker">CLUB MANAGEMENT · SEASON ${currentSeason}</span>
                     <h2>Club overview</h2>
@@ -2081,6 +2082,8 @@ function showSeniorDashboard() {
             ` : ""}
 
             
+            </div>
+
             </div>
 
             <div class="admin-dashboard-panel" data-admin-panel="club">
@@ -2191,20 +2194,22 @@ function showSeniorDashboard() {
 function showAdminDashboardSection(section) {
     const dashboard = document.querySelector(".admin-dashboard");
     if (!dashboard) return;
+
     const allowed = ["overview", "club", "people", "planning"];
     const selected = allowed.includes(section) ? section : "overview";
+
     dashboard.querySelectorAll("[data-admin-panel]").forEach(panel => {
         const active = panel.dataset.adminPanel === selected;
-        panel.classList.toggle("is-active", active);
         panel.hidden = !active;
+        panel.classList.toggle("is-active", active);
     });
+
     dashboard.querySelectorAll("[data-admin-tab]").forEach(button => {
         const active = button.dataset.adminTab === selected;
         button.classList.toggle("is-active", active);
         if (active) button.setAttribute("aria-current", "page");
         else button.removeAttribute("aria-current");
     });
-    dashboard.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 // Senior all age groups ===========================
