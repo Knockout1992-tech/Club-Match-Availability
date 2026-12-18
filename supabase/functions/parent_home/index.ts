@@ -96,21 +96,6 @@ async function authenticateParent(supabase: any, parentName: string, pin: string
     .eq("normalised_name", normalisedName).maybeSingle();
   if (error) throw new Error("Unable to verify parent access");
 
-  if (account) {
-    const possibleMatch = await checkRejectedParentMatch(supabase, parentName, Number(account.id));
-    if (possibleMatch) {
-      const { data: flagged, error: flagError } = await supabase.from("match_parent_access")
-        .select("review_blocked_at").eq("id", account.id).maybeSingle();
-      if (flagError || !flagged) throw new Error("Unable to verify parent registration");
-      if (flagged.review_blocked_at) {
-        await writeSecurityAudit(supabase, "parent_access_review_required", "blocked", "warning", Number(account.id), {
-          rejected_register_id: possibleMatch.id,
-        });
-        return { ok: false, status: 403, error: "Your registration is awaiting a club review. Please contact the club administrator." };
-      }
-    }
-  }
-
   if (!account && allowCreate) {
     const possibleMatch = await checkRejectedParentMatch(supabase, parentName, null);
     if (possibleMatch) {
@@ -157,7 +142,20 @@ async function authenticateParent(supabase: any, parentName: string, pin: string
     return { ok: false, status: 403, error: "Your registration is awaiting a club review. Please contact the club administrator." };
   }
 
-  return { ...(await verifyParentPinAtomically(supabase, account, pin)), created: false };
+  const verification = await verifyParentPinAtomically(supabase, account, pin);
+  if (!verification.ok) return { ...verification, created: false };
+
+  // Existing accounts are only flagged after the submitted PIN is verified.
+  // This prevents anyone who merely knows a parent's name from blocking them.
+  const possibleMatch = await checkRejectedParentMatch(supabase, parentName, Number(account.id));
+  if (possibleMatch) {
+    await writeSecurityAudit(supabase, "parent_access_review_required", "blocked", "warning", Number(account.id), {
+      rejected_register_id: possibleMatch.id,
+    });
+    return { ok: false, status: 403, error: "Your registration is awaiting a club review. Please contact the club administrator." };
+  }
+
+  return { ...verification, created: false };
 }
 
 async function verifyParentPinAtomically(supabase: any, account: any, pin: string) {
