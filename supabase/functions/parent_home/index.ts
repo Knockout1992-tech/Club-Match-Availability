@@ -96,6 +96,21 @@ async function authenticateParent(supabase: any, parentName: string, pin: string
     .eq("normalised_name", normalisedName).maybeSingle();
   if (error) throw new Error("Unable to verify parent access");
 
+  if (account) {
+    const possibleMatch = await checkRejectedParentMatch(supabase, parentName, Number(account.id));
+    if (possibleMatch) {
+      const { data: flagged, error: flagError } = await supabase.from("match_parent_access")
+        .select("review_blocked_at").eq("id", account.id).maybeSingle();
+      if (flagError || !flagged) throw new Error("Unable to verify parent registration");
+      if (flagged.review_blocked_at) {
+        await writeSecurityAudit(supabase, "parent_access_review_required", "blocked", "warning", Number(account.id), {
+          rejected_register_id: possibleMatch.id,
+        });
+        return { ok: false, status: 403, error: "Your registration is awaiting a club review. Please contact the club administrator." };
+      }
+    }
+  }
+
   if (!account && allowCreate) {
     const possibleMatch = await checkRejectedParentMatch(supabase, parentName, null);
     if (possibleMatch) {
