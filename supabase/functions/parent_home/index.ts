@@ -57,27 +57,70 @@ async function writeSecurityAudit(
   }
 }
 
+async function checkRejectedParentMatch(supabase: any, parentName: string, parentAccessId: number | null) {
+  const normalisedName = normalise(parentName);
+  const { data: matches, error } = await supabase.from("match_parent_rejected_register")
+    .select("id,reason").eq("normalised_name", normalisedName).eq("active", true).limit(2);
+  if (error) throw new Error("Unable to verify parent registration");
+  if (!matches?.length) return null;
+
+  const registerEntry = matches[0];
+  if (parentAccessId !== null) {
+    const { data: existing, error: existingError } = await supabase.from("match_parent_access")
+      .select("id,review_blocked_at,review_register_id").eq("id", parentAccessId).maybeSingle();
+    if (existingError || !existing) throw new Error("Unable to apply parent review");
+    if (!existing.review_blocked_at) {
+      const now = new Date().toISOString();
+      const { error: updateError } = await supabase.from("match_parent_access").update({
+        review_blocked_at: now,
+        review_block_reason: "Possible match against the rejected-parent register; Admin review required.",
+        review_register_id: registerEntry.id,
+      }).eq("id", parentAccessId);
+      if (updateError) throw new Error("Unable to apply parent review");
+      await supabase.from("match_parent_verification_history").insert({
+        parent_access_id: parentAccessId, action: "rejected_register_match",
+        previous_status: "pending", new_status: "pending",
+        reason: "Possible rejected-parent name match; temporary block pending Admin review.",
+        rejected_register_id: registerEntry.id,
+        details: { matched_register_entry_id: registerEntry.id },
+      });
+    }
+  }
+  return registerEntry;
+}
+
 async function authenticateParent(supabase: any, parentName: string, pin: string, allowCreate: boolean) {
   const normalisedName = normalise(parentName);
   let { data: account, error } = await supabase.from("match_parent_access")
-    .select("id,parent_name,pin_salt,pin_hash,failed_attempts,locked_until")
+    .select("id,parent_name,pin_salt,pin_hash,failed_attempts,locked_until,verification_status,review_blocked_at")
     .eq("normalised_name", normalisedName).maybeSingle();
   if (error) throw new Error("Unable to verify parent access");
 
   if (!account && allowCreate) {
+    const possibleMatch = await checkRejectedParentMatch(supabase, parentName, null);
+    if (possibleMatch) {
+      await writeSecurityAudit(supabase, "parent_registration_review_blocked", "blocked", "warning", null, {
+        rejected_register_id: possibleMatch.id,
+      });
+      return { ok: false, status: 403, error: "We need to check your registration with the club before access can be created. Please contact a club administrator." };
+    }
     const saltBytes = crypto.getRandomValues(new Uint8Array(16));
     const salt = btoa(String.fromCharCode(...saltBytes));
     const hash = await derivePinHash(pin, salt);
     const { data: created, error: createError } = await supabase.from("match_parent_access")
       .insert({ parent_name: parentName.trim(), normalised_name: normalisedName, pin_salt: salt, pin_hash: hash })
-      .select("id,parent_name,pin_salt,pin_hash,failed_attempts,locked_until").single();
+      .select("id,parent_name,pin_salt,pin_hash,failed_attempts,locked_until,verification_status,review_blocked_at").single();
     if (!createError && created) {
+      await supabase.from("match_parent_verification_history").insert({
+        parent_access_id: Number(created.id), action: "registered",
+        new_status: "pending", reason: "Self-registration; awaiting club verification.",
+      });
       await writeSecurityAudit(supabase, "parent_account_registered", "success", "info", Number(created.id));
       await writeSecurityAudit(supabase, "parent_pin_verification", "success", "info", Number(created.id), { registration: true });
       return { ok: true, created: true, account: created };
     }
     const retry = await supabase.from("match_parent_access")
-      .select("id,parent_name,pin_salt,pin_hash,failed_attempts,locked_until")
+      .select("id,parent_name,pin_salt,pin_hash,failed_attempts,locked_until,verification_status,review_blocked_at")
       .eq("normalised_name", normalisedName).maybeSingle();
     if (retry.error || !retry.data) throw new Error("Unable to create parent access. Please try again.");
     account = retry.data;
@@ -90,6 +133,13 @@ async function authenticateParent(supabase: any, parentName: string, pin: string
   if (account.locked_until && new Date(account.locked_until).getTime() > Date.now()) {
     await writeSecurityAudit(supabase, "parent_pin_verification", "blocked", "warning", Number(account.id), { reason: "account_locked" });
     return { ok: false, status: 429, error: "Too many incorrect PIN attempts. Please try again in 10 minutes." };
+  }
+
+  if (account.verification_status === "rejected") {
+    return { ok: false, status: 403, error: "This parent account has been declined by the club. Please contact the club administrator if you believe this is incorrect." };
+  }
+  if (account.review_blocked_at) {
+    return { ok: false, status: 403, error: "Your registration is awaiting a club review. Please contact the club administrator." };
   }
 
   return { ...(await verifyParentPinAtomically(supabase, account, pin)), created: false };
