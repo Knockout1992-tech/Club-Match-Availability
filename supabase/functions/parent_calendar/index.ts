@@ -22,18 +22,27 @@ async function pinHash(pin: string, salt64: string) {
 }
 async function authenticate(client: any, name: string, pin: string) {
   const { data: account, error } = await client.from("match_parent_access")
-    .select("id,pin_salt,locked_until,disabled_at").eq("normalised_name", normalise(name)).maybeSingle();
+    .select("id,pin_salt,locked_until,disabled_at,verification_status,review_blocked_at").eq("normalised_name", normalise(name)).maybeSingle();
   if (error) return { ok: false, status: 500, error: "Unable to verify parent access." };
   if (!account || account.disabled_at) return { ok: false, status: 401, error: "Parent account not found or disabled." };
   if (account.locked_until && new Date(account.locked_until).getTime() > Date.now())
     return { ok: false, status: 429, error: "Too many incorrect PIN attempts. Please try again later." };
+  if (account.verification_status === "rejected")
+    return { ok: false, status: 403, error: "This parent account has been declined by the club. Please contact the club administrator." };
+  if (account.review_blocked_at)
+    return { ok: false, status: 403, error: "Your registration is awaiting a club review. Please contact the club administrator." };
   const supplied = await pinHash(pin, account.pin_salt);
   const { data: result, error: verifyError } = await client.rpc("verify_parent_pin_attempt", {
     p_parent_access_id: Number(account.id), p_supplied_hash: supplied,
   });
   if (verifyError || !result || (typeof result.reason === "undefined" && result.ok !== true)) return { ok: false, status: 500, error: "Unable to verify parent access." };
-  if (result.ok !== true) return { ok: false, status: result.reason === "account_locked" || result.reason === "five_failed_attempts" ? 429 : 401,
-    error: result.reason === "account_locked" || result.reason === "five_failed_attempts" ? "Too many incorrect PIN attempts. Please try again later." : "That PIN is incorrect." };
+  if (result.ok !== true) {
+    if (result.reason === "parent_rejected") return { ok: false, status: 403, error: "This parent account has been declined by the club. Please contact the club administrator." };
+    if (result.reason === "parent_review_required") return { ok: false, status: 403, error: "Your registration is awaiting a club review. Please contact the club administrator." };
+    const locked = result.reason === "account_locked" || result.reason === "five_failed_attempts";
+    return { ok: false, status: locked ? 429 : 401,
+      error: locked ? "Too many incorrect PIN attempts. Please try again later." : "That PIN is incorrect." };
+  }
   return { ok: true, account };
 }
 function icsEscape(value: unknown) {
