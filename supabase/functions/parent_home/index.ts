@@ -59,6 +59,11 @@ async function writeSecurityAudit(
 
 async function checkRejectedParentMatch(supabase: any, parentName: string, parentAccessId: number | null) {
   const normalisedName = normalise(parentName);
+  const { data: clearance, error: clearanceError } = await supabase.from("match_parent_registration_name_clearances")
+    .select("id").eq("normalised_name", normalisedName).gt("expires_at", new Date().toISOString()).limit(1).maybeSingle();
+  if (clearanceError) throw new Error("Unable to verify parent registration");
+  if (clearance) return null;
+
   const { data: matches, error } = await supabase.from("match_parent_rejected_register")
     .select("id,reason").eq("normalised_name", normalisedName).eq("active", true).limit(2);
   if (error) throw new Error("Unable to verify parent registration");
