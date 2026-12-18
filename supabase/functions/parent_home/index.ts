@@ -84,6 +84,12 @@ async function checkRejectedParentMatch(supabase: any, parentName: string, paren
         rejected_register_id: registerEntry.id,
         details: { matched_register_entry_id: registerEntry.id },
       });
+      await supabase.from("match_parent_registration_reviews").insert({
+        submitted_parent_name: parentName.trim(),
+        rejected_register_id: registerEntry.id,
+        status: "pending",
+        linked_parent_access_id: parentAccessId,
+      });
     }
   }
   return registerEntry;
@@ -99,8 +105,17 @@ async function authenticateParent(supabase: any, parentName: string, pin: string
   if (!account && allowCreate) {
     const possibleMatch = await checkRejectedParentMatch(supabase, parentName, null);
     if (possibleMatch) {
+      const { data: review, error: reviewError } = await supabase.from("match_parent_registration_reviews")
+        .insert({
+          submitted_parent_name: parentName.trim(),
+          rejected_register_id: possibleMatch.id,
+          status: "pending",
+        })
+        .select("id").single();
+      if (reviewError && reviewError.code !== "23505") throw new Error("Unable to record parent registration review");
       await writeSecurityAudit(supabase, "parent_registration_review_blocked", "blocked", "warning", null, {
         rejected_register_id: possibleMatch.id,
+        review_id: review?.id ?? null,
       });
       return { ok: false, status: 403, error: "We need to check your registration with the club before access can be created. Please contact a club administrator." };
     }
