@@ -179,6 +179,9 @@ Deno.serve(async(req)=>{
     }
     if(!acceptResult?.ok){
      const reason=acceptResult?.reason;
+     if(reason==="parent_rejected")return response({error:"This parent account has been declined by the club and cannot join a family."},403);
+     if(reason==="parent_review_required")return response({error:"This parent registration is awaiting club review and cannot join a family yet."},403);
+     if(reason==="account_disabled")return response({error:"This parent account is no longer active."},403);
      await writeSecurityAudit(db,"parent_family_invitation_validation",
       reason==="already_linked_to_different_family"?"denied":"failed","warning",Number(parent.id),{reason:reason||"invitation_unavailable"});
      if(reason==="already_linked_to_different_family"){
