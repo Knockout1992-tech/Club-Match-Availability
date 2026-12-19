@@ -751,3 +751,13 @@ input:focus,select:focus{border-color:#555;box-shadow:0 0 0 3px rgba(0,0,0,.08)}
 .availability-available{background:#e9f4ec;color:#245b39}.availability-unavailable{background:#f8eceb;color:#8b3d37}.availability-unsure{background:#f4f1e7;color:#76602b}
 .saved-child-choice.is-added{opacity:.78}.saved-child-added{font-size:12px;color:#286341;font-weight:700}
 @media(max-width:420px){.saved-child-choice-actions{gap:4px}.availability-choice{font-size:10px;padding:9px 2px}}
+
+.saved-child-entry-card{margin-top:12px;padding:13px;border:1px solid #e4e4e4;border-radius:10px;background:#fafafa}
+.saved-child-entry-heading{display:flex;flex-direction:column;gap:3px;margin-bottom:10px}
+.saved-child-entry-heading strong{font-size:14px}
+.saved-child-entry-heading span,.saved-child-entry-fields label span{font-size:11px;color:#777;font-weight:400}
+.saved-child-entry-fields{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.saved-child-entry-fields label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:700}
+.saved-child-entry-fields label:first-child{grid-column:1/-1}
+.saved-child-entry-fields input,.saved-child-entry-fields select{width:100%;box-sizing:border-box;padding:10px;border:1px solid #d8d8d8;border-radius:8px;background:#fff;font:inherit;font-size:14px}
+@media(max-width:480px){.saved-child-entry-fields{grid-template-columns:1fr}.saved-child-entry-fields label:first-child{grid-column:auto}}
