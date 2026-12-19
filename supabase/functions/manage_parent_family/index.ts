@@ -140,6 +140,33 @@ Deno.serve(async(req)=>{
   const auth=await authenticateParent(db,name,pin);if(!auth.ok)return response({error:auth.error},auth.status);
   const parent=auth.account;const action=body.action||"status";
   let familyId=await familyFor(db,Number(parent.id));
+  if(action==="add_child"){
+   const childName=typeof body.child_name==="string"?body.child_name.trim():"";
+   const ageGroupId=Number(body.age_group_id);
+   const schoolYear=typeof body.school_year==="string"?body.school_year.trim():"";
+   if(childName.length<1||childName.length>100||!Number.isInteger(ageGroupId)||ageGroupId<1||schoolYear.length>40){
+    return response({error:"Enter a child name, age group and a valid school year."},400);
+   }
+   const {data:ageGroup,error:ageGroupError}=await db.from("age_groups")
+    .select("id").eq("id",ageGroupId).eq("active",true).maybeSingle();
+   if(ageGroupError)throw new Error("Unable to check the selected age group");
+   if(!ageGroup)return response({error:"That age group is no longer available. Refresh and try again."},400);
+   const savedRecord:any={
+    child_name:childName,
+    age_group_id:ageGroupId,
+    school_year:schoolYear||null,
+   };
+   if(familyId)savedRecord.family_id=familyId;
+   else savedRecord.owner_parent_id=Number(parent.id);
+   const {data:savedChild,error:saveError}=await db.from("match_parent_saved_children")
+    .insert(savedRecord).select("id,child_name,age_group_id,school_year").single();
+   if(saveError){
+    if(saveError.code==="23505")return response({error:"That child is already saved to your family account."},409);
+    throw new Error("Unable to save this child");
+   }
+   await markParentActivity(db,Number(parent.id));
+   return response({success:true,saved_child:savedChild});
+  }
   if(action==="status"){
    if(!familyId)return response({success:true,family:null,members:[],invitations:[]});
    const {data:members,error:memberErr}=await db.from("match_parent_family_members").select("parent_access_id,joined_at,linked_parent:match_parent_access!match_parent_family_members_parent_access_id_fkey(parent_name)").eq("family_id",familyId).order("joined_at");
