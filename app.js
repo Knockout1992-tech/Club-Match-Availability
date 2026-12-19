@@ -59,7 +59,7 @@ async function loadHome(name,pin=parentPin){
   savedChildren=Array.isArray(r.saved_children)?r.saved_children:[];
   activeAgeGroups=Array.isArray(r.age_groups)?r.age_groups:[];
   const approval=el("parent-approval-notice");
-  if(approval){const status=String(r.parent_verification_status||"pending").toLowerCase();approval.hidden=status!=="pending";approval.innerHTML=approval.hidden?"":'<strong>Club approval pending</strong><span>Your parent account is awaiting approval by the club. You can still use the Parent Portal and submit availability as normal.</span>';}
+  if(approval){const status=String(r.parent_verification_status||"pending").toLowerCase();const pending=status==="pending";approval.hidden=!pending;const message='<strong>Club approval pending</strong><span>Your parent account is awaiting approval by the club. You can still use the Parent Portal and submit availability as normal.</span>';approval.innerHTML=pending?message:"";const formNotice=el("parent-approval-form-notice");if(formNotice){formNotice.hidden=!pending;formNotice.innerHTML=pending?message:"";}}
   const savedGroupSelect=el("saved-child-group");
   if(savedGroupSelect)savedGroupSelect.innerHTML='<option value="">Select age group</option>'+activeAgeGroups.map(g=>'<option value="'+Number(g.id)+'">'+esc(g.display_name||g.age_group)+'</option>').join("");
   renderSavedChildren();
@@ -194,8 +194,12 @@ function renderSavedChildAvailability(){
  if(mode!=="new"||!eligible.length){host.hidden=true;return;}
  host.hidden=false;
  const added=new Set([...childrenBox.querySelectorAll(".child-card")].map(card=>card.dataset.savedChildId).filter(Boolean));
- options.innerHTML=eligible.map(child=>'<div class="saved-child-choice '+(added.has(String(child.id))?'is-added':'')+'"><div class="saved-child-choice-name">'+esc(child.child_name)+' <span>'+esc((groups.find(g=>Number(g.id)===Number(child.age_group_id))||{}).display_name||"")+'</span></div><div class="saved-child-choice-actions">'+(added.has(String(child.id))?'<span class="saved-child-added">Added</span>':['available','unavailable','unsure'].map(value=>'<button type="button" class="availability-choice availability-'+value+'" data-saved-child="'+Number(child.id)+'" data-availability="'+value+'">'+({available:"Available",unavailable:"Unavailable",unsure:"Unsure"}[value])+'</button>').join(""))+'</div></div>').join("");
- options.querySelectorAll("[data-saved-child]").forEach(button=>button.addEventListener("click",()=>{
+ options.innerHTML=eligible.map(child=>'<div class="saved-child-choice '+(added.has(String(child.id))?'is-added':'')+'"><button type="button" class="saved-child-name-button" data-open-saved-child="'+Number(child.id)+'" '+(added.has(String(child.id))?'disabled':'')+'><span>'+esc(child.child_name)+'</span><span class="saved-child-age">'+esc((groups.find(g=>Number(g.id)===Number(child.age_group_id))||{}).display_name||"")+'</span><span class="saved-child-chevron">›</span></button><div class="saved-child-choice-actions" data-saved-child-actions="'+Number(child.id)+'" hidden>'+['available','unavailable','unsure'].map(value=>'<button type="button" class="availability-choice availability-'+value+'" data-saved-child="'+Number(child.id)+'" data-availability="'+value+'">'+({available:"Available",unavailable:"Unavailable",unsure:"Unsure"}[value])+'</button>').join("")+'</div>'+(added.has(String(child.id))?'<span class="saved-child-added">Added to response</span>':'')+'</div>').join("");
+ options.querySelectorAll("[data-open-saved-child]").forEach(button=>button.addEventListener("click",()=>{
+  const actions=options.querySelector('[data-saved-child-actions="'+button.dataset.openSavedChild+'"]');
+  actions.hidden=!actions.hidden;
+ }));
+ options.querySelectorAll("[data-saved-child][data-availability]").forEach(button=>button.addEventListener("click",()=>{
   const child=savedChildren.find(item=>Number(item.id)===Number(button.dataset.savedChild));if(!child)return;
   addChild({...child,fromSaved:true,availability:button.dataset.availability});renderSavedChildAvailability();
  }));
