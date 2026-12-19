@@ -94,33 +94,25 @@ Deno.serve(async (req) => {
     const pinKey = await crypto.subtle.importKey("raw", new TextEncoder().encode(parentPin), "PBKDF2", false, ["deriveBits"]);
     const pinBits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: 210000, hash: "SHA-256" }, pinKey, 256);
     const suppliedPinHash = Array.from(new Uint8Array(pinBits)).map((b) => b.toString(16).padStart(2, "0")).join("");
-    if (suppliedPinHash !== parentAccount.pin_hash) {
-      const attempts = Number(parentAccount.failed_attempts || 0) + 1;
-      const locked = attempts >= 5;
-      const { error: attemptError } = await supabase.from("match_parent_access")
-        .update({ failed_attempts: locked ? 0 : attempts, locked_until: locked ? new Date(Date.now() + 10 * 60 * 1000).toISOString() : null, updated_at: new Date().toISOString() })
-        .eq("id", parentAccount.id);
-      if (attemptError) console.error("Parent PIN failure counter update failed:", attemptError.message);
-      return response({ error: locked ? "Too many incorrect PIN attempts. Please try again later." : "Incorrect parent PIN." }, locked ? 429 : 401);
-    }
-    const { error: resetError } = await supabase.from("match_parent_access")
-      .update({ failed_attempts: 0, locked_until: null, last_activity_at: new Date().toISOString(), updated_at: new Date().toISOString() })
-      .eq("id", parentAccount.id);
-    if (resetError) {
-      console.error("Parent PIN success update failed:", resetError.message);
+    const { data: pinResult, error: pinError } = await supabase.rpc("verify_parent_pin_attempt", {
+      p_parent_access_id: Number(parentAccount.id),
+      p_supplied_hash: suppliedPinHash,
+    });
+    if (pinError) {
+      console.error("Parent PIN verification failed:", pinError.message);
       return response({ error: "Unable to verify parent access." }, 500);
     }
-    if (parentAccount.verification_status === "rejected" || parentAccount.review_blocked_at) {
-      return response({ error: "Parent access is currently unavailable. Please contact the club administrator." }, 403);
+    if (!pinResult?.ok) {
+      const reason = pinResult?.reason;
+      const status = reason === "five_failed_attempts" || reason === "account_locked" ? 429
+        : reason === "parent_rejected" || reason === "parent_review_required" || reason === "account_disabled" ? 403 : 401;
+      return response({
+        error: reason === "incorrect_pin" ? "Incorrect parent PIN."
+          : reason === "five_failed_attempts" || reason === "account_locked" ? "Too many incorrect PIN attempts. Please try again later."
+          : "Parent access is currently unavailable. Please contact the club administrator.",
+      }, status);
     }
 
-    const tokenHash = await hashToken(editToken);
-    const lockToken = body?.lock_token;
-
-    if (["lock", "heartbeat", "unlock", "update"].includes(action) &&
-        (typeof lockToken !== "string" || lockToken.length < 32 || lockToken.length > 256)) {
-      return response({ error: "Invalid editing session. Please reopen your response." }, 400);
-    }
 
     // Find the submission using its edit token.
     const { data: submission, error: submissionError } = await supabase
