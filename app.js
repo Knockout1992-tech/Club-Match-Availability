@@ -165,7 +165,7 @@ async function addSavedChild(){
   await post(URLS.family,{action:"add_child",child_name:name,age_group_id:group,school_year:year});
   el("saved-child-name").value="";el("saved-child-year").value="";el("saved-child-group").value="";
   feedback.textContent="Child saved. You can now select them when submitting availability.";feedback.hidden=false;
-  const refreshed=await post(URLS.home,{parent_name:parentName,parent_pin:parentPin});
+  const refreshed=await post(URLS.home,{parent_name:parentName,parent_pin:parentPin,refresh:true});
   savedChildren=Array.isArray(refreshed.saved_children)?refreshed.saved_children:[];
   activeAgeGroups=Array.isArray(refreshed.age_groups)?refreshed.age_groups:activeAgeGroups;
   renderSavedChildren();
