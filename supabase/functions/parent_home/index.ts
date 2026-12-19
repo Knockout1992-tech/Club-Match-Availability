@@ -15,16 +15,16 @@ function response(data: unknown, status = 200) {
 
 
 function normalise(value: string): string {
-  return value.trim().toLowerCase().replace(/\\s+/g, " ");
+  return value.trim().toLowerCase().replace(/\s+/g, " ");
 }
 
 function comparisonNormalise(value: string): string {
-  return value.normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "")
-    .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().replace(/\\s+/g, " ");
+  return value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ");
 }
 
 function compactName(value: string): string {
-  return comparisonNormalise(value).replace(/\\s+/g, "");
+  return comparisonNormalise(value).replace(/\s+/g, "");
 }
 
 function editDistance(a: string, b: string): number {
