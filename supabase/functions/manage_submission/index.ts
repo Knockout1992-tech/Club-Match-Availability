@@ -79,7 +79,7 @@ Deno.serve(async (req) => {
     const normalisedName = parentName.toLowerCase().replace(/\s+/g, " ");
     const { data: parentAccount, error: parentLookupError } = await supabase
       .from("match_parent_access")
-      .select("id,parent_name,pin_salt,pin_hash,failed_attempts,locked_until,disabled_at,verification_status,review_blocked_at")
+      .select("id,parent_name,family_id,pin_salt,pin_hash,failed_attempts,locked_until,disabled_at,verification_status,review_blocked_at")
       .eq("normalised_name", normalisedName)
       .maybeSingle();
     if (parentLookupError) {
@@ -152,6 +152,9 @@ Deno.serve(async (req) => {
     // account is disabled, rejected, or under temporary review, block the link.
     const linkedParentIds = new Set<number>();
     if (submission.last_updated_by_parent_id) linkedParentIds.add(Number(submission.last_updated_by_parent_id));
+    if (parentAccount.family_id && Number(parentAccount.family_id) === Number(submission.family_id)) {
+      linkedParentIds.add(Number(parentAccount.id));
+    }
     if (submission.family_id) {
       const { data: familyMembers, error: familyError } = await supabase
         .from("match_parent_family_members")
