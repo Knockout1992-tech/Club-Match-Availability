@@ -2,7 +2,7 @@ const BASE="https://muxxlewtqhpckhoqeinn.supabase.co/functions/v1/";
 const URLS={fixture:BASE+"get_fixture",submit:BASE+"submit_availability",home:BASE+"parent_home",manage:BASE+"manage_submission",family:BASE+"manage_parent_family",calendar:BASE+"parent_calendar"};
 const params=new URLSearchParams(location.search);let fixtureToken=params.get("fixture"),groups=[],parentName="",parentPin="",mode="new",activeFixture=null,activeSubmission=null,parentFixtures=[],parentHomeCards=[],activeEventFilter="all";
 let lockHeartbeatTimer=null,activeLockToken=null,editLockLost=false,familyInviteToken=params.get("family_invite");
-let activeParentTab="home";
+let activeParentTab="home",savedChildren=[],activeAgeGroups=[];
 const el=id=>document.getElementById(id);
 const loading=el("loading"),home=el("parent-home"),events=el("events-section"),fixtureBox=el("fixture"),formBox=el("availability-form"),message=el("message"),childrenBox=el("children"),successModal=el("success-modal");
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));}
@@ -28,7 +28,7 @@ function showFormFeedback(text){const box=el("form-feedback");box.textContent=te
 function showSuccessPopup(text){el("success-message-text").textContent=text;successModal.hidden=false;el("success-ok").focus();}
 function clearFormFeedback(){const box=el("form-feedback");box.textContent="";box.hidden=true;}
 function showMessage(t,err=false){hide();message.hidden=false;message.textContent=t;message.className=err?"panel error-message":"panel";}
-async function post(url,data){const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});const j=await r.json();if(!r.ok||j.success===false)throw Error(j.error||"Unable to complete request.");return j;}
+async function post(url,data){if(url===URLS.family)data={...data,parent_name:parentName,parent_pin:parentPin};const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});const j=await r.json();if(!r.ok||j.success===false)throw Error(j.error||"Unable to complete request.");return j;}
 function showHome(){hide();home.hidden=false;el("lookup-parent-name").value=parentName;el("change-name").hidden=true;}
 async function loadHome(name,pin=parentPin){
  const requestedName=name.trim();
@@ -56,6 +56,8 @@ async function loadHome(name,pin=parentPin){
    }
   }
   parentFixtures=Array.isArray(r.fixtures)?r.fixtures:[];
+  savedChildren=Array.isArray(r.saved_children)?r.saved_children:[];
+  activeAgeGroups=Array.isArray(r.age_groups)?r.age_groups:[];
   window.parentCalendarEvents=Array.isArray(r.calendar_events)?r.calendar_events:[];
   if(fixtureToken&&activeFixture){
    const existing=parentFixtures.find(f=>f.fixture_token===fixtureToken||Number(f.id)===Number(activeFixture.id));
@@ -140,6 +142,50 @@ document.querySelectorAll("[data-parent-tab]").forEach(button=>button.addEventLi
 document.querySelectorAll("[data-go-tab]").forEach(button=>button.addEventListener("click",()=>setParentTab(button.dataset.goTab)));
 const shareAccessToggle=el("share-access-toggle");
 shareAccessToggle?.addEventListener("click",()=>{const panel=el("family-panel");const opening=panel.hidden;panel.hidden=!opening;shareAccessToggle.setAttribute("aria-expanded",String(opening));shareAccessToggle.querySelector("span").textContent=opening?"−":"＋";if(opening)panel.scrollIntoView({behavior:"smooth",block:"nearest"});});
+function renderSavedChildren(){
+ const host=el("saved-children-list");if(!host)return;
+ if(!savedChildren.length){host.innerHTML='<p class="saved-children-empty">No saved children yet. Add each child once and select them when responding to future fixtures.</p>';return;}
+ host.innerHTML=savedChildren.map(child=>{
+  const group=activeAgeGroups.find(g=>Number(g.id)===Number(child.age_group_id));
+  const label=group?.display_name||group?.age_group||"Age group";
+  return '<div class="saved-child-row"><div><strong>'+esc(child.child_name)+'</strong><span>'+esc(label)+(child.school_year?' · School year '+esc(child.school_year):'')+'</span></div><span class="saved-child-source">'+(child.family_id?'Family':'Your list')+'</span></div>';
+ }).join("");
+}
+async function addSavedChild(){
+ const name=el("saved-child-name")?.value.trim()||"";
+ const group=Number(el("saved-child-group")?.value);
+ const year=el("saved-child-year")?.value.trim()||"";
+ const feedback=el("saved-child-feedback");
+ if(!name||!group){feedback.textContent="Enter the child's name and select their age group.";feedback.hidden=false;return;}
+ const button=el("saved-child-save");button.disabled=true;button.textContent="Saving…";
+ try{
+  await post(URLS.family,{action:"add_child",child_name:name,age_group_id:group,school_year:year});
+  el("saved-child-name").value="";el("saved-child-year").value="";el("saved-child-group").value="";
+  feedback.textContent="Child saved. You can now select them when submitting availability.";feedback.hidden=false;
+  const refreshed=await post(URLS.home,{parent_name:parentName,parent_pin:parentPin});
+  savedChildren=Array.isArray(refreshed.saved_children)?refreshed.saved_children:[];
+  activeAgeGroups=Array.isArray(refreshed.age_groups)?refreshed.age_groups:activeAgeGroups;
+  renderSavedChildren();
+ }catch(error){feedback.textContent=error.message||"Unable to save child.";feedback.hidden=false;}
+ finally{button.disabled=false;button.textContent="Save child";}
+}
+function renderSavedChildPicker(){
+ const host=el("saved-child-picker");if(!host)return;
+ const eligible=savedChildren.filter(child=>(groups||[]).some(group=>Number(group.id)===Number(child.age_group_id)));
+ if(mode!=="new"||!eligible.length){host.hidden=true;return;}
+ host.hidden=false;
+ const select=el("saved-child-select");
+ select.innerHTML='<option value="">Choose a saved child…</option>'+eligible.map(child=>'<option value="'+Number(child.id)+'">'+esc(child.child_name)+' · '+esc((groups.find(g=>Number(g.id)===Number(child.age_group_id))||{}).display_name||"Age group")+'</option>').join("");
+}
+function addSelectedSavedChild(){
+ const child=savedChildren.find(item=>Number(item.id)===Number(el("saved-child-select")?.value));
+ if(!child)return;
+ if([...childrenBox.querySelectorAll(".child-card")].some(card=>card.querySelector(".child-name")?.value.trim().toLowerCase()===child.child_name.trim().toLowerCase()&&Number(card.querySelector(".child-group")?.value)===Number(child.age_group_id))){
+  showFormFeedback("That child is already in this response.");return;
+ }
+ addChild({child_name:child.child_name,age_group_id:child.age_group_id,school_year:child.school_year});
+ el("saved-child-select").value="";
+}
 function showFamilyFeedback(text,error=false){const box=el("family-feedback");if(!box)return;box.textContent=text;box.hidden=false;box.classList.toggle("error-message",error);}
 function formatFamilyExpiry(value){return new Date(value).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});}
 async function refreshFamilyPanel(){
@@ -187,7 +233,7 @@ el("parent-lookup-form").addEventListener("submit",async e=>{e.preventDefault();
 el("change-name").addEventListener("click",()=>{parentName="";parentPin="";parentFixtures=[];window.parentCalendarEvents=[];el("change-name").hidden=true;el("lookup-parent-name").value="";el("lookup-parent-pin").value="";showHome();});
 function showFixture(data){const f=data.fixture;el("opposition").textContent=f.opposition;let d='<p><strong>'+date(f.fixture_date)+'</strong></p><p>'+(f.fixture_type==="home"?"Home fixture":"Away fixture")+'</p>';if(f.kick_off_time)d+='<p>Kick-off: '+esc(f.kick_off_time.slice(0,5))+'</p>';if(f.venue)d+='<p>Venue: '+esc(f.venue)+'</p>';const address=f.venue_address||f.venue;if(f.venue_address)d+='<p>'+esc(f.venue_address)+'</p>';if(address)d+='<p><a class="maps-link" href="'+esc(mapsUrl(address))+'" target="_blank" rel="noopener">Open in Google Maps</a></p>';if(f.response_deadline)d+='<p>Responses requested by: '+date(f.response_deadline)+'</p>';el("fixture-details").innerHTML=d;fixtureBox.hidden=false;formBox.hidden=false;}
 function addChild(child=null){const cards=childrenBox.querySelectorAll(".child-card");if(cards.length>=20){showFormFeedback("You can add a maximum of 20 children to one response.");return;}clearFormFeedback();const opts=groups.map(g=>'<option value="'+Number(g.id)+'" '+(child&&Number(child.age_group_id)===Number(g.id)?"selected":"")+'>'+esc(g.display_name||g.age_group)+'</option>').join("");const card=document.createElement("div");card.className="child-card";card.dataset.id=child?.id||"";const saved=mode==="edit"&&!!child?.id;const schoolYear=String(child?.school_year||"").match(/[0-9]+/)?.[0]||"";card.innerHTML='<div class="child-card-heading"><h3>Child '+(cards.length+1)+'</h3>'+(saved?"":'<button type="button" class="remove-child" aria-label="Remove this child">Remove</button>')+'</div><div class="form-group"><label>Child&#39;s full name</label><input class="child-name" maxlength="100" required value="'+esc(child?.child_name||"")+'" '+(saved?"readonly":"")+'></div><div class="form-group"><label>Age group</label><select class="child-group" required '+(saved?"disabled":"")+'><option value="">Select age group</option>'+opts+'</select></div><div class="form-group"><label>School year</label><input class="child-year" type="number" inputmode="numeric" min="1" max="13" step="1" placeholder="Optional" value="'+esc(schoolYear)+'" '+(saved?"readonly":"")+'></div><div class="form-group"><label>Availability</label><select class="child-availability"><option value="available" '+(child?.availability==="available"?"selected":"")+'>Available</option><option value="unavailable" '+(child?.availability==="unavailable"?"selected":"")+'>Unavailable</option><option value="unsure" '+(child?.availability==="unsure"?"selected":"")+'>Unsure</option></select></div>';const rm=card.querySelector(".remove-child");if(rm)rm.onclick=()=>{card.remove();[...childrenBox.querySelectorAll(".child-card")].forEach((c,i)=>c.querySelector("h3").textContent="Child "+(i+1));};childrenBox.appendChild(card);}
-function newResponse(f){clearFormFeedback();el("submit-button").disabled=false;mode="new";activeFixture=f;activeSubmission=null;fixtureToken=f.fixture_token;groups=f.age_groups||[];if(!fixtureToken){showMessage("This fixture is currently unavailable for online responses.",true);return;}hide();formBox.hidden=false;if(home.classList.contains("fixture-entry"))fixtureBox.hidden=false;el("form-heading").textContent="Player availability";el("form-intro").textContent="Please tell us whether your child or children can attend "+f.opposition+".";el("parent-name-group").hidden=true;el("parent-name").value=parentName;el("add-child").hidden=false;el("add-child").disabled=false;el("submit-button").textContent="Submit availability";childrenBox.innerHTML="";addChild();}
+function newResponse(f){clearFormFeedback();el("submit-button").disabled=false;mode="new";activeFixture=f;activeSubmission=null;fixtureToken=f.fixture_token;groups=f.age_groups||[];if(!fixtureToken){showMessage("This fixture is currently unavailable for online responses.",true);return;}hide();formBox.hidden=false;if(home.classList.contains("fixture-entry"))fixtureBox.hidden=false;el("form-heading").textContent="Player availability";el("form-intro").textContent="Please tell us whether your child or children can attend "+f.opposition+".";el("parent-name-group").hidden=true;el("parent-name").value=parentName;el("add-child").hidden=false;el("add-child").disabled=false;el("submit-button").textContent="Submit availability";childrenBox.innerHTML="";addChild();renderSavedChildPicker();}
 function makeLockToken(){return Array.from(crypto.getRandomValues(new Uint8Array(32))).map(b=>b.toString(16).padStart(2,"0")).join("");}
 function stopLockHeartbeat(){if(lockHeartbeatTimer){clearInterval(lockHeartbeatTimer);lockHeartbeatTimer=null;}}
 async function releaseParentLock(){
@@ -238,7 +284,7 @@ async function editResponse(f,s){
   return;
  }
  editLockLost=false;mode="edit";activeFixture=f;groups=f.age_groups||[];
- hide();formBox.hidden=false;if(home.classList.contains("fixture-entry"))fixtureBox.hidden=false;el("form-heading").textContent="Your response";el("form-intro").textContent="Update availability for "+f.opposition+". Child details cannot be changed here.";el("parent-name-group").hidden=true;el("parent-name").value=parentName;el("add-child").hidden=false;el("add-child").disabled=false;el("submit-button").disabled=false;el("submit-button").textContent="Save changes";childrenBox.innerHTML="";latestChildren.forEach(addChild);
+ hide();formBox.hidden=false;if(home.classList.contains("fixture-entry"))fixtureBox.hidden=false;el("form-heading").textContent="Your response";el("form-intro").textContent="Update availability for "+f.opposition+". Child details cannot be changed here.";el("parent-name-group").hidden=true;el("parent-name").value=parentName;el("add-child").hidden=false;el("add-child").disabled=false;el("submit-button").disabled=false;el("submit-button").textContent="Save changes";childrenBox.innerHTML="";latestChildren.forEach(addChild);const picker=el("saved-child-picker");if(picker)picker.hidden=true;
  startLockHeartbeat();
 }
 el("add-child").addEventListener("click",()=>addChild());
