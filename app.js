@@ -195,14 +195,14 @@ async function releaseParentLock(){
  const token=activeLockToken;
  activeLockToken=null;
  if(token&&activeSubmission?.edit_token){
-  try{await post(URLS.manage,{action:"unlock",edit_token:activeSubmission.edit_token,lock_token:token});}catch(e){console.warn("Unable to release edit lock:",e);}
+  try{await post(URLS.manage,{action:"unlock",edit_token:activeSubmission.edit_token,lock_token:token,parent_name,parent_pin:parentPin});}catch(e){console.warn("Unable to release edit lock:",e);}
  }
 }
 function startLockHeartbeat(){
  stopLockHeartbeat();
  lockHeartbeatTimer=setInterval(async()=>{
   if(!activeLockToken||mode!=="edit"||formBox.hidden)return;
-  try{await post(URLS.manage,{action:"heartbeat",edit_token:activeSubmission.edit_token,lock_token:activeLockToken});}
+  try{await post(URLS.manage,{action:"heartbeat",edit_token:activeSubmission.edit_token,lock_token:activeLockToken,parent_name:parentName,parent_pin:parentPin});}
   catch(e){
    stopLockHeartbeat();editLockLost=true;
    el("submit-button").disabled=true;
@@ -215,7 +215,7 @@ async function editResponse(f,s){
  if(s.edit_locked){showMessage("This response is currently being edited by a parent. Please try again shortly.",true);return;}
  if(!s.edit_token){showMessage("Your private edit link needs refreshing. Please return to Parent Home and select your name again.",true);return;}
  const lockToken=makeLockToken();
- try{await post(URLS.manage,{action:"lock",edit_token:s.edit_token,lock_token:lockToken});}
+ try{await post(URLS.manage,{action:"lock",edit_token:s.edit_token,lock_token:lockToken,parent_name:parentName,parent_pin:parentPin});}
  catch(e){
   const message=e.message||"Unable to open this response.";
   if(!/currently being edited/i.test(message)){
@@ -226,7 +226,7 @@ async function editResponse(f,s){
  }
  activeLockToken=lockToken;activeSubmission=s;
  try{
-  const latest=await post(URLS.manage,{action:"load",edit_token:s.edit_token});
+  const latest=await post(URLS.manage,{action:"load",edit_token:s.edit_token,parent_name:parentName,parent_pin:parentPin});
   if(!latest.submission?.can_edit)throw Error("This fixture is no longer open for amendments.");
   activeSubmission={...s,match_availability:latest.submission.children||[]};
  }catch(e){await releaseParentLock();showMessage(e.message||"Unable to load the latest saved response.",true);return;}
@@ -246,15 +246,15 @@ async function returnToEvents(){successModal.hidden=true;await releaseParentLock
 el("home-button").addEventListener("click",returnToEvents);
 el("cancel-form").addEventListener("click",returnToEvents);
 el("success-ok").addEventListener("click",returnToEvents);
-el("submission-form").addEventListener("submit",async e=>{e.preventDefault();const cards=[...childrenBox.querySelectorAll(".child-card")];if(!cards.length){showFormFeedback("Please add at least one child.");return;}const list=cards.map(c=>({id:c.dataset.id?Number(c.dataset.id):undefined,child_name:c.querySelector(".child-name").value.trim(),age_group_id:Number(c.querySelector(".child-group").value),school_year:c.querySelector(".child-year").value.trim()||null,availability:c.querySelector(".child-availability").value}));if(list.some(c=>!c.child_name||!c.age_group_id||(c.school_year!==null&&!/^(1[0-3]|[1-9])$/.test(c.school_year)))){showFormFeedback("Please complete each child’s details. School year must be between 1 and 13 if entered.");return;}const b=el("submit-button");b.disabled=true;b.textContent="Saving...";try{if(mode==="edit"){if(editLockLost||!activeLockToken)throw Error("Your editing session has expired. Cancel and reopen your response before saving.");await post(URLS.manage,{action:"update",edit_token:activeSubmission.edit_token,lock_token:activeLockToken,children:list.map(c=>c.id?({id:c.id,availability:c.availability}):c)});stopLockHeartbeat();activeLockToken=null;el("add-child").disabled=true;childrenBox.querySelectorAll("input,select").forEach(x=>x.disabled=true);b.textContent="Saved";b.disabled=true;showSuccessPopup("Your availability has been saved successfully.");}else{await post(URLS.submit,{fixture_token:fixtureToken,parent_name:parentName,parent_pin:parentPin,children:list.map(({id,...c})=>c)});mode="submitted";childrenBox.querySelectorAll("input,select").forEach(x=>x.disabled=true);el("add-child").hidden=true;b.textContent="Submitted";b.disabled=true;showSuccessPopup("Your availability has been submitted successfully.");}}catch(err){showFormFeedback(err.message||"Unable to save your response. Please try again.");b.disabled=false;b.textContent=mode==="edit"?"Save changes":"Submit availability";}});
+el("submission-form").addEventListener("submit",async e=>{e.preventDefault();const cards=[...childrenBox.querySelectorAll(".child-card")];if(!cards.length){showFormFeedback("Please add at least one child.");return;}const list=cards.map(c=>({id:c.dataset.id?Number(c.dataset.id):undefined,child_name:c.querySelector(".child-name").value.trim(),age_group_id:Number(c.querySelector(".child-group").value),school_year:c.querySelector(".child-year").value.trim()||null,availability:c.querySelector(".child-availability").value}));if(list.some(c=>!c.child_name||!c.age_group_id||(c.school_year!==null&&!/^(1[0-3]|[1-9])$/.test(c.school_year)))){showFormFeedback("Please complete each child’s details. School year must be between 1 and 13 if entered.");return;}const b=el("submit-button");b.disabled=true;b.textContent="Saving...";try{if(mode==="edit"){if(editLockLost||!activeLockToken)throw Error("Your editing session has expired. Cancel and reopen your response before saving.");await post(URLS.manage,{action:"update",edit_token:activeSubmission.edit_token,lock_token:activeLockToken,parent_name:parentName,parent_pin:parentPin,children:list.map(c=>c.id?({id:c.id,availability:c.availability}):c)});stopLockHeartbeat();activeLockToken=null;el("add-child").disabled=true;childrenBox.querySelectorAll("input,select").forEach(x=>x.disabled=true);b.textContent="Saved";b.disabled=true;showSuccessPopup("Your availability has been saved successfully.");}else{await post(URLS.submit,{fixture_token:fixtureToken,parent_name:parentName,parent_pin:parentPin,children:list.map(({id,...c})=>c)});mode="submitted";childrenBox.querySelectorAll("input,select").forEach(x=>x.disabled=true);el("add-child").hidden=true;b.textContent="Submitted";b.disabled=true;showSuccessPopup("Your availability has been submitted successfully.");}}catch(err){showFormFeedback(err.message||"Unable to save your response. Please try again.");b.disabled=false;b.textContent=mode==="edit"?"Save changes":"Submit availability";}});
 document.addEventListener("visibilitychange",()=>{
  if(document.visibilityState!=="visible"||mode!=="edit"||!activeLockToken)return;
- post(URLS.manage,{action:"heartbeat",edit_token:activeSubmission.edit_token,lock_token:activeLockToken}).catch(()=>{
+ post(URLS.manage,{action:"heartbeat",edit_token:activeSubmission.edit_token,lock_token:activeLockToken,parent_name:parentName,parent_pin:parentPin}).catch(()=>{
   stopLockHeartbeat();editLockLost=true;el("submit-button").disabled=true;
   showFormFeedback("Your editing session has expired. Cancel and reopen your response before making changes.");
  });
 });
-window.addEventListener("pagehide",()=>{if(activeLockToken&&activeSubmission?.edit_token){const token=activeLockToken;activeLockToken=null;stopLockHeartbeat();fetch(URLS.manage,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"unlock",edit_token:activeSubmission.edit_token,lock_token:token}),keepalive:true}).catch(()=>{});}});
+window.addEventListener("pagehide",()=>{if(activeLockToken&&activeSubmission?.edit_token){const token=activeLockToken;activeLockToken=null;stopLockHeartbeat();fetch(URLS.manage,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"unlock",edit_token:activeSubmission.edit_token,lock_token:token,parent_name,parent_pin:parentPin}),keepalive:true}).catch(()=>{});}});
 async function start(){if(!fixtureToken){home.classList.remove("fixture-entry");showHome();return;}try{const r=await post(URLS.fixture,{token:fixtureToken});groups=r.age_groups||[];activeFixture={...r.fixture,fixture_token:fixtureToken,age_groups:groups};home.classList.add("fixture-entry");hide();showFixture(r);formBox.hidden=true;home.hidden=false;el("lookup-parent-name").value=parentName;el("lookup-parent-pin").value="";const heading=home.querySelector(".sign-in-card h2");if(heading)heading.textContent="Sign in to respond";const intro=home.querySelector(".sign-in-card > p:not(.eyebrow):not(.form-feedback)");if(intro)intro.textContent="Enter your parent or guardian details to submit or update availability for this fixture.";}catch(e){showMessage(e.message||"Unable to load this fixture.",true);}}
 async function refreshCalendarSubscription(){
  const button=el("calendar-subscribe-button");
