@@ -739,6 +739,7 @@ Deno.serve(async (req) => {
     return response({
       success: true,
       parent_name: parentName,
+      parent_verification_status: parentAccess.account.verification_status ?? "pending",
       fixtures: resultFixtures,
       calendar_events: calendarEvents,
       saved_children: savedChildren,
