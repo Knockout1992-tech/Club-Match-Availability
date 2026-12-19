@@ -62,9 +62,8 @@ async function loadHome(name,pin=parentPin){
   const approval=el("parent-approval-notice");
   const status=String(r.parent_verification_status||"pending").toLowerCase();
   const pending=status!=="verified"&&status!=="approved";
-  const approvalMessage=pending?'<strong>Club approval pending</strong><span>Your parent account is awaiting approval by the club. You can still use the Parent Portal and submit availability as normal.</span>':'<strong>Parent account verified</strong><span>Your account has been approved by the club.</span>';
+  const approvalMessage=pending?'<strong>Club approval pending</strong><span>Your parent account is awaiting approval by the club. You can still use the Parent Portal and submit availability as normal.</span>':'<span>Parent account verified</span>';
   if(approval){approval.hidden=false;approval.classList.toggle("is-approved",!pending);approval.innerHTML=approvalMessage;}
-  const formNotice=el("parent-approval-form-notice");if(formNotice){formNotice.hidden=false;formNotice.classList.toggle("is-approved",!pending);formNotice.innerHTML=approvalMessage;}
   const savedGroupSelect=el("saved-child-group");
   if(savedGroupSelect)savedGroupSelect.innerHTML='<option value="">Select age group</option>'+activeAgeGroups.map(g=>'<option value="'+Number(g.id)+'">'+esc(g.display_name||g.age_group)+'</option>').join("");
   renderSavedChildren();
@@ -222,8 +221,10 @@ async function submitSavedChildChoice(child,availability,button){
   }
   row.classList.add("is-added");
   const status=row.querySelector(".saved-child-added")||document.createElement("span");
-  status.className="saved-child-added";status.textContent="Current: "+({available:"Available",unavailable:"Unavailable",unsure:"Unsure"}[availability]);
+  status.className="saved-child-added status-"+availability;status.textContent={available:"Available",unavailable:"Unavailable",unsure:"Unsure"}[availability];
   if(!status.parentNode)row.querySelector(".saved-child-choice-actions").appendChild(status);
+  row.querySelectorAll("[data-availability],[data-manual-availability]").forEach(choice=>choice.classList.toggle("is-selected",(choice.dataset.availability||choice.dataset.manualAvailability)===availability));
+  const currentLine=row.querySelector(".saved-child-current");if(currentLine){currentLine.className="saved-child-current status-"+availability;currentLine.textContent="Response: "+status.textContent;}
   showFormFeedback(child.child_name+" — "+({available:"Available",unavailable:"Unavailable",unsure:"Unsure"}[availability])+" recorded.");
  }catch(error){if(mode==="edit"&&!activeLockToken){try{const retryLock=makeLockToken();await post(URLS.manage,{action:"lock",edit_token:editToken,lock_token:retryLock});activeLockToken=retryLock;editLockLost=false;startLockHeartbeat();}catch(lockError){editLockLost=true;}}showFormFeedback(error.message||"Unable to record availability. Please try again.");}
  finally{buttons.forEach(item=>item.disabled=false);button.textContent=original;if(ownsLock&&lockToken&&editToken){try{await post(URLS.manage,{action:"unlock",edit_token:editToken,lock_token:lockToken});}catch(error){/* The atomic update consumes the lock on success. */}}}
@@ -235,6 +236,7 @@ function renderSavedChildAvailability(){
  host.hidden=false;
  const existing=activeSubmission?.match_availability||[];
  const remaining=eligible.filter(child=>!existing.some(item=>String(item.child_name).trim().toLowerCase()===String(child.child_name).trim().toLowerCase()&&Number(item.age_group_id)===Number(child.age_group_id)));
+ if(!remaining.length){host.hidden=true;options.innerHTML="";return;}
  options.innerHTML=remaining.map(child=>{
   const key=String(child.child_name).trim().toLowerCase()+"|"+Number(child.age_group_id);
   const current=existing.find(item=>String(item.child_name).trim().toLowerCase()+"|"+Number(item.age_group_id)===key);
@@ -295,8 +297,9 @@ function addChild(child=null){
  clearFormFeedback();
  const opts=groups.map(g=>'<option value="'+Number(g.id)+'" '+(child&&Number(child.age_group_id)===Number(g.id)?"selected":"")+'>'+esc(g.display_name||g.age_group)+'</option>').join("");
  const card=document.createElement("div");card.className="child-card";card.dataset.id=mode==="edit"?(child?.id||""):"";
- const locked=mode==="edit"&&!!child?.id,schoolYear=String(child?.school_year||"").match(/[0-9]+/)?.[0]||"";
- card.innerHTML='<div class="child-card-heading"><h3>'+(locked?'Existing child':'Add a child')+'</h3>'+(locked?'':'<button type="button" class="remove-child" aria-label="Remove this child">Remove</button>')+'</div><div class="form-group"><label>Child&#39;s full name</label><input class="child-name" maxlength="100" required value="'+esc(child?.child_name||"")+'" '+(locked?'readonly':'')+'></div><div class="form-group"><label>Age group</label><select class="child-group" required '+(locked?'disabled':'')+'><option value="">Select age group</option>'+opts+'</select></div><div class="form-group"><label>School year (optional)</label><input class="child-year" type="number" inputmode="numeric" min="1" max="13" step="1" placeholder="Optional" value="'+esc(schoolYear)+'" '+(locked?'readonly':'')+'></div><p class="saved-child-prompt">Choose availability to '+(locked?'update':'submit')+' this child</p><div class="saved-child-choice-actions">'+['available','unavailable','unsure'].map(value=>'<button type="button" class="availability-choice availability-'+value+'" data-manual-availability="'+value+'">'+({available:"Available",unavailable:"Unavailable",unsure:"Unsure"}[value])+'</button>').join("")+'</div>';
+ const locked=mode==="edit"&&!!child?.id,schoolYear=String(child?.school_year||"").match(/[0-9]+/)?.[0]||"",current=String(child?.availability||"").toLowerCase();
+ const label={available:"Available",unavailable:"Unavailable",unsure:"Unsure"}[current]||"";
+ card.innerHTML='<div class="child-card-heading"><h3>'+(locked?'Existing child':'Add a child')+'</h3>'+(locked?'':'<button type="button" class="remove-child" aria-label="Remove this child">Remove</button>')+'</div><div class="form-group"><label>Child&#39;s full name</label><input class="child-name" maxlength="100" required value="'+esc(child?.child_name||"")+'" '+(locked?'readonly':'')+'></div><div class="form-group"><label>Age group</label><select class="child-group" required '+(locked?'disabled':'')+'><option value="">Select age group</option>'+opts+'</select></div><div class="form-group"><label>School year (optional)</label><input class="child-year" type="number" inputmode="numeric" min="1" max="13" step="1" placeholder="Optional" value="'+esc(schoolYear)+'" '+(locked?'readonly':'')+'></div>'+(label?'<p class="saved-child-current status-'+current+'">Response: '+label+'</p>':'<p class="saved-child-prompt">Choose availability to '+(locked?'update':'submit')+' this child</p>')+'<div class="saved-child-choice-actions">'+['available','unavailable','unsure'].map(value=>'<button type="button" class="availability-choice availability-'+value+(current===value?' is-selected':'')+'" data-manual-availability="'+value+'">'+({available:"Available",unavailable:"Unavailable",unsure:"Unsure"}[value])+'</button>').join("")+'</div>';
  const rm=card.querySelector(".remove-child");if(rm)rm.onclick=()=>card.remove();
  card.querySelectorAll("[data-manual-availability]").forEach(button=>button.addEventListener("click",()=>{
   const name=card.querySelector(".child-name").value.trim(),groupId=Number(card.querySelector(".child-group").value),year=card.querySelector(".child-year").value.trim();
