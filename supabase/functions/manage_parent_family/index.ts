@@ -167,6 +167,28 @@ Deno.serve(async(req)=>{
    await markParentActivity(db,Number(parent.id));
    return response({success:true,saved_child:savedChild});
   }
+  if(action==="update_child"){
+   const childId=Number(body.child_id);
+   const childName=typeof body.child_name==="string"?body.child_name.trim():"";
+   const ageGroupId=Number(body.age_group_id);
+   const schoolYear=typeof body.school_year==="string"?body.school_year.trim():"";
+   if(!Number.isInteger(childId)||childId<1||childName.length<1||childName.length>100||!Number.isInteger(ageGroupId)||ageGroupId<1||(schoolYear!==""&&!/^(1[0-3]|[1-9])$/.test(schoolYear))){
+    return response({error:"Enter a child name, age group and a valid school year."},400);
+   }
+   const {data:ageGroup,error:ageGroupError}=await db.from("age_groups")
+    .select("id").eq("id",ageGroupId).eq("active",true).maybeSingle();
+   if(ageGroupError)throw new Error("Unable to check the selected age group");
+   if(!ageGroup)return response({error:"That age group is no longer available. Refresh and try again."},400);
+   let updateQuery=db.from("match_parent_saved_children").update({
+    child_name:childName,age_group_id:ageGroupId,school_year:schoolYear||null,updated_at:new Date().toISOString()
+   }).eq("id",childId).eq("active",true);
+   updateQuery=familyId?updateQuery.eq("family_id",familyId):updateQuery.eq("owner_parent_id",Number(parent.id));
+   const {data:updatedChild,error:updateError}=await updateQuery.select("id,child_name,age_group_id,school_year,owner_parent_id,family_id").maybeSingle();
+   if(updateError)throw new Error("Unable to update child details");
+   if(!updatedChild)return response({error:"That saved child could not be found. Refresh and try again."},404);
+   await markParentActivity(db,Number(parent.id));
+   return response({success:true,saved_child:updatedChild});
+  }
   if(action==="status"){
    if(!familyId)return response({success:true,family:null,members:[],invitations:[]});
    const {data:members,error:memberErr}=await db.from("match_parent_family_members").select("parent_access_id,joined_at,linked_parent:match_parent_access!match_parent_family_members_parent_access_id_fkey(parent_name)").eq("family_id",familyId).order("joined_at");
