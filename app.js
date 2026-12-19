@@ -58,6 +58,9 @@ async function loadHome(name,pin=parentPin){
   parentFixtures=Array.isArray(r.fixtures)?r.fixtures:[];
   savedChildren=Array.isArray(r.saved_children)?r.saved_children:[];
   activeAgeGroups=Array.isArray(r.age_groups)?r.age_groups:[];
+  const savedGroupSelect=el("saved-child-group");
+  if(savedGroupSelect)savedGroupSelect.innerHTML='<option value="">Select age group</option>'+activeAgeGroups.map(g=>'<option value="'+Number(g.id)+'">'+esc(g.display_name||g.age_group)+'</option>').join("");
+  renderSavedChildren();
   window.parentCalendarEvents=Array.isArray(r.calendar_events)?r.calendar_events:[];
   if(fixtureToken&&activeFixture){
    const existing=parentFixtures.find(f=>f.fixture_token===fixtureToken||Number(f.id)===Number(activeFixture.id));
@@ -288,6 +291,8 @@ async function editResponse(f,s){
  startLockHeartbeat();
 }
 el("add-child").addEventListener("click",()=>addChild());
+el("saved-child-save")?.addEventListener("click",addSavedChild);
+el("add-saved-child-button")?.addEventListener("click",addSelectedSavedChild);
 async function returnToEvents(){successModal.hidden=true;await releaseParentLock();mode="new";activeSubmission=null;activeFixture=null;fixtureToken=null;home.classList.remove("fixture-entry");const heading=home.querySelector(".sign-in-card h2");if(heading)heading.textContent="Parent sign in";const intro=home.querySelector(".sign-in-card > p:not(.eyebrow):not(.form-feedback)");if(intro)intro.textContent="View upcoming events and let us know when your child is available.";history.replaceState(null,"",location.pathname);await loadHome(parentName,parentPin);}
 el("home-button").addEventListener("click",returnToEvents);
 el("cancel-form").addEventListener("click",returnToEvents);
