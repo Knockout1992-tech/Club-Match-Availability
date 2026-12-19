@@ -67,6 +67,9 @@ Deno.serve(async (req) => {
       },
     });
 
+    const tokenHash = await hashToken(editToken);
+    const lockToken = body?.lock_token;
+
     const parentName = typeof body?.parent_name === "string" ? body.parent_name.trim() : "";
     const parentPin = typeof body?.parent_pin === "string" ? body.parent_pin : "";
     if (!parentName || parentName.length > 100 || !/^\d{4,12}$/.test(parentPin)) {
