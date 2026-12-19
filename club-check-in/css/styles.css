@@ -6343,12 +6343,13 @@ body:has(.welcome) {
     content:none;
 }
 
-/* Club Check-In login: match the Parent Portal's background colour only. */
+
+/* Login contrast refinement — background and signed-in account text only. */
+html:has(.welcome),
+body:has(.welcome),
 .welcome {
     background:#e8e8e8;
 }
-
-/* Keep the signed-in account name readable on the charcoal login card. */
 .login-modern-card .subtitle {
     color:#bdbdbd;
 }
