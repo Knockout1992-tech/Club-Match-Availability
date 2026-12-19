@@ -144,7 +144,7 @@ Deno.serve(async(req)=>{
    const childName=typeof body.child_name==="string"?body.child_name.trim():"";
    const ageGroupId=Number(body.age_group_id);
    const schoolYear=typeof body.school_year==="string"?body.school_year.trim():"";
-   if(childName.length<1||childName.length>100||!Number.isInteger(ageGroupId)||ageGroupId<1||schoolYear.length>40){
+   if(childName.length<1||childName.length>100||!Number.isInteger(ageGroupId)||ageGroupId<1||(schoolYear!==""&&!/^(1[0-3]|[1-9])$/.test(schoolYear))){
     return response({error:"Enter a child name, age group and a valid school year."},400);
    }
    const {data:ageGroup,error:ageGroupError}=await db.from("age_groups")
