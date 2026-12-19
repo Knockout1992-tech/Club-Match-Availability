@@ -32,8 +32,14 @@ async function authenticate(client: any, name: string, pin: string) {
     p_parent_access_id: Number(account.id), p_supplied_hash: supplied,
   });
   if (verifyError || !result || (typeof result.reason === "undefined" && result.ok !== true)) return { ok: false, status: 500, error: "Unable to verify parent access." };
-  if (result.ok !== true) return { ok: false, status: result.reason === "account_locked" || result.reason === "five_failed_attempts" ? 429 : 401,
-    error: result.reason === "account_locked" || result.reason === "five_failed_attempts" ? "Too many incorrect PIN attempts. Please try again later." : "That PIN is incorrect." };
+  if (result.ok !== true) {
+    if (result.reason === "parent_rejected") return { ok: false, status: 403, error: "This parent account has been declined by the club. Please contact the club administrator." };
+    if (result.reason === "parent_review_required") return { ok: false, status: 403, error: "Your registration is awaiting a club review. Please contact the club administrator." };
+    if (result.reason === "account_disabled") return { ok: false, status: 403, error: "This parent account is no longer active. Please contact the club administrator." };
+    const locked = result.reason === "account_locked" || result.reason === "five_failed_attempts";
+    return { ok: false, status: locked ? 429 : 401,
+      error: locked ? "Too many incorrect PIN attempts. Please try again later." : "That PIN is incorrect." };
+  }
   return { ok: true, account };
 }
 function icsEscape(value: unknown) {

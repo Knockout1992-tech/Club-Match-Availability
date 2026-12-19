@@ -1,0 +1,28 @@
+name: Parent Governance Branch Validation
+
+on:
+  push:
+    branches:
+      - feature/parent-governance-auth-20261218
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  edge-function-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check parent portal Edge Functions
+        run: |
+          set -euo pipefail
+          for file in supabase/functions/*/index.ts; do
+            echo "Checking $file"
+            deno check --no-lock "$file"
+          done

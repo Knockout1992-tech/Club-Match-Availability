@@ -45,9 +45,17 @@ async function verifyParentPinAtomically(supabase: any, account: any, pin: strin
     throw new Error("Unable to verify parent access");
   }
   if (result.ok === true) {
-    return { ok: true, account };
+    return { ok: true, account: { ...account, verification_status: result.verification_status ?? account.verification_status ?? "pending" } };
   }
   const reason = result.reason;
+  if (reason === "parent_rejected") {
+    await writeSecurityAudit(supabase, "parent_access_rejected_login", "denied", "warning", Number(account.id), { reason });
+    return { ok: false, status: 403, error: "This parent account has been declined by the club. Please contact the club administrator if you believe this is incorrect." };
+  }
+  if (reason === "parent_review_required") {
+    await writeSecurityAudit(supabase, "parent_access_review_required", "blocked", "warning", Number(account.id), { reason });
+    return { ok: false, status: 403, error: "Your registration is awaiting a club review. Please contact the club administrator." };
+  }
   const locked = reason === "five_failed_attempts";
   const blocked = reason === "account_locked";
   const outcome = locked ? "locked_out" : blocked ? "blocked" : "failed";
@@ -132,6 +140,33 @@ Deno.serve(async(req)=>{
   const auth=await authenticateParent(db,name,pin);if(!auth.ok)return response({error:auth.error},auth.status);
   const parent=auth.account;const action=body.action||"status";
   let familyId=await familyFor(db,Number(parent.id));
+  if(action==="add_child"){
+   const childName=typeof body.child_name==="string"?body.child_name.trim():"";
+   const ageGroupId=Number(body.age_group_id);
+   const schoolYear=typeof body.school_year==="string"?body.school_year.trim():"";
+   if(childName.length<1||childName.length>100||!Number.isInteger(ageGroupId)||ageGroupId<1||(schoolYear!==""&&!/^(1[0-3]|[1-9])$/.test(schoolYear))){
+    return response({error:"Enter a child name, age group and a valid school year."},400);
+   }
+   const {data:ageGroup,error:ageGroupError}=await db.from("age_groups")
+    .select("id").eq("id",ageGroupId).eq("active",true).maybeSingle();
+   if(ageGroupError)throw new Error("Unable to check the selected age group");
+   if(!ageGroup)return response({error:"That age group is no longer available. Refresh and try again."},400);
+   const savedRecord:any={
+    child_name:childName,
+    age_group_id:ageGroupId,
+    school_year:schoolYear||null,
+   };
+   if(familyId)savedRecord.family_id=familyId;
+   else savedRecord.owner_parent_id=Number(parent.id);
+   const {data:savedChild,error:saveError}=await db.from("match_parent_saved_children")
+    .insert(savedRecord).select("id,child_name,age_group_id,school_year").single();
+   if(saveError){
+    if(saveError.code==="23505")return response({error:"That child is already saved to your family account."},409);
+    throw new Error("Unable to save this child");
+   }
+   await markParentActivity(db,Number(parent.id));
+   return response({success:true,saved_child:savedChild});
+  }
   if(action==="status"){
    if(!familyId)return response({success:true,family:null,members:[],invitations:[]});
    const {data:members,error:memberErr}=await db.from("match_parent_family_members").select("parent_access_id,joined_at,linked_parent:match_parent_access!match_parent_family_members_parent_access_id_fkey(parent_name)").eq("family_id",familyId).order("joined_at");
@@ -171,6 +206,9 @@ Deno.serve(async(req)=>{
     }
     if(!acceptResult?.ok){
      const reason=acceptResult?.reason;
+     if(reason==="parent_rejected")return response({error:"This parent account has been declined by the club and cannot join a family."},403);
+     if(reason==="parent_review_required")return response({error:"This parent registration is awaiting club review and cannot join a family yet."},403);
+     if(reason==="account_disabled")return response({error:"This parent account is no longer active."},403);
      await writeSecurityAudit(db,"parent_family_invitation_validation",
       reason==="already_linked_to_different_family"?"denied":"failed","warning",Number(parent.id),{reason:reason||"invitation_unavailable"});
      if(reason==="already_linked_to_different_family"){

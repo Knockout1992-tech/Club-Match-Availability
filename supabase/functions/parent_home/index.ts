@@ -57,27 +57,115 @@ async function writeSecurityAudit(
   }
 }
 
+async function checkRejectedParentMatch(supabase: any, parentName: string, parentAccessId: number | null) {
+  const normalisedName = normalise(parentName);
+  const { data: clearance, error: clearanceError } = await supabase.from("match_parent_registration_name_clearances")
+    .select("id").eq("normalised_name", normalisedName).gt("expires_at", new Date().toISOString()).is("consumed_at", null).limit(1).maybeSingle();
+  if (clearanceError) throw new Error("Unable to verify parent registration");
+  if (clearance) return null;
+
+  let reviewedAt: string | null = null;
+  if (parentAccessId !== null) {
+    const { data: existing, error: existingError } = await supabase.from("match_parent_access")
+      .select("id,review_blocked_at,review_register_id,rejected_name_reviewed_at")
+      .eq("id", parentAccessId).maybeSingle();
+    if (existingError || !existing) throw new Error("Unable to apply parent review");
+    reviewedAt = existing.rejected_name_reviewed_at ?? null;
+  }
+
+  let matchesQuery = supabase.from("match_parent_rejected_register")
+    .select("id,reason,created_at").eq("normalised_name", normalisedName).eq("active", true)
+    .order("created_at", { ascending: false }).limit(2);
+  if (reviewedAt) matchesQuery = matchesQuery.gt("created_at", reviewedAt);
+  const { data: matches, error } = await matchesQuery;
+  if (error) throw new Error("Unable to verify parent registration");
+  if (!matches?.length) return null;
+
+  const registerEntry = matches[0];
+  if (parentAccessId !== null) {
+    const { data: existing, error: existingError } = await supabase.from("match_parent_access")
+      .select("id,review_blocked_at,review_register_id").eq("id", parentAccessId).maybeSingle();
+    if (existingError || !existing) throw new Error("Unable to apply parent review");
+    if (!existing.review_blocked_at) {
+      const now = new Date().toISOString();
+      const { error: updateError } = await supabase.from("match_parent_access").update({
+        review_blocked_at: now,
+        review_block_reason: "Possible match against the rejected-parent register; Admin review required.",
+        review_register_id: registerEntry.id,
+      }).eq("id", parentAccessId);
+      if (updateError) throw new Error("Unable to apply parent review");
+      await supabase.from("match_parent_verification_history").insert({
+        parent_access_id: parentAccessId, action: "rejected_register_match",
+        previous_status: "pending", new_status: "pending",
+        reason: "Possible rejected-parent name match; temporary block pending Admin review.",
+        rejected_register_id: registerEntry.id,
+        details: { matched_register_entry_id: registerEntry.id },
+      });
+      await supabase.from("match_parent_registration_reviews").insert({
+        submitted_parent_name: parentName.trim(),
+        rejected_register_id: registerEntry.id,
+        status: "pending",
+        linked_parent_access_id: parentAccessId,
+      });
+    }
+  }
+  return registerEntry;
+}
+
 async function authenticateParent(supabase: any, parentName: string, pin: string, allowCreate: boolean) {
   const normalisedName = normalise(parentName);
   let { data: account, error } = await supabase.from("match_parent_access")
-    .select("id,parent_name,pin_salt,pin_hash,failed_attempts,locked_until")
+    .select("id,parent_name,pin_salt,pin_hash,failed_attempts,locked_until,verification_status,review_blocked_at")
     .eq("normalised_name", normalisedName).maybeSingle();
   if (error) throw new Error("Unable to verify parent access");
 
   if (!account && allowCreate) {
+    const possibleMatch = await checkRejectedParentMatch(supabase, parentName, null);
+    if (possibleMatch) {
+      const { data: review, error: reviewError } = await supabase.from("match_parent_registration_reviews")
+        .insert({
+          submitted_parent_name: parentName.trim(),
+          rejected_register_id: possibleMatch.id,
+          status: "pending",
+        })
+        .select("id").single();
+      if (reviewError && reviewError.code !== "23505") throw new Error("Unable to record parent registration review");
+      await writeSecurityAudit(supabase, "parent_registration_review_blocked", "blocked", "warning", null, {
+        rejected_register_id: possibleMatch.id,
+        review_id: review?.id ?? null,
+      });
+      return { ok: false, status: 403, error: "We need to check your registration with the club before access can be created. Please contact a club administrator." };
+    }
     const saltBytes = crypto.getRandomValues(new Uint8Array(16));
     const salt = btoa(String.fromCharCode(...saltBytes));
     const hash = await derivePinHash(pin, salt);
     const { data: created, error: createError } = await supabase.from("match_parent_access")
       .insert({ parent_name: parentName.trim(), normalised_name: normalisedName, pin_salt: salt, pin_hash: hash })
-      .select("id,parent_name,pin_salt,pin_hash,failed_attempts,locked_until").single();
+      .select("id,parent_name,pin_salt,pin_hash,failed_attempts,locked_until,verification_status,review_blocked_at").single();
     if (!createError && created) {
+      const { data: clearance } = await supabase.from("match_parent_registration_name_clearances")
+        .select("id").eq("normalised_name", normalisedName)
+        .gt("expires_at", new Date().toISOString()).is("consumed_at", null).maybeSingle();
+      if (clearance?.id) {
+        const { data: consumed } = await supabase.from("match_parent_registration_name_clearances")
+          .update({ consumed_at: new Date().toISOString() }).eq("id", clearance.id)
+          .is("consumed_at", null).select("id").maybeSingle();
+        if (consumed) {
+          await supabase.from("match_parent_access").update({ rejected_name_reviewed_at: new Date().toISOString() })
+            .eq("id", created.id);
+          created.rejected_name_reviewed_at = new Date().toISOString();
+        }
+      }
+      await supabase.from("match_parent_verification_history").insert({
+        parent_access_id: Number(created.id), action: "registered",
+        new_status: "pending", reason: "Self-registration; awaiting club verification.",
+      });
       await writeSecurityAudit(supabase, "parent_account_registered", "success", "info", Number(created.id));
       await writeSecurityAudit(supabase, "parent_pin_verification", "success", "info", Number(created.id), { registration: true });
       return { ok: true, created: true, account: created };
     }
     const retry = await supabase.from("match_parent_access")
-      .select("id,parent_name,pin_salt,pin_hash,failed_attempts,locked_until")
+      .select("id,parent_name,pin_salt,pin_hash,failed_attempts,locked_until,verification_status,review_blocked_at")
       .eq("normalised_name", normalisedName).maybeSingle();
     if (retry.error || !retry.data) throw new Error("Unable to create parent access. Please try again.");
     account = retry.data;
@@ -92,7 +180,20 @@ async function authenticateParent(supabase: any, parentName: string, pin: string
     return { ok: false, status: 429, error: "Too many incorrect PIN attempts. Please try again in 10 minutes." };
   }
 
-  return { ...(await verifyParentPinAtomically(supabase, account, pin)), created: false };
+  const verification = await verifyParentPinAtomically(supabase, account, pin);
+  if (!verification.ok) return { ...verification, created: false };
+
+  // Existing accounts are only flagged after the submitted PIN is verified.
+  // This prevents anyone who merely knows a parent's name from blocking them.
+  const possibleMatch = await checkRejectedParentMatch(supabase, parentName, Number(account.id));
+  if (possibleMatch) {
+    await writeSecurityAudit(supabase, "parent_access_review_required", "blocked", "warning", Number(account.id), {
+      rejected_register_id: possibleMatch.id,
+    });
+    return { ok: false, status: 403, error: "Your registration is awaiting a club review. Please contact the club administrator." };
+  }
+
+  return { ...verification, created: false };
 }
 
 async function verifyParentPinAtomically(supabase: any, account: any, pin: string) {
@@ -106,9 +207,17 @@ async function verifyParentPinAtomically(supabase: any, account: any, pin: strin
     throw new Error("Unable to verify parent access");
   }
   if (result.ok === true) {
-    return { ok: true, account };
+    return { ok: true, account: { ...account, verification_status: result.verification_status ?? account.verification_status ?? "pending" } };
   }
   const reason = result.reason;
+  if (reason === "parent_rejected") {
+    await writeSecurityAudit(supabase, "parent_access_rejected_login", "denied", "warning", Number(account.id), { reason });
+    return { ok: false, status: 403, error: "This parent account has been declined by the club. Please contact the club administrator if you believe this is incorrect." };
+  }
+  if (reason === "parent_review_required") {
+    await writeSecurityAudit(supabase, "parent_access_review_required", "blocked", "warning", Number(account.id), { reason });
+    return { ok: false, status: 403, error: "Your registration is awaiting a club review. Please contact the club administrator." };
+  }
   const locked = reason === "five_failed_attempts";
   const blocked = reason === "account_locked";
   const outcome = locked ? "locked_out" : blocked ? "blocked" : "failed";
@@ -388,6 +497,28 @@ Deno.serve(async (req) => {
     if (familyMembershipError) return response({ error: "Unable to load family access" }, 500);
     const familyId = familyMembership?.family_id ?? null;
 
+    const { data: ownedSavedChildren, error: ownedSavedChildrenError } = await supabase
+      .from("match_parent_saved_children")
+      .select("id,child_name,age_group_id,school_year,owner_parent_id,family_id")
+      .eq("owner_parent_id", parentAccountId)
+      .eq("active", true)
+      .order("child_name", { ascending: true });
+    if (ownedSavedChildrenError) return response({ error: "Unable to load saved children" }, 500);
+
+    let familySavedChildren: any[] = [];
+    if (familyId) {
+      const { data, error } = await supabase
+        .from("match_parent_saved_children")
+        .select("id,child_name,age_group_id,school_year,owner_parent_id,family_id")
+        .eq("family_id", familyId)
+        .eq("active", true)
+        .order("child_name", { ascending: true });
+      if (error) return response({ error: "Unable to load shared children" }, 500);
+      familySavedChildren = data ?? [];
+    }
+    const savedChildren = [...(ownedSavedChildren ?? []), ...familySavedChildren]
+      .sort((a: any, b: any) => a.child_name.localeCompare(b.child_name));
+
     // Always use the currently active club age groups for Parent Home display.
     // This keeps age-group lists and "all age groups" detection in step with Senior settings.
     const { data: activeAgeGroups, error: ageGroupError } = await supabase
@@ -605,7 +736,14 @@ Deno.serve(async (req) => {
       };
     });
 
-    return response({ success: true, parent_name: parentName, fixtures: resultFixtures, calendar_events: calendarEvents });
+    return response({
+      success: true,
+      parent_name: parentName,
+      fixtures: resultFixtures,
+      calendar_events: calendarEvents,
+      saved_children: savedChildren,
+      age_groups: activeAgeGroups ?? [],
+    });
   } catch (error) {
     console.error("Unexpected parent_home error:", error);
     return response({ error: "Unable to load parent home page" }, 400);

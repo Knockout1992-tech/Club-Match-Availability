@@ -96,6 +96,25 @@ async function authenticateParent(supabase: any, parentName: string, pin: string
   if (error) throw new Error("Unable to verify parent access");
 
   if (!account && allowCreate) {
+    const { data: clearance, error: clearanceError } = await supabase.from("match_parent_registration_name_clearances")
+      .select("id").eq("normalised_name", normalisedName)
+      .gt("expires_at", new Date().toISOString()).is("consumed_at", null).maybeSingle();
+    if (clearanceError) throw new Error("Unable to verify parent registration");
+    if (!clearance) {
+      const { data: possibleMatches, error: matchError } = await supabase.from("match_parent_rejected_register")
+        .select("id").eq("normalised_name", normalisedName).eq("active", true).order("created_at", { ascending: false }).limit(1);
+      if (matchError) throw new Error("Unable to verify parent registration");
+      if (possibleMatches?.length) {
+        const { error: reviewError } = await supabase.from("match_parent_registration_reviews").insert({
+          submitted_parent_name: parentName.trim(), rejected_register_id: possibleMatches[0].id, status: "pending",
+        });
+        if (reviewError && reviewError.code !== "23505") throw new Error("Unable to record parent registration review");
+        await writeSecurityAudit(supabase, "parent_registration_review_blocked", "blocked", "warning", null, {
+          rejected_register_id: possibleMatches[0].id,
+        });
+        return { ok: false, status: 403, error: "We need to check your registration with the club before access can be created. Please contact a club administrator." };
+      }
+    }
     const saltBytes = crypto.getRandomValues(new Uint8Array(16));
     const salt = btoa(String.fromCharCode(...saltBytes));
     const hash = await derivePinHash(pin, salt);
@@ -103,6 +122,23 @@ async function authenticateParent(supabase: any, parentName: string, pin: string
       .insert({ parent_name: parentName.trim(), normalised_name: normalisedName, pin_salt: salt, pin_hash: hash })
       .select("id,parent_name,pin_salt,pin_hash,failed_attempts,locked_until").single();
     if (!createError && created) {
+      const { data: clearance } = await supabase.from("match_parent_registration_name_clearances")
+        .select("id").eq("normalised_name", normalisedName)
+        .gt("expires_at", new Date().toISOString()).is("consumed_at", null).maybeSingle();
+      if (clearance?.id) {
+        const { data: consumed } = await supabase.from("match_parent_registration_name_clearances")
+          .update({ consumed_at: new Date().toISOString() }).eq("id", clearance.id)
+          .is("consumed_at", null).select("id").maybeSingle();
+        if (consumed) {
+          await supabase.from("match_parent_access").update({ rejected_name_reviewed_at: new Date().toISOString() })
+            .eq("id", created.id);
+          created.rejected_name_reviewed_at = new Date().toISOString();
+        }
+      }
+      await supabase.from("match_parent_verification_history").insert({
+        parent_access_id: Number(created.id), action: "registered",
+        new_status: "pending", reason: "Self-registration; awaiting club verification.",
+      });
       await writeSecurityAudit(supabase, "parent_account_registered", "success", "info", Number(created.id));
       await writeSecurityAudit(supabase, "parent_pin_verification", "success", "info", Number(created.id), { registration: true });
       return { ok: true, created: true, account: created };
@@ -137,9 +173,17 @@ async function verifyParentPinAtomically(supabase: any, account: any, pin: strin
     throw new Error("Unable to verify parent access");
   }
   if (result.ok === true) {
-    return { ok: true, account };
+    return { ok: true, account: { ...account, verification_status: result.verification_status ?? account.verification_status ?? "pending" } };
   }
   const reason = result.reason;
+  if (reason === "parent_rejected") {
+    await writeSecurityAudit(supabase, "parent_access_rejected_login", "denied", "warning", Number(account.id), { reason });
+    return { ok: false, status: 403, error: "This parent account has been declined by the club. Please contact the club administrator if you believe this is incorrect." };
+  }
+  if (reason === "parent_review_required") {
+    await writeSecurityAudit(supabase, "parent_access_review_required", "blocked", "warning", Number(account.id), { reason });
+    return { ok: false, status: 403, error: "Your registration is awaiting a club review. Please contact the club administrator." };
+  }
   const locked = reason === "five_failed_attempts";
   const blocked = reason === "account_locked";
   const outcome = locked ? "locked_out" : blocked ? "blocked" : "failed";

@@ -70,37 +70,6 @@ Deno.serve(async (req) => {
     const tokenHash = await hashToken(editToken);
     const lockToken = body?.lock_token;
 
-    if (["lock", "heartbeat", "unlock", "update"].includes(action) &&
-        (typeof lockToken !== "string" || lockToken.length < 32 || lockToken.length > 256)) {
-      return response({ error: "Invalid editing session. Please reopen your response." }, 400);
-    }
-
-    if (["lock", "heartbeat", "unlock"].includes(action)) {
-      const { data: locked, error: lockError } = await supabase.rpc(
-        "parent_manage_submission_lock",
-        {
-          p_edit_token_hash: tokenHash,
-          p_lock_token_hash: await hashToken(lockToken),
-          p_action: action === "lock" ? "acquire" : action === "unlock" ? "release" : "heartbeat",
-        },
-      );
-
-      if (lockError) {
-        console.error("Parent edit lock failed:", lockError.message);
-        return response({ error: "Unable to secure this response for editing." }, 500);
-      }
-
-      if (locked !== true) {
-        return response({
-          error: action === "unlock"
-            ? "This editing session has expired."
-            : "This response is currently being edited elsewhere. Please try again shortly.",
-        }, 409);
-      }
-
-      return response({ success: true, locked: action !== "unlock" });
-    }
-
     // Find the submission using its edit token.
     const { data: submission, error: submissionError } = await supabase
       .from("match_submissions")
@@ -129,6 +98,29 @@ Deno.serve(async (req) => {
     if (!submission) {
       await writeSecurityAudit(supabase, "submission_edit_link", "failed", "warning", null, { reason: "invalid_edit_token" });
       return response({ error: "Invalid edit link" }, 404);
+    }
+
+    if (["lock", "heartbeat", "unlock"].includes(action)) {
+      const { data: locked, error: lockError } = await supabase.rpc(
+        "parent_manage_submission_lock",
+        {
+          p_edit_token_hash: tokenHash,
+          p_lock_token_hash: await hashToken(lockToken),
+          p_action: action === "lock" ? "acquire" : action === "unlock" ? "release" : "heartbeat",
+        },
+      );
+      if (lockError) {
+        console.error("Parent edit lock failed:", lockError.message);
+        return response({ error: "Unable to secure this response for editing." }, 500);
+      }
+      if (locked !== true) {
+        return response({
+          error: action === "unlock"
+            ? "This editing session has expired."
+            : "This response is currently being edited elsewhere. Please try again shortly.",
+        }, 409);
+      }
+      return response({ success: true, locked: action !== "unlock" });
     }
 
     const fixture = submission.match_fixtures as any;
