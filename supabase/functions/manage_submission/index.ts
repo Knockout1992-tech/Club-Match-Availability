@@ -67,6 +67,53 @@ Deno.serve(async (req) => {
       },
     });
 
+    const parentName = typeof body?.parent_name === "string" ? body.parent_name.trim() : "";
+    const parentPin = typeof body?.parent_pin === "string" ? body.parent_pin : "";
+    if (!parentName || parentName.length > 100 || !/^\d{4,12}$/.test(parentPin)) {
+      return response({ error: "Please sign in again to manage this response." }, 401);
+    }
+
+    const normalisedName = parentName.toLowerCase().replace(/\s+/g, " ");
+    const { data: parentAccount, error: parentLookupError } = await supabase
+      .from("match_parent_access")
+      .select("id,parent_name,pin_salt,pin_hash,failed_attempts,locked_until,disabled_at,verification_status,review_blocked_at")
+      .eq("normalised_name", normalisedName)
+      .maybeSingle();
+    if (parentLookupError) {
+      console.error("Parent identity lookup failed:", parentLookupError.message);
+      return response({ error: "Unable to verify parent access." }, 500);
+    }
+    if (!parentAccount || parentAccount.disabled_at) {
+      return response({ error: "Parent access is unavailable. Please contact the club administrator." }, 403);
+    }
+    if (parentAccount.locked_until && new Date(parentAccount.locked_until).getTime() > Date.now()) {
+      return response({ error: "Too many incorrect PIN attempts. Please try again later." }, 429);
+    }
+
+    const salt = Uint8Array.from(atob(parentAccount.pin_salt), (c) => c.charCodeAt(0));
+    const pinKey = await crypto.subtle.importKey("raw", new TextEncoder().encode(parentPin), "PBKDF2", false, ["deriveBits"]);
+    const pinBits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: 210000, hash: "SHA-256" }, pinKey, 256);
+    const suppliedPinHash = Array.from(new Uint8Array(pinBits)).map((b) => b.toString(16).padStart(2, "0")).join("");
+    if (suppliedPinHash !== parentAccount.pin_hash) {
+      const attempts = Number(parentAccount.failed_attempts || 0) + 1;
+      const locked = attempts >= 5;
+      const { error: attemptError } = await supabase.from("match_parent_access")
+        .update({ failed_attempts: locked ? 0 : attempts, locked_until: locked ? new Date(Date.now() + 10 * 60 * 1000).toISOString() : null, updated_at: new Date().toISOString() })
+        .eq("id", parentAccount.id);
+      if (attemptError) console.error("Parent PIN failure counter update failed:", attemptError.message);
+      return response({ error: locked ? "Too many incorrect PIN attempts. Please try again later." : "Incorrect parent PIN." }, locked ? 429 : 401);
+    }
+    const { error: resetError } = await supabase.from("match_parent_access")
+      .update({ failed_attempts: 0, locked_until: null, last_activity_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+      .eq("id", parentAccount.id);
+    if (resetError) {
+      console.error("Parent PIN success update failed:", resetError.message);
+      return response({ error: "Unable to verify parent access." }, 500);
+    }
+    if (parentAccount.verification_status === "rejected" || parentAccount.review_blocked_at) {
+      return response({ error: "Parent access is currently unavailable. Please contact the club administrator." }, 403);
+    }
+
     const tokenHash = await hashToken(editToken);
     const lockToken = body?.lock_token;
 
@@ -124,25 +171,11 @@ Deno.serve(async (req) => {
         if (Number.isInteger(id) && id > 0) linkedParentIds.add(id);
       }
     }
-    if (linkedParentIds.size) {
-      const { data: linkedParents, error: parentAccessError } = await supabase
-        .from("match_parent_access")
-        .select("id,verification_status,review_blocked_at,disabled_at")
-        .in("id", [...linkedParentIds]);
-      if (parentAccessError) {
-        console.error("Submission parent access lookup failed:", parentAccessError.message);
-        return response({ error: "Unable to verify parent access" }, 500);
-      }
-      if ((linkedParents ?? []).length && !(linkedParents ?? []).some((parent: any) =>
-        !parent.disabled_at &&
-        parent.verification_status !== "rejected" &&
-        !parent.review_blocked_at
-      )) {
-        await writeSecurityAudit(supabase, "submission_edit_link", "blocked", "warning", null, {
-          reason: "all_linked_parent_accounts_ineligible", submission_id: Number(submission.id),
-        });
-        return response({ error: "This parent access is currently unavailable. Please contact the club administrator." }, 403);
-      }
+    if (!linkedParentIds.has(Number(parentAccount.id))) {
+      await writeSecurityAudit(supabase, "submission_edit_link", "blocked", "warning", String(parentAccount.id), {
+        reason: "parent_not_linked_to_submission_family", submission_id: Number(submission.id),
+      });
+      return response({ error: "This response is not linked to your parent account." }, 403);
     }
 
     if (["lock", "heartbeat", "unlock"].includes(action)) {
