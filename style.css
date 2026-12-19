@@ -790,3 +790,7 @@ input:focus,select:focus{border-color:#555;box-shadow:0 0 0 3px rgba(0,0,0,.08)}
 .saved-child-added.status-unavailable,.saved-child-current.status-unavailable{background:#f8eceb;color:#8b3d37}
 .saved-child-added.status-unsure,.saved-child-current.status-unsure{background:#f4f1e7;color:#76602b}
 .availability-choice.is-selected{outline:2px solid currentColor;outline-offset:1px;font-weight:800;filter:saturate(1.1)}
+
+/* Keep verified status small, while retaining its positive green confirmation. */
+.parent-approval-notice.is-approved{display:inline-flex;align-items:center;width:max-content;max-width:100%;margin:0 0 10px;padding:5px 10px;border:1px solid #c8e2cf;border-radius:7px;background:#f0f8f1;color:#28613a;font-size:11px;font-weight:650;line-height:1.3}
+.parent-approval-notice.is-approved span{color:#28613a}
