@@ -220,11 +220,15 @@ async function submitSavedChildChoice(child,availability,button){
    if(mode==="edit"){const nextLock=makeLockToken();await post(URLS.manage,{action:"lock",edit_token:editToken,lock_token:nextLock});activeLockToken=nextLock;editLockLost=false;startLockHeartbeat();}
   }
   row.classList.add("is-added");
-  const status=row.querySelector(".saved-child-added")||document.createElement("span");
-  status.className="saved-child-added status-"+availability;status.textContent={available:"Available",unavailable:"Unavailable",unsure:"Unsure"}[availability];
-  if(!status.parentNode)row.querySelector(".saved-child-choice-actions").appendChild(status);
+  const responseLabel={available:"Available",unavailable:"Unavailable",unsure:"Unsure"}[availability];
   row.querySelectorAll("[data-availability],[data-manual-availability]").forEach(choice=>choice.classList.toggle("is-selected",(choice.dataset.availability||choice.dataset.manualAvailability)===availability));
-  const currentLine=row.querySelector(".saved-child-current");if(currentLine){currentLine.className="saved-child-current status-"+availability;currentLine.textContent="Response: "+status.textContent;}
+  const currentLine=row.querySelector(".saved-child-current");
+  if(currentLine){currentLine.className="saved-child-current status-"+availability;currentLine.textContent="Response: "+responseLabel;}
+  else{
+   const status=row.querySelector(".saved-child-added")||document.createElement("span");
+   status.className="saved-child-added status-"+availability;status.textContent=responseLabel;
+   if(!status.parentNode)row.querySelector(".saved-child-choice-actions").appendChild(status);
+  }
   showFormFeedback(child.child_name+" — "+({available:"Available",unavailable:"Unavailable",unsure:"Unsure"}[availability])+" recorded.");
  }catch(error){if(mode==="edit"&&!activeLockToken){try{const retryLock=makeLockToken();await post(URLS.manage,{action:"lock",edit_token:editToken,lock_token:retryLock});activeLockToken=retryLock;editLockLost=false;startLockHeartbeat();}catch(lockError){editLockLost=true;}}showFormFeedback(error.message||"Unable to record availability. Please try again.");}
  finally{buttons.forEach(item=>item.disabled=false);button.textContent=original;if(ownsLock&&lockToken&&editToken){try{await post(URLS.manage,{action:"unlock",edit_token:editToken,lock_token:lockToken});}catch(error){/* The atomic update consumes the lock on success. */}}}
