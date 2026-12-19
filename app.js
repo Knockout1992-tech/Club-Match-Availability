@@ -191,9 +191,8 @@ async function addSavedChild(){
 }
 async function submitSavedChildChoice(child,availability,button){
  const row=button.closest(".saved-child-choice")||button.closest(".child-card");const buttons=[...row.querySelectorAll("button")];buttons.forEach(b=>b.disabled=true);const original=button.textContent;button.textContent="Submitting…";
- const payload={child_name:child.child_name,age_group_id:Number(child.age_group_id),school_year:child.school_year?String(child.school_year):null,availability};let lockToken=null;let ownsLock=false;
+ const payload={child_name:child.child_name,age_group_id:Number(child.age_group_id),school_year:child.school_year?String(child.school_year):null,availability};let lockToken=null;let ownsLock=false;let editToken=activeSubmission?.edit_token||activeFixture?.submission?.edit_token||null;
  try{
-  let editToken=activeSubmission?.edit_token||activeFixture?.submission?.edit_token||null;
   if(!editToken){
    if(mode!=="new")throw Error("Please reopen this fixture before adding another child.");
    const result=await post(URLS.submit,{fixture_token:fixtureToken,parent_name:parentName,parent_pin:parentPin,children:[payload]});
