@@ -208,7 +208,7 @@ async function submitSavedChildChoice(child,availability,button){
    activeSubmission={edit_token:editToken,match_availability:[payload]};
    activeFixture.submission={...(activeFixture.submission||{}),edit_token:editToken};
   }else{
-   if(mode==="edit"&&activeLockToken&&!editLockLost)lockToken=activeLockToken;
+   if(mode==="edit"&&activeLockToken&&!editLockLost){stopLockHeartbeat();lockToken=activeLockToken;activeLockToken=null;}
    else{lockToken=makeLockToken();await post(URLS.manage,{action:"lock",edit_token:editToken,lock_token:lockToken});ownsLock=true;}
    const latest=await post(URLS.manage,{action:"load",edit_token:editToken});
    if(!latest.submission?.can_edit)throw Error("This fixture is no longer open for changes.");
@@ -218,14 +218,15 @@ async function submitSavedChildChoice(child,availability,button){
    if(existingIndex<0)updated.push(payload);
    await post(URLS.manage,{action:"update",edit_token:editToken,lock_token:lockToken,children:updated});
    activeSubmission={...activeSubmission,edit_token:editToken,match_availability:existingIndex<0?[...existing,payload]:existing.map((item,index)=>index===existingIndex?{...item,availability}:item)};
+   if(mode==="edit"){const nextLock=makeLockToken();await post(URLS.manage,{action:"lock",edit_token:editToken,lock_token:nextLock});activeLockToken=nextLock;editLockLost=false;startLockHeartbeat();}
   }
   row.classList.add("is-added");
   const status=row.querySelector(".saved-child-added")||document.createElement("span");
   status.className="saved-child-added";status.textContent="Current: "+({available:"Available",unavailable:"Unavailable",unsure:"Unsure"}[availability]);
   if(!status.parentNode)row.querySelector(".saved-child-choice-actions").appendChild(status);
   showFormFeedback(child.child_name+" — "+({available:"Available",unavailable:"Unavailable",unsure:"Unsure"}[availability])+" recorded.");
- }catch(error){showFormFeedback(error.message||"Unable to record availability. Please try again.");}
- finally{buttons.forEach(item=>item.disabled=false);button.textContent=original;if(ownsLock&&lockToken&&editToken){try{await post(URLS.manage,{action:"unlock",edit_token:editToken,lock_token:lockToken});}catch(error){console.warn("Unable to release availability lock:",error);}}}
+ }catch(error){if(mode==="edit"&&!activeLockToken){try{const retryLock=makeLockToken();await post(URLS.manage,{action:"lock",edit_token:editToken,lock_token:retryLock});activeLockToken=retryLock;editLockLost=false;startLockHeartbeat();}catch(lockError){editLockLost=true;}}showFormFeedback(error.message||"Unable to record availability. Please try again.");}
+ finally{buttons.forEach(item=>item.disabled=false);button.textContent=original;if(ownsLock&&lockToken&&editToken){try{await post(URLS.manage,{action:"unlock",edit_token:editToken,lock_token:lockToken});}catch(error){/* The atomic update consumes the lock on success. */}}}
 }
 function renderSavedChildAvailability(){
  const host=el("saved-child-availability"),options=el("saved-child-options");if(!host||!options)return;
