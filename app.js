@@ -298,7 +298,7 @@ async function editResponse(f,s){
   return;
  }
  editLockLost=false;mode="edit";activeFixture=f;groups=f.age_groups||[];
- hide();formBox.hidden=false;if(home.classList.contains("fixture-entry"))fixtureBox.hidden=false;el("form-heading").textContent="Your response";el("form-intro").textContent="Update availability for "+f.opposition+". Child details cannot be changed here.";el("parent-name-group").hidden=true;el("parent-name").value=parentName;el("add-child").hidden=false;el("add-child").disabled=false;el("submit-button").disabled=false;el("submit-button").textContent="Save changes";childrenBox.innerHTML="";latestChildren.forEach(addChild);const picker=el("saved-child-picker");if(picker)picker.hidden=true;
+ hide();formBox.hidden=false;if(home.classList.contains("fixture-entry"))fixtureBox.hidden=false;el("form-heading").textContent="Your response";el("form-intro").textContent="Update availability for "+f.opposition+". Child details cannot be changed here.";el("parent-name-group").hidden=true;el("parent-name").value=parentName;el("add-child").hidden=false;el("add-child").disabled=false;el("submit-button").disabled=false;el("submit-button").textContent="Save changes";childrenBox.innerHTML="";latestChildren.forEach(addChild);
  startLockHeartbeat();
 }
 el("add-child").addEventListener("click",()=>{addChild();renderSavedChildAvailability();});
