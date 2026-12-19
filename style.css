@@ -780,3 +780,13 @@ input:focus,select:focus{border-color:#555;box-shadow:0 0 0 3px rgba(0,0,0,.08)}
 .saved-child-added{font-size:12px;color:#286341;font-weight:700}
 .availability-page{margin-bottom:18px}
 @media(max-width:420px){.saved-child-choice-actions{gap:4px}.availability-choice{font-size:10px;padding:9px 2px}}
+
+/* Parent portal response presentation refinements */
+.parent-approval-notice.is-approved{display:block;margin:0 0 10px;padding:5px 10px;border:0;border-radius:7px;background:transparent;color:var(--muted,#65736b);font-size:11px;line-height:1.3}
+.parent-approval-notice.is-approved span{color:inherit}
+.saved-child-added,.saved-child-current{display:inline-flex;align-items:center;gap:4px;width:max-content;max-width:100%;margin:2px 0 0;padding:4px 8px;border-radius:999px;font-size:11px;font-weight:700;line-height:1.25;white-space:nowrap}
+.saved-child-current{margin:0 0 8px}
+.saved-child-added.status-available,.saved-child-current.status-available{background:#e9f4ec;color:#245b39}
+.saved-child-added.status-unavailable,.saved-child-current.status-unavailable{background:#f8eceb;color:#8b3d37}
+.saved-child-added.status-unsure,.saved-child-current.status-unsure{background:#f4f1e7;color:#76602b}
+.availability-choice.is-selected{outline:2px solid currentColor;outline-offset:1px;font-weight:800;filter:saturate(1.1)}
