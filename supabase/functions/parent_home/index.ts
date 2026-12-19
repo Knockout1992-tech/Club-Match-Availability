@@ -131,6 +131,19 @@ async function authenticateParent(supabase: any, parentName: string, pin: string
       .insert({ parent_name: parentName.trim(), normalised_name: normalisedName, pin_salt: salt, pin_hash: hash })
       .select("id,parent_name,pin_salt,pin_hash,failed_attempts,locked_until,verification_status,review_blocked_at").single();
     if (!createError && created) {
+      const { data: clearance } = await supabase.from("match_parent_registration_name_clearances")
+        .select("id").eq("normalised_name", normalisedName)
+        .gt("expires_at", new Date().toISOString()).is("consumed_at", null).maybeSingle();
+      if (clearance?.id) {
+        const { data: consumed } = await supabase.from("match_parent_registration_name_clearances")
+          .update({ consumed_at: new Date().toISOString() }).eq("id", clearance.id)
+          .is("consumed_at", null).select("id").maybeSingle();
+        if (consumed) {
+          await supabase.from("match_parent_access").update({ rejected_name_reviewed_at: new Date().toISOString() })
+            .eq("id", created.id);
+          created.rejected_name_reviewed_at = new Date().toISOString();
+        }
+      }
       await supabase.from("match_parent_verification_history").insert({
         parent_access_id: Number(created.id), action: "registered",
         new_status: "pending", reason: "Self-registration; awaiting club verification.",
