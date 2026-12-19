@@ -794,3 +794,197 @@ input:focus,select:focus{border-color:#555;box-shadow:0 0 0 3px rgba(0,0,0,.08)}
 /* Keep verified status small, while retaining its positive green confirmation. */
 .parent-approval-notice.is-approved{display:inline-flex;align-items:center;width:max-content;max-width:100%;margin:0 0 10px;padding:5px 10px;border:1px solid #c8e2cf;border-radius:7px;background:#f0f8f1;color:#28613a;font-size:11px;font-weight:650;line-height:1.3}
 .parent-approval-notice.is-approved span{color:#28613a}
+
+
+
+/* Parent Fixtures calendar — visual alignment with the Club Check-In Season Calendar.
+   Presentation only: event rendering, filters and availability actions remain unchanged. */
+#parent-view-fixtures .page-heading.welcome-strip {
+    position:relative;
+    overflow:hidden;
+    align-items:center;
+    min-height:0;
+    margin:0 0 14px;
+    padding:20px 19px;
+    color:#fff;
+    background:#202020;
+    border:1px solid #303030;
+    border-radius:16px;
+    box-shadow:0 6px 18px rgba(0,0,0,.10);
+}
+#parent-view-fixtures .page-heading.welcome-strip:after {
+    content:"";
+    position:absolute;
+    width:160px;
+    height:160px;
+    right:-65px;
+    top:-85px;
+    border:1px solid rgba(255,255,255,.08);
+    border-radius:50%;
+    box-shadow:0 0 0 20px rgba(255,255,255,.025),0 0 0 42px rgba(255,255,255,.018);
+    pointer-events:none;
+}
+#parent-view-fixtures .page-heading h1 {
+    position:relative;
+    z-index:1;
+    margin:0 0 6px;
+    color:#fff;
+    font-size:25px;
+    line-height:1.1;
+    letter-spacing:-.45px;
+}
+#parent-view-fixtures .page-heading p:last-child {
+    position:relative;
+    z-index:1;
+    max-width:390px;
+    color:#c4c4c4;
+    font-size:13px;
+    line-height:1.45;
+}
+#parent-view-fixtures .welcome-mark {
+    position:relative;
+    z-index:1;
+    width:44px;
+    height:44px;
+    flex:0 0 44px;
+    color:#fff;
+    background:#303030;
+    border:1px solid #484848;
+    border-radius:12px;
+    box-shadow:none;
+}
+#parent-view-fixtures .event-filter-bar {
+    gap:7px;
+    margin:0 0 7px;
+    padding:3px 0 8px;
+}
+#parent-view-fixtures .event-filter-bar .event-filter {
+    min-height:37px;
+    padding:8px 13px;
+    border:1px solid #dedede;
+    border-radius:10px;
+    background:#fff;
+    color:#555;
+    font-size:12px;
+    font-weight:750;
+    transition:background .15s ease,border-color .15s ease;
+}
+#parent-view-fixtures .event-filter-bar .event-filter.active {
+    color:#fff;
+    background:#202020;
+    border-color:#202020;
+}
+#parent-view-fixtures .event-count {
+    margin:0 1px 12px;
+    color:#777;
+    font-size:11px;
+    font-weight:700;
+    letter-spacing:.15px;
+}
+#parent-view-fixtures .event-card.panel {
+    position:relative;
+    overflow:hidden;
+    margin:0 0 10px;
+    padding:15px 16px 14px;
+    border:1px solid #e3e3e3;
+    border-left:4px solid #888;
+    border-radius:13px;
+    background:#fff;
+    box-shadow:0 3px 12px rgba(0,0,0,.045);
+}
+#parent-view-fixtures .event-card .eyebrow {
+    margin:0 0 5px;
+    color:#777;
+    font-size:9px;
+    font-weight:850;
+    letter-spacing:1.1px;
+    text-transform:uppercase;
+}
+#parent-view-fixtures .event-card h2 {
+    margin:0 0 8px;
+    color:#202020;
+    font-size:18px;
+    font-weight:800;
+    line-height:1.2;
+    letter-spacing:-.2px;
+}
+#parent-view-fixtures .event-card p {
+    margin:0 0 5px;
+    color:#686868;
+    font-size:12px;
+    line-height:1.45;
+}
+#parent-view-fixtures .event-card p strong {
+    color:#303030;
+    font-weight:750;
+}
+#parent-view-fixtures .event-card .event-groups {
+    margin-top:7px;
+    color:#777;
+    font-size:11px;
+}
+#parent-view-fixtures .event-card .event-groups-different {
+    padding:3px 7px;
+    border-radius:6px;
+    background:#f0f0f0;
+    color:#333;
+}
+#parent-view-fixtures .event-card .response-status {
+    margin-top:5px;
+    padding:5px 9px;
+    border:1px solid #e2e2e2;
+    border-radius:7px;
+    background:#f2f2f2;
+    color:#444;
+    font-size:10px;
+    font-weight:800;
+}
+#parent-view-fixtures .event-card button:not(.secondary-button) {
+    width:100%;
+    max-width:none;
+    min-height:42px;
+    margin:9px 0 0;
+    padding:10px 14px;
+    border:1px solid #202020;
+    border-radius:9px;
+    background:#202020;
+    color:#fff;
+    font-size:12px;
+    font-weight:750;
+    box-shadow:none;
+}
+#parent-view-fixtures .event-card button:not(.secondary-button):active {
+    background:#383838;
+}
+#parent-view-fixtures #events-empty {
+    border:1px dashed #d5d5d5;
+    background:#fafafa;
+    color:#666;
+    font-size:13px;
+    text-align:center;
+}
+@media(max-width:520px) {
+    #parent-view-fixtures .page-heading.welcome-strip {
+        min-height:0;
+        padding:17px 15px;
+        border-radius:14px;
+    }
+    #parent-view-fixtures .page-heading h1 { font-size:23px; }
+    #parent-view-fixtures .welcome-mark {
+        width:40px;
+        height:40px;
+        flex-basis:40px;
+        border-radius:11px;
+        font-size:22px;
+    }
+    #parent-view-fixtures .event-filter-bar .event-filter {
+        min-height:35px;
+        padding:7px 11px;
+        font-size:11px;
+    }
+    #parent-view-fixtures .event-card.panel {
+        padding:13px 13px 12px;
+        margin-bottom:9px;
+    }
+    #parent-view-fixtures .event-card h2 { font-size:17px; }
+}
