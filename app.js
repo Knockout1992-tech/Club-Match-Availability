@@ -234,7 +234,8 @@ function renderSavedChildAvailability(){
  if(!["new","edit"].includes(mode)||!eligible.length){host.hidden=true;return;}
  host.hidden=false;
  const existing=activeSubmission?.match_availability||[];
- options.innerHTML=eligible.map(child=>{
+ const remaining=eligible.filter(child=>!existing.some(item=>String(item.child_name).trim().toLowerCase()===String(child.child_name).trim().toLowerCase()&&Number(item.age_group_id)===Number(child.age_group_id)));
+ options.innerHTML=remaining.map(child=>{
   const key=String(child.child_name).trim().toLowerCase()+"|"+Number(child.age_group_id);
   const current=existing.find(item=>String(item.child_name).trim().toLowerCase()+"|"+Number(item.age_group_id)===key);
   return '<div class="saved-child-choice '+(current?'is-added':'')+'"><div class="saved-child-choice-name">'+esc(child.child_name)+' <span>'+esc((groups.find(g=>Number(g.id)===Number(child.age_group_id))||{}).display_name||"")+'</span></div><div class="saved-child-choice-actions">'+['available','unavailable','unsure'].map(value=>'<button type="button" class="availability-choice availability-'+value+'" data-saved-child="'+Number(child.id)+'" data-availability="'+value+'">'+({available:"Available",unavailable:"Unavailable",unsure:"Unsure"}[value])+'</button>').join("")+(current?'<span class="saved-child-added">Current: '+esc(current.availability)+'</span>':'')+'</div></div>';
