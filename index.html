@@ -65,11 +65,10 @@
       <div id="saved-children-panel" class="saved-children-panel" hidden>
         <div id="saved-children-list" class="saved-children-list"><p>Loading children…</p></div>
         <button type="button" class="secondary-button" id="saved-child-add-toggle">＋ Add a child</button>
-        <div class="saved-child-add-form" id="saved-child-add-form" hidden>
-          <div class="form-group"><label for="saved-child-name">Child's name</label><input id="saved-child-name" maxlength="100" autocomplete="off"></div>
-          <div class="form-group"><label for="saved-child-group">Age group</label><select id="saved-child-group"><option value="">Select age group</option></select></div>
-          <div class="form-group"><label for="saved-child-year">School year (optional)</label><input id="saved-child-year" type="number" inputmode="numeric" min="1" max="13" step="1" placeholder="Optional"></div>
-          <div class="saved-child-form-actions"><button type="button" id="saved-child-save">Save child</button><button type="button" class="secondary-button" id="saved-child-cancel">Cancel</button></div>
+        <div class="saved-child-add-form saved-child-entry-card" id="saved-child-add-form" hidden>
+          <div class="saved-child-entry-heading"><strong>Add a child</strong><span>Enter their details below</span></div>
+          <div class="saved-child-entry-fields"><label>Child name<input id="saved-child-name" maxlength="100" autocomplete="off" placeholder="Child’s full name"></label><label>Age group<select id="saved-child-group"><option value="">Choose age group</option></select></label><label>School year <span>(optional)</span><input id="saved-child-year" type="number" inputmode="numeric" min="1" max="13" step="1" placeholder="School year"></label></div>
+          <div class="saved-child-form-actions"><button type="button" id="saved-child-save">Add child</button><button type="button" class="secondary-button" id="saved-child-cancel">Cancel</button></div>
         </div>
         <p id="saved-child-feedback" class="family-feedback" role="status" aria-live="polite" hidden></p>
       </div>
