@@ -761,3 +761,6 @@ input:focus,select:focus{border-color:#555;box-shadow:0 0 0 3px rgba(0,0,0,.08)}
 .saved-child-entry-fields label:first-child{grid-column:1/-1}
 .saved-child-entry-fields input,.saved-child-entry-fields select{width:100%;box-sizing:border-box;padding:10px;border:1px solid #d8d8d8;border-radius:8px;background:#fff;font:inherit;font-size:14px}
 @media(max-width:480px){.saved-child-entry-fields{grid-template-columns:1fr}.saved-child-entry-fields label:first-child{grid-column:auto}}
+
+.parent-approval-notice.is-approved{border-color:#b9d8c2;border-left-color:#3c8b58;background:#f1faf3;color:#245c36}.parent-approval-notice.is-approved span{color:#3c6748}
+.availability-page{margin-bottom:18px}.availability-page .section-heading{margin-bottom:12px}.availability-page .saved-child-prompt{margin-top:0}
