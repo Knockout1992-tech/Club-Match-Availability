@@ -582,6 +582,25 @@ input:focus,select:focus{border-color:#555;box-shadow:0 0 0 3px rgba(0,0,0,.08)}
   .site-footer{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 }
 
+/* Saved children: parent account and availability picker */
+.saved-children-card{margin:14px 0}
+.saved-children-list{display:grid;gap:0;margin:8px 0 14px}
+.saved-child-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0;border-top:1px solid #e9e9e9}
+.saved-child-row>div{display:grid;gap:3px;min-width:0}
+.saved-child-row strong{font-size:14px}
+.saved-child-row span{font-size:11px;color:#707070}
+.saved-child-source{white-space:nowrap;border:1px solid #ddd;border-radius:20px;padding:4px 7px}
+.saved-children-empty{font-size:13px;color:#666;line-height:1.5}
+.saved-child-add-form{border-top:1px solid #e7e7e7;padding-top:13px}
+.saved-child-add-form h3{font-size:15px;margin:0 0 8px}
+.saved-child-add-form .form-group{margin:9px 0}
+.saved-child-add-form label,.saved-child-picker label{display:block;font-size:12px;font-weight:700;margin-bottom:5px}
+.saved-child-add-form input,.saved-child-add-form select,.saved-child-picker select{width:100%;box-sizing:border-box;padding:11px;border:1px solid #d8d8d8;border-radius:8px;background:#fff;font:inherit}
+.saved-child-picker{padding:12px;margin:0 0 14px;border:1px solid #ddd;border-radius:10px;background:#f8f8f8}
+.saved-child-picker-row{display:flex;gap:8px;align-items:center}
+.saved-child-picker-row select{flex:1;min-width:0}
+.saved-child-picker-row button{width:auto;white-space:nowrap;margin:0}
+@media(max-width:480px){.saved-child-picker-row{align-items:stretch;flex-direction:column}.saved-child-picker-row button{width:100%}}
 /* Parent portal PWA installation prompt */
 .pwa-install-card{max-width:620px;margin:16px auto 0}
 .pwa-install-card .pwa-install-help{font-size:13px;color:#555;margin:12px 0 0;line-height:1.5}
