@@ -497,6 +497,28 @@ Deno.serve(async (req) => {
     if (familyMembershipError) return response({ error: "Unable to load family access" }, 500);
     const familyId = familyMembership?.family_id ?? null;
 
+    const { data: ownedSavedChildren, error: ownedSavedChildrenError } = await supabase
+      .from("match_parent_saved_children")
+      .select("id,child_name,age_group_id,school_year,owner_parent_id,family_id")
+      .eq("owner_parent_id", parentAccountId)
+      .eq("active", true)
+      .order("child_name", { ascending: true });
+    if (ownedSavedChildrenError) return response({ error: "Unable to load saved children" }, 500);
+
+    let familySavedChildren: any[] = [];
+    if (familyId) {
+      const { data, error } = await supabase
+        .from("match_parent_saved_children")
+        .select("id,child_name,age_group_id,school_year,owner_parent_id,family_id")
+        .eq("family_id", familyId)
+        .eq("active", true)
+        .order("child_name", { ascending: true });
+      if (error) return response({ error: "Unable to load shared children" }, 500);
+      familySavedChildren = data ?? [];
+    }
+    const savedChildren = [...(ownedSavedChildren ?? []), ...familySavedChildren]
+      .sort((a: any, b: any) => a.child_name.localeCompare(b.child_name));
+
     // Always use the currently active club age groups for Parent Home display.
     // This keeps age-group lists and "all age groups" detection in step with Senior settings.
     const { data: activeAgeGroups, error: ageGroupError } = await supabase
@@ -714,7 +736,14 @@ Deno.serve(async (req) => {
       };
     });
 
-    return response({ success: true, parent_name: parentName, fixtures: resultFixtures, calendar_events: calendarEvents });
+    return response({
+      success: true,
+      parent_name: parentName,
+      fixtures: resultFixtures,
+      calendar_events: calendarEvents,
+      saved_children: savedChildren,
+      age_groups: activeAgeGroups ?? [],
+    });
   } catch (error) {
     console.error("Unexpected parent_home error:", error);
     return response({ error: "Unable to load parent home page" }, 400);
