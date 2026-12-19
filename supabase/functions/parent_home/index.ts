@@ -18,6 +18,49 @@ function normalise(value: string): string {
   return value.trim().toLowerCase().replace(/\s+/g, " ");
 }
 
+function comparisonNormalise(value: string): string {
+  return value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ");
+}
+
+function compactName(value: string): string {
+  return comparisonNormalise(value).replace(/\s+/g, "");
+}
+
+function editDistance(a: string, b: string): number {
+  if (Math.abs(a.length - b.length) > 1) return 2;
+  let previous = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const current = [i];
+    for (let j = 1; j <= b.length; j++) {
+      current[j] = Math.min(current[j - 1] + 1, previous[j] + 1,
+        previous[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    previous = current;
+  }
+  return previous[b.length];
+}
+
+function possibleNameMatch(submitted: string, rejected: string): string | null {
+  const a = comparisonNormalise(submitted), b = comparisonNormalise(rejected);
+  if (!a || !b) return null;
+  if (a === b) return "normalised_exact";
+  const at = a.split(" "), bt = b.split(" ");
+  if ([...at].sort().join(" ") === [...bt].sort().join(" ")) return "name_order_variation";
+  const initialExpansion = (shorter: string[], longer: string[]) => {
+    let i = 0;
+    for (const token of longer) {
+      if (i < shorter.length && token === shorter[i]) i++;
+      else if (token.length !== 1) return false;
+    }
+    return i === shorter.length;
+  };
+  if (initialExpansion(at, bt) || initialExpansion(bt, at)) return "middle_initial_variation";
+  const ac = compactName(submitted), bc = compactName(rejected);
+  if (Math.min(ac.length, bc.length) >= 5 && editDistance(ac, bc) <= 1) return "minor_spelling_variation";
+  return null;
+}
+
 async function derivePinHash(pin: string, saltBase64: string): Promise<string> {
   const salt = Uint8Array.from(atob(saltBase64), (c) => c.charCodeAt(0));
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(pin), "PBKDF2", false, ["deriveBits"]);
@@ -67,24 +110,25 @@ async function checkRejectedParentMatch(supabase: any, parentName: string, paren
   let reviewedAt: string | null = null;
   if (parentAccessId !== null) {
     const { data: existing, error: existingError } = await supabase.from("match_parent_access")
-      .select("id,review_blocked_at,review_register_id,rejected_name_reviewed_at")
-      .eq("id", parentAccessId).maybeSingle();
+      .select("id,rejected_name_reviewed_at").eq("id", parentAccessId).maybeSingle();
     if (existingError || !existing) throw new Error("Unable to apply parent review");
     reviewedAt = existing.rejected_name_reviewed_at ?? null;
   }
 
-  let matchesQuery = supabase.from("match_parent_rejected_register")
-    .select("id,reason,created_at").eq("normalised_name", normalisedName).eq("active", true)
-    .order("created_at", { ascending: false }).limit(2);
-  if (reviewedAt) matchesQuery = matchesQuery.gt("created_at", reviewedAt);
-  const { data: matches, error } = await matchesQuery;
+  const { data: entries, error } = await supabase.from("match_parent_rejected_register")
+    .select("id,parent_name,reason,created_at").eq("active", true)
+    .order("created_at", { ascending: false });
   if (error) throw new Error("Unable to verify parent registration");
-  if (!matches?.length) return null;
+  const matches = (entries ?? [])
+    .filter((entry: any) => !reviewedAt || new Date(entry.created_at).getTime() > new Date(reviewedAt).getTime())
+    .map((entry: any) => ({ ...entry, match_type: possibleNameMatch(parentName, entry.parent_name) }))
+    .filter((entry: any) => entry.match_type !== null);
+  if (!matches.length) return null;
 
   const registerEntry = matches[0];
   if (parentAccessId !== null) {
     const { data: existing, error: existingError } = await supabase.from("match_parent_access")
-      .select("id,review_blocked_at,review_register_id").eq("id", parentAccessId).maybeSingle();
+      .select("id,review_blocked_at").eq("id", parentAccessId).maybeSingle();
     if (existingError || !existing) throw new Error("Unable to apply parent review");
     if (!existing.review_blocked_at) {
       const now = new Date().toISOString();
@@ -94,19 +138,19 @@ async function checkRejectedParentMatch(supabase: any, parentName: string, paren
         review_register_id: registerEntry.id,
       }).eq("id", parentAccessId);
       if (updateError) throw new Error("Unable to apply parent review");
-      await supabase.from("match_parent_verification_history").insert({
+      const { error: historyError } = await supabase.from("match_parent_verification_history").insert({
         parent_access_id: parentAccessId, action: "rejected_register_match",
         previous_status: "pending", new_status: "pending",
         reason: "Possible rejected-parent name match; temporary block pending Admin review.",
         rejected_register_id: registerEntry.id,
-        details: { matched_register_entry_id: registerEntry.id },
+        details: { matched_register_entry_id: registerEntry.id, match_type: registerEntry.match_type },
       });
-      await supabase.from("match_parent_registration_reviews").insert({
-        submitted_parent_name: parentName.trim(),
-        rejected_register_id: registerEntry.id,
-        status: "pending",
-        linked_parent_access_id: parentAccessId,
+      if (historyError) throw new Error("Unable to record parent review history");
+      const { error: reviewError } = await supabase.from("match_parent_registration_reviews").insert({
+        submitted_parent_name: parentName.trim(), rejected_register_id: registerEntry.id,
+        status: "pending", linked_parent_access_id: parentAccessId,
       });
+      if (reviewError) throw new Error("Unable to record parent registration review");
     }
   }
   return registerEntry;
