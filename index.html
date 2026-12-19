@@ -42,12 +42,12 @@
   </section>
 </section>
 <section id="events-section" class="parent-app" hidden>
+  <div id="parent-approval-notice" class="parent-approval-notice" role="status" hidden></div>
   <div id="parent-view-home" class="parent-view">
     <section class="welcome-strip">
       <div><h1 id="welcome-heading">Welcome back</h1><p>Your Mini Section updates, all in one place.</p></div>
       <div class="welcome-mark" aria-hidden="true">🏉</div>
     </section>
-    <div id="parent-approval-notice" class="parent-approval-notice" role="status" hidden></div>
     <div id="home-summary" class="home-summary" aria-live="polite"></div>
     <section class="next-up-section"><div class="section-heading"><div><p class="eyebrow">UP NEXT</p><h2>Coming up</h2></div><button type="button" class="text-action" data-go-tab="fixtures">See all</button></div><div id="home-next-event"></div></section>
   </div>
@@ -77,6 +77,7 @@
     <section class="panel family-panel" id="family-panel" aria-labelledby="family-heading" hidden><div class="family-panel-heading"><div><p class="eyebrow">SHARED ACCESS</p><h2 id="family-heading">Family sharing</h2></div></div><p>Give another parent or carer access to the same fixtures and availability responses, so you can manage everything together.</p><div id="family-members" class="family-members"><p>Loading linked people…</p></div><div id="family-invitations" class="family-invitations"></div><div class="family-actions"><button type="button" id="family-invite-button">Invite someone</button><button type="button" class="secondary-button" id="family-leave-button" hidden>Leave shared access</button></div><p id="family-feedback" class="family-feedback" role="status" aria-live="polite" hidden></p><div id="family-invite-result" class="family-invite-result" hidden></div></section>
     
   </div>
+  <section id="availability-form" class="panel availability-page" hidden><div class="section-heading"><div><p class="eyebrow">FIXTURES &amp; EVENTS</p><h1 id="form-heading">Player availability</h1></div></div><p id="form-intro">Please tell us whether your child or children can attend.</p><p id="form-feedback" class="form-feedback" role="alert" aria-live="polite" hidden></p><form id="submission-form"><div class="form-group" id="parent-name-group"><label for="parent-name">Parent / Guardian name</label><input type="text" id="parent-name" required maxlength="100"></div><div id="saved-child-availability" class="saved-child-availability" hidden><p class="saved-child-prompt">Choose a child and record their availability</p><div id="saved-child-options" class="saved-child-options"></div></div><div id="children"></div><button type="button" id="add-child">＋ Add child manually</button><button type="submit" id="submit-button">Submit availability</button><button type="button" class="secondary-button" id="cancel-form">Back</button></form></section>
   <nav class="bottom-nav" id="parent-bottom-nav" aria-label="Parent portal navigation">
     <button type="button" class="bottom-nav-item active" data-parent-tab="home" aria-current="page"><span class="nav-icon">⌂</span><span>Home</span></button>
     <button type="button" class="bottom-nav-item" data-parent-tab="fixtures"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><rect x="3.5" y="5" width="17" height="16" rx="2"></rect><path d="M7.5 3v4M16.5 3v4M3.5 9.5h17"></path></svg></span><span>Fixtures</span></button>
@@ -84,7 +85,7 @@
   </nav>
 </section>
 <section id="fixture" class="panel" hidden><p class="eyebrow">UPCOMING FIXTURE</p><h1 id="opposition"></h1><div id="fixture-details"></div></section>
-<section id="availability-form" class="panel" hidden><div class="form-navigation"><button type="button" class="secondary-button" id="home-button">Home</button></div><h2 id="form-heading">Player availability</h2><p id="form-intro">Please tell us whether your child or children can attend.</p><p id="form-feedback" class="form-feedback" role="alert" aria-live="polite" hidden></p><form id="submission-form"><div class="form-group" id="parent-name-group"><label for="parent-name">Parent / Guardian name</label><input type="text" id="parent-name" required maxlength="100"></div><div id="saved-child-availability" class="saved-child-availability" hidden><p class="saved-child-prompt">Who are you responding for?</p><div id="saved-child-options" class="saved-child-options"></div></div><div id="children"></div><button type="button" id="add-child">＋ Add child manually</button><button type="submit" id="submit-button">Submit availability</button><button type="button" class="secondary-button" id="cancel-form">Back</button></form></section>
+
 <section id="message" class="panel" hidden></section></main><div id="success-modal" class="success-modal" role="dialog" aria-modal="true" aria-labelledby="success-modal-title" hidden><div class="success-modal-card"><h2 id="success-modal-title">Saved successfully</h2><p id="success-message-text">Your response has been saved.</p><button type="button" id="success-ok">OK</button></div></div><footer class="site-footer">
   <div class="sponsor-thanks"><p class="footer-kicker">WITH THANKS</p><h2>Thank you to our sponsors</h2><p>Rushden &amp; Higham RUFC is proud to be supported by the businesses and people who help make our Mini Section possible.</p><div class="sponsor-logos">
 <a class="sponsor-logo-link" href="https://dcvengineeringltd.co.uk/" target="_blank" rel="noopener noreferrer" aria-label="Visit DCV Engineering Plant Hire website"><span class="dcv-wordmark"><strong>DCV</strong><span><b>ENGINEERING</b><small>PLANT HIRE</small></span></span></a>
