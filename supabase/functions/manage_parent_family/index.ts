@@ -187,7 +187,7 @@ Deno.serve(async(req)=>{
    let updateQuery=db.from("match_parent_saved_children").update({
     child_name:childName,age_group_id:ageGroupId,school_year:schoolYear||null,age_group_advanced_year:(()=>{const parts=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/London",year:"numeric",month:"numeric"}).formatToParts(new Date());const y=Number(parts.find(part=>part.type==="year")?.value),m=Number(parts.find(part=>part.type==="month")?.value);return m>=8?y:y-1;})(),updated_at:new Date().toISOString()
    }).eq("id",childId).eq("active",true);
-   updateQuery=familyId?updateQuery.eq("family_id",familyId):updateQuery.eq("owner_parent_id",Number(parent.id));
+   updateQuery=familyId?updateQuery.or("family_id.eq."+Number(familyId)+",owner_parent_id.eq."+Number(parent.id)):updateQuery.eq("owner_parent_id",Number(parent.id));
    const {data:updatedChild,error:updateError}=await updateQuery.select("id,child_name,age_group_id,school_year,owner_parent_id,family_id").maybeSingle();
    if(updateError)throw new Error("Unable to update child details");
    if(!updatedChild)return response({error:"That saved child could not be found. Refresh and try again."},404);
