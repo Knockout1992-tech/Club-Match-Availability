@@ -759,3 +759,24 @@ input:focus,select:focus{border-color:#555;box-shadow:0 0 0 3px rgba(0,0,0,.08)}
 .saved-child-name-button:disabled{opacity:.65}
 .saved-child-choice-actions[hidden]{display:none}
 .saved-child-choice-actions{margin-top:8px}
+
+.parent-approval-notice{display:grid;gap:4px;margin:0 0 16px;padding:12px 14px;border:1px solid #ead8a7;border-left:4px solid #c49a3a;border-radius:12px;background:#fffaf0;color:#5f4b20;font-size:13px;line-height:1.45}
+.parent-approval-notice strong{font-size:13px}.parent-approval-notice span{color:#6e5d38}
+.parent-approval-notice.is-approved{border-color:#b9d8c2;border-left-color:#3c8b58;background:#f1faf3;color:#245c36}.parent-approval-notice.is-approved span{color:#3c6748}
+.saved-child-editor{display:grid;gap:8px;width:100%;padding:10px;background:var(--surface-soft,#f5f7f5);border-radius:10px}
+.saved-child-editor label{display:grid;gap:5px;font-size:12px;font-weight:650}
+.saved-child-editor input,.saved-child-editor select{width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--line,#d9e1dc);border-radius:8px;background:#fff;font:inherit}
+.saved-child-editor .saved-child-form-actions{display:flex;gap:8px;margin-top:10px}
+.saved-child-editor .saved-child-form-actions button{width:auto;margin:0;padding:8px 10px;font-size:12px}
+.saved-child-availability{margin:0 0 14px;padding:13px;border:1px solid var(--line,#e3e8e5);border-radius:14px;background:var(--surface-soft,#f8faf8)}
+.saved-child-prompt{font-weight:700;margin:0 0 9px;font-size:14px}
+.saved-child-options{display:grid;gap:8px}
+.saved-child-choice{display:grid;gap:8px;padding:10px;background:#fff;border:1px solid var(--line,#e3e8e5);border-radius:11px}
+.saved-child-choice-name{font-weight:700;font-size:14px}
+.saved-child-choice-name span{font-size:11px;font-weight:500;color:var(--muted,#65736b);margin-left:5px}
+.saved-child-choice-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.availability-choice{margin:0;padding:9px 5px;font-size:11px;border-radius:9px}
+.availability-available{background:#e9f4ec;color:#245b39}.availability-unavailable{background:#f8eceb;color:#8b3d37}.availability-unsure{background:#f4f1e7;color:#76602b}
+.saved-child-added{font-size:12px;color:#286341;font-weight:700}
+.availability-page{margin-bottom:18px}
+@media(max-width:420px){.saved-child-choice-actions{gap:4px}.availability-choice{font-size:10px;padding:9px 2px}}
