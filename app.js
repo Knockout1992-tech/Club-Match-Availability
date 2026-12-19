@@ -307,7 +307,6 @@ el("saved-children-toggle")?.addEventListener("click",()=>{const panel=el("saved
 el("saved-child-add-toggle")?.addEventListener("click",()=>{el("saved-child-add-form").hidden=false;el("saved-child-add-toggle").hidden=true;el("saved-child-name").focus();});
 el("saved-child-cancel")?.addEventListener("click",()=>{el("saved-child-add-form").hidden=true;el("saved-child-add-toggle").hidden=false;});
 
-el("add-saved-child-button")?.addEventListener("click",addSelectedSavedChild);
 async function returnToEvents(){successModal.hidden=true;await releaseParentLock();mode="new";activeSubmission=null;activeFixture=null;fixtureToken=null;home.classList.remove("fixture-entry");const heading=home.querySelector(".sign-in-card h2");if(heading)heading.textContent="Parent sign in";const intro=home.querySelector(".sign-in-card > p:not(.eyebrow):not(.form-feedback)");if(intro)intro.textContent="View upcoming events and let us know when your child is available.";history.replaceState(null,"",location.pathname);await loadHome(parentName,parentPin);}
 el("home-button").addEventListener("click",returnToEvents);
 el("cancel-form").addEventListener("click",returnToEvents);
