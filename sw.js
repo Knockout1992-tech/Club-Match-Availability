@@ -1,4 +1,4 @@
-const CACHE_NAME = "rhrfc-parent-portal-shell-v3";
+const CACHE_NAME = "rhrfc-parent-portal-shell-v4";
 const APP_SHELL = [
   "/",
   "/manifest.webmanifest",
