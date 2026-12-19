@@ -75,32 +75,6 @@ Deno.serve(async (req) => {
       return response({ error: "Invalid editing session. Please reopen your response." }, 400);
     }
 
-    if (["lock", "heartbeat", "unlock"].includes(action)) {
-      const { data: locked, error: lockError } = await supabase.rpc(
-        "parent_manage_submission_lock",
-        {
-          p_edit_token_hash: tokenHash,
-          p_lock_token_hash: await hashToken(lockToken),
-          p_action: action === "lock" ? "acquire" : action === "unlock" ? "release" : "heartbeat",
-        },
-      );
-
-      if (lockError) {
-        console.error("Parent edit lock failed:", lockError.message);
-        return response({ error: "Unable to secure this response for editing." }, 500);
-      }
-
-      if (locked !== true) {
-        return response({
-          error: action === "unlock"
-            ? "This editing session has expired."
-            : "This response is currently being edited elsewhere. Please try again shortly.",
-        }, 409);
-      }
-
-      return response({ success: true, locked: action !== "unlock" });
-    }
-
     // Find the submission using its edit token.
     const { data: submission, error: submissionError } = await supabase
       .from("match_submissions")
@@ -129,6 +103,69 @@ Deno.serve(async (req) => {
     if (!submission) {
       await writeSecurityAudit(supabase, "submission_edit_link", "failed", "warning", null, { reason: "invalid_edit_token" });
       return response({ error: "Invalid edit link" }, 404);
+    }
+
+    // Edit links are shared within a family, so keep them available while at
+    // least one linked parent account remains eligible. If every known parent
+    // account is disabled, rejected, or under temporary review, block the link.
+    const linkedParentIds = new Set<number>();
+    if (submission.last_updated_by_parent_id) linkedParentIds.add(Number(submission.last_updated_by_parent_id));
+    if (submission.family_id) {
+      const { data: familyMembers, error: familyError } = await supabase
+        .from("match_parent_family_members")
+        .select("parent_access_id")
+        .eq("family_id", submission.family_id);
+      if (familyError) {
+        console.error("Submission family access lookup failed:", familyError.message);
+        return response({ error: "Unable to verify parent access" }, 500);
+      }
+      for (const member of familyMembers ?? []) {
+        const id = Number(member.parent_access_id);
+        if (Number.isInteger(id) && id > 0) linkedParentIds.add(id);
+      }
+    }
+    if (linkedParentIds.size) {
+      const { data: linkedParents, error: parentAccessError } = await supabase
+        .from("match_parent_access")
+        .select("id,verification_status,review_blocked_at,disabled_at")
+        .in("id", [...linkedParentIds]);
+      if (parentAccessError) {
+        console.error("Submission parent access lookup failed:", parentAccessError.message);
+        return response({ error: "Unable to verify parent access" }, 500);
+      }
+      if ((linkedParents ?? []).length && !(linkedParents ?? []).some((parent: any) =>
+        !parent.disabled_at &&
+        parent.verification_status !== "rejected" &&
+        !parent.review_blocked_at
+      )) {
+        await writeSecurityAudit(supabase, "submission_edit_link", "blocked", "warning", null, {
+          reason: "all_linked_parent_accounts_ineligible", submission_id: Number(submission.id),
+        });
+        return response({ error: "This parent access is currently unavailable. Please contact the club administrator." }, 403);
+      }
+    }
+
+    if (["lock", "heartbeat", "unlock"].includes(action)) {
+      const { data: locked, error: lockError } = await supabase.rpc(
+        "parent_manage_submission_lock",
+        {
+          p_edit_token_hash: tokenHash,
+          p_lock_token_hash: await hashToken(lockToken),
+          p_action: action === "lock" ? "acquire" : action === "unlock" ? "release" : "heartbeat",
+        },
+      );
+      if (lockError) {
+        console.error("Parent edit lock failed:", lockError.message);
+        return response({ error: "Unable to secure this response for editing." }, 500);
+      }
+      if (locked !== true) {
+        return response({
+          error: action === "unlock"
+            ? "This editing session has expired."
+            : "This response is currently being edited elsewhere. Please try again shortly.",
+        }, 409);
+      }
+      return response({ success: true, locked: action !== "unlock" });
     }
 
     const fixture = submission.match_fixtures as any;
