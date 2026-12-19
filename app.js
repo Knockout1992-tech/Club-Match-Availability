@@ -2,7 +2,7 @@ const BASE="https://muxxlewtqhpckhoqeinn.supabase.co/functions/v1/";
 const URLS={fixture:BASE+"get_fixture",submit:BASE+"submit_availability",home:BASE+"parent_home",manage:BASE+"manage_submission",family:BASE+"manage_parent_family",calendar:BASE+"parent_calendar"};
 const params=new URLSearchParams(location.search);let fixtureToken=params.get("fixture"),groups=[],parentName="",parentPin="",mode="new",activeFixture=null,activeSubmission=null,parentFixtures=[],parentHomeCards=[],activeEventFilter="all";
 let lockHeartbeatTimer=null,activeLockToken=null,editLockLost=false,familyInviteToken=params.get("family_invite");
-let activeParentTab="home",savedChildren=[],activeAgeGroups=[];
+let activeParentTab="home",availabilityReturnTab="home",savedChildren=[],activeAgeGroups=[];
 const el=id=>document.getElementById(id);
 const loading=el("loading"),home=el("parent-home"),events=el("events-section"),fixtureBox=el("fixture"),formBox=el("availability-form"),message=el("message"),childrenBox=el("children"),successModal=el("success-modal");
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));}
@@ -24,7 +24,7 @@ function mapsUrl(address){
  return value?"https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(value):"";
 }
 function hide(){[loading,home,events,fixtureBox,formBox,message,successModal].forEach(x=>x.hidden=true);}
-function showAvailability(){hide();events.hidden=false;document.querySelectorAll(".parent-view").forEach(view=>view.hidden=true);formBox.hidden=false;document.querySelectorAll("[data-parent-tab]").forEach(button=>{const active=button.dataset.parentTab==="fixtures";button.classList.toggle("active",active);if(active)button.setAttribute("aria-current","page");else button.removeAttribute("aria-current");});}
+function showAvailability(){availabilityReturnTab=activeParentTab;hide();events.hidden=false;document.querySelectorAll(".parent-view").forEach(view=>view.hidden=true);formBox.hidden=false;document.querySelectorAll("[data-parent-tab]").forEach(button=>{const active=button.dataset.parentTab==="fixtures";button.classList.toggle("active",active);if(active)button.setAttribute("aria-current","page");else button.removeAttribute("aria-current");});window.scrollTo({top:0,behavior:"instant"});}
 function showFormFeedback(text){const box=el("form-feedback");box.textContent=text;box.hidden=false;}
 function showSuccessPopup(text){el("success-message-text").textContent=text;successModal.hidden=false;el("success-ok").focus();}
 function clearFormFeedback(){const box=el("form-feedback");box.textContent="";box.hidden=true;}
@@ -229,7 +229,7 @@ async function submitSavedChildChoice(child,availability,button){
    status.className="saved-child-added status-"+availability;status.textContent=responseLabel;
    if(!status.parentNode)row.querySelector(".saved-child-choice-actions").appendChild(status);
   }
-  showFormFeedback(child.child_name+" — "+({available:"Available",unavailable:"Unavailable",unsure:"Unsure"}[availability])+" recorded.");
+  clearFormFeedback();
  }catch(error){if(mode==="edit"&&!activeLockToken){try{const retryLock=makeLockToken();await post(URLS.manage,{action:"lock",edit_token:editToken,lock_token:retryLock});activeLockToken=retryLock;editLockLost=false;startLockHeartbeat();}catch(lockError){editLockLost=true;}}showFormFeedback(error.message||"Unable to record availability. Please try again.");}
  finally{buttons.forEach(item=>item.disabled=false);button.textContent=original;if(ownsLock&&lockToken&&editToken){try{await post(URLS.manage,{action:"unlock",edit_token:editToken,lock_token:lockToken});}catch(error){/* The atomic update consumes the lock on success. */}}}
 }
@@ -303,7 +303,7 @@ function addChild(child=null){
  const card=document.createElement("div");card.className="child-card";card.dataset.id=mode==="edit"?(child?.id||""):"";
  const locked=mode==="edit"&&!!child?.id,schoolYear=String(child?.school_year||"").match(/[0-9]+/)?.[0]||"",current=String(child?.availability||"").toLowerCase();
  const label={available:"Available",unavailable:"Unavailable",unsure:"Unsure"}[current]||"";
- card.innerHTML='<div class="child-card-heading"><h3>'+(locked?'Existing child':'Add a child')+'</h3>'+(locked?'':'<button type="button" class="remove-child" aria-label="Remove this child">Remove</button>')+'</div><div class="form-group"><label>Child&#39;s full name</label><input class="child-name" maxlength="100" required value="'+esc(child?.child_name||"")+'" '+(locked?'readonly':'')+'></div><div class="form-group"><label>Age group</label><select class="child-group" required '+(locked?'disabled':'')+'><option value="">Select age group</option>'+opts+'</select></div><div class="form-group"><label>School year (optional)</label><input class="child-year" type="number" inputmode="numeric" min="1" max="13" step="1" placeholder="Optional" value="'+esc(schoolYear)+'" '+(locked?'readonly':'')+'></div>'+(label?'<p class="saved-child-current status-'+current+'">Response: '+label+'</p>':'<p class="saved-child-prompt">Choose availability to '+(locked?'update':'submit')+' this child</p>')+'<div class="saved-child-choice-actions">'+['available','unavailable','unsure'].map(value=>'<button type="button" class="availability-choice availability-'+value+(current===value?' is-selected':'')+'" data-manual-availability="'+value+'">'+({available:"Available",unavailable:"Unavailable",unsure:"Unsure"}[value])+'</button>').join("")+'</div>';
+ card.innerHTML='<div class="child-card-heading"><h3>'+(locked?esc(child?.child_name||"Child"):'Add a child')+'</h3>'+(locked?'':'<button type="button" class="remove-child" aria-label="Remove this child">Remove</button>')+'</div><div class="form-group"><label>Child&#39;s full name</label><input class="child-name" maxlength="100" required value="'+esc(child?.child_name||"")+'" '+(locked?'readonly':'')+'></div><div class="form-group"><label>Age group</label><select class="child-group" required '+(locked?'disabled':'')+'><option value="">Select age group</option>'+opts+'</select></div><div class="form-group"><label>School year (optional)</label><input class="child-year" type="number" inputmode="numeric" min="1" max="13" step="1" placeholder="Optional" value="'+esc(schoolYear)+'" '+(locked?'readonly':'')+'></div>'+(label?'<p class="saved-child-current status-'+current+'">Response: '+label+'</p>':'<p class="saved-child-prompt">Choose availability to '+(locked?'update':'submit')+' this child</p>')+'<div class="saved-child-choice-actions">'+['available','unavailable','unsure'].map(value=>'<button type="button" class="availability-choice availability-'+value+(current===value?' is-selected':'')+'" data-manual-availability="'+value+'">'+({available:"Available",unavailable:"Unavailable",unsure:"Unsure"}[value])+'</button>').join("")+'</div>';
  const rm=card.querySelector(".remove-child");if(rm)rm.onclick=()=>card.remove();
  card.querySelectorAll("[data-manual-availability]").forEach(button=>button.addEventListener("click",()=>{
   const name=card.querySelector(".child-name").value.trim(),groupId=Number(card.querySelector(".child-group").value),year=card.querySelector(".child-year").value.trim();
@@ -312,7 +312,7 @@ function addChild(child=null){
  }));
  childrenBox.appendChild(card);
 }
-function newResponse(f){clearFormFeedback();el("submit-button").disabled=false;mode="new";activeFixture=f;activeSubmission=null;fixtureToken=f.fixture_token;groups=f.age_groups||[];if(!fixtureToken){showMessage("This fixture is currently unavailable for online responses.",true);return;}showAvailability();if(home.classList.contains("fixture-entry"))fixtureBox.hidden=false;el("form-heading").textContent="Player availability";el("form-intro").textContent="Choose a child and record availability. Each choice saves immediately.";el("parent-name-group").hidden=true;el("parent-name").value=parentName;el("add-child").hidden=false;el("add-child").disabled=false;el("submit-button").hidden=true;el("submit-button").textContent="Submit availability";childrenBox.innerHTML="";renderSavedChildAvailability();if(!savedChildren.length)addChild();}
+function newResponse(f){clearFormFeedback();el("submit-button").disabled=false;mode="new";activeFixture=f;activeSubmission=null;fixtureToken=f.fixture_token;groups=f.age_groups||[];if(!fixtureToken){showMessage("This fixture is currently unavailable for online responses.",true);return;}showAvailability();if(home.classList.contains("fixture-entry"))fixtureBox.hidden=false;el("form-heading").textContent="Player availability";el("form-intro").textContent="Choose an availability for each child.";el("parent-name-group").hidden=true;el("parent-name").value=parentName;el("add-child").hidden=false;el("add-child").disabled=false;el("submit-button").hidden=true;el("submit-button").textContent="Submit availability";childrenBox.innerHTML="";renderSavedChildAvailability();if(!savedChildren.length)addChild();}
 function makeLockToken(){return Array.from(crypto.getRandomValues(new Uint8Array(32))).map(b=>b.toString(16).padStart(2,"0")).join("");}
 function stopLockHeartbeat(){if(lockHeartbeatTimer){clearInterval(lockHeartbeatTimer);lockHeartbeatTimer=null;}}
 async function releaseParentLock(){
@@ -363,7 +363,7 @@ async function editResponse(f,s){
   return;
  }
  editLockLost=false;mode="edit";activeFixture=f;groups=f.age_groups||[];
- showAvailability();if(home.classList.contains("fixture-entry"))fixtureBox.hidden=false;el("form-heading").textContent="Your response";el("form-intro").textContent="Choose an availability to update each child. Changes are saved immediately.";el("parent-name-group").hidden=true;el("parent-name").value=parentName;el("add-child").hidden=false;el("add-child").disabled=false;el("submit-button").hidden=true;childrenBox.innerHTML="";latestChildren.forEach(addChild);renderSavedChildAvailability();
+ showAvailability();if(home.classList.contains("fixture-entry"))fixtureBox.hidden=false;el("form-heading").textContent="Your response";el("form-intro").textContent="Choose an availability for each child.";el("parent-name-group").hidden=true;el("parent-name").value=parentName;el("add-child").hidden=false;el("add-child").disabled=false;el("submit-button").hidden=true;childrenBox.innerHTML="";latestChildren.forEach(addChild);renderSavedChildAvailability();
  startLockHeartbeat();
 }
 el("add-child").addEventListener("click",()=>{addChild();renderSavedChildAvailability();});
@@ -372,7 +372,7 @@ el("saved-children-toggle")?.addEventListener("click",()=>{const panel=el("saved
 el("saved-child-add-toggle")?.addEventListener("click",()=>{el("saved-child-add-form").hidden=false;el("saved-child-add-toggle").hidden=true;el("saved-child-name").focus();});
 el("saved-child-cancel")?.addEventListener("click",()=>{el("saved-child-add-form").hidden=true;el("saved-child-add-toggle").hidden=false;});
 
-async function returnToEvents(){successModal.hidden=true;await releaseParentLock();mode="new";activeSubmission=null;activeFixture=null;fixtureToken=null;home.classList.remove("fixture-entry");const heading=home.querySelector(".sign-in-card h2");if(heading)heading.textContent="Parent sign in";const intro=home.querySelector(".sign-in-card > p:not(.eyebrow):not(.form-feedback)");if(intro)intro.textContent="View upcoming events and let us know when your child is available.";history.replaceState(null,"",location.pathname);await loadHome(parentName,parentPin);}
+async function returnToEvents(){successModal.hidden=true;await releaseParentLock();mode="new";activeSubmission=null;activeFixture=null;fixtureToken=null;home.classList.remove("fixture-entry");const heading=home.querySelector(".sign-in-card h2");if(heading)heading.textContent="Parent sign in";const intro=home.querySelector(".sign-in-card > p:not(.eyebrow):not(.form-feedback)");if(intro)intro.textContent="View upcoming events and let us know when your child is available.";history.replaceState(null,"",location.pathname);const returnTab=availabilityReturnTab;await loadHome(parentName,parentPin);if(["home","fixtures","account"].includes(returnTab))setParentTab(returnTab);}
 el("home-button").addEventListener("click",returnToEvents);
 el("cancel-form").addEventListener("click",returnToEvents);
 el("success-ok").addEventListener("click",returnToEvents);
