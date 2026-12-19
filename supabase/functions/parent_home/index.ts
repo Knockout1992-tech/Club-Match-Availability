@@ -64,8 +64,20 @@ async function checkRejectedParentMatch(supabase: any, parentName: string, paren
   if (clearanceError) throw new Error("Unable to verify parent registration");
   if (clearance) return null;
 
-  const { data: matches, error } = await supabase.from("match_parent_rejected_register")
-    .select("id,reason").eq("normalised_name", normalisedName).eq("active", true).limit(2);
+  let reviewedAt: string | null = null;
+  if (parentAccessId !== null) {
+    const { data: existing, error: existingError } = await supabase.from("match_parent_access")
+      .select("id,review_blocked_at,review_register_id,rejected_name_reviewed_at")
+      .eq("id", parentAccessId).maybeSingle();
+    if (existingError || !existing) throw new Error("Unable to apply parent review");
+    reviewedAt = existing.rejected_name_reviewed_at ?? null;
+  }
+
+  let matchesQuery = supabase.from("match_parent_rejected_register")
+    .select("id,reason,created_at").eq("normalised_name", normalisedName).eq("active", true)
+    .order("created_at", { ascending: false }).limit(2);
+  if (reviewedAt) matchesQuery = matchesQuery.gt("created_at", reviewedAt);
+  const { data: matches, error } = await matchesQuery;
   if (error) throw new Error("Unable to verify parent registration");
   if (!matches?.length) return null;
 
