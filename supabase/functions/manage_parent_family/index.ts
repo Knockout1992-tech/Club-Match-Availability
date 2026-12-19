@@ -151,8 +151,10 @@ Deno.serve(async(req)=>{
     .select("id").eq("id",ageGroupId).eq("active",true).maybeSingle();
    if(ageGroupError)throw new Error("Unable to check the selected age group");
    if(!ageGroup)return response({error:"That age group is no longer available. Refresh and try again."},400);
-   const today=new Date();
-   const seasonMarker=today.getUTCMonth()>=7?today.getUTCFullYear():today.getUTCFullYear()-1;
+   const seasonParts=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/London",year:"numeric",month:"numeric"}).formatToParts(new Date());
+   const seasonYear=Number(seasonParts.find(part=>part.type==="year")?.value);
+   const seasonMonth=Number(seasonParts.find(part=>part.type==="month")?.value);
+   const seasonMarker=seasonMonth>=8?seasonYear:seasonYear-1;
    const savedRecord:any={
     child_name:childName,
     age_group_id:ageGroupId,
@@ -183,7 +185,7 @@ Deno.serve(async(req)=>{
    if(ageGroupError)throw new Error("Unable to check the selected age group");
    if(!ageGroup)return response({error:"That age group is no longer available. Refresh and try again."},400);
    let updateQuery=db.from("match_parent_saved_children").update({
-    child_name:childName,age_group_id:ageGroupId,school_year:schoolYear||null,age_group_advanced_year:(new Date().getUTCMonth()>=7?new Date().getUTCFullYear():new Date().getUTCFullYear()-1),updated_at:new Date().toISOString()
+    child_name:childName,age_group_id:ageGroupId,school_year:schoolYear||null,age_group_advanced_year:(()=>{const parts=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/London",year:"numeric",month:"numeric"}).formatToParts(new Date());const y=Number(parts.find(part=>part.type==="year")?.value),m=Number(parts.find(part=>part.type==="month")?.value);return m>=8?y:y-1;})(),updated_at:new Date().toISOString()
    }).eq("id",childId).eq("active",true);
    updateQuery=familyId?updateQuery.eq("family_id",familyId):updateQuery.eq("owner_parent_id",Number(parent.id));
    const {data:updatedChild,error:updateError}=await updateQuery.select("id,child_name,age_group_id,school_year,owner_parent_id,family_id").maybeSingle();
