@@ -75,6 +75,12 @@
       </div>
     </section>
     <section class="account-card family-access-card"><div class="account-card-heading"><div><p class="eyebrow">SHARED PARENT ACCESS</p><h2>Family sharing</h2><p>Let another parent or carer manage the same children and responses.</p></div></div><button type="button" class="secondary-button" id="share-access-toggle" aria-expanded="false" aria-controls="family-panel">Manage family access <span aria-hidden="true">＋</span></button></section>
+    <section class="account-card account-danger-zone" aria-labelledby="delete-account-heading">
+      <div><p class="eyebrow">ACCOUNT CONTROL</p><h2 id="delete-account-heading">Delete parent account</h2>
+      <p>Permanently remove your parent login, saved children you added, family access and personal calendar subscription. Historical availability records are retained with identifying parent and child names anonymised.</p></div>
+      <button type="button" id="delete-parent-account-button" class="danger-account-button">Delete parent account</button>
+      <p id="delete-parent-account-feedback" class="family-feedback" role="status" aria-live="polite" hidden></p>
+    </section>
     <section class="panel family-panel" id="family-panel" aria-labelledby="family-heading" hidden><div class="family-panel-heading"><div><p class="eyebrow">SHARED ACCESS</p><h2 id="family-heading">Family sharing</h2></div></div><p>Give another parent or carer access to the same fixtures and availability responses, so you can manage everything together.</p><div id="family-members" class="family-members"><p>Loading linked people…</p></div><div id="family-invitations" class="family-invitations"></div><div class="family-actions"><button type="button" id="family-invite-button">Invite someone</button><button type="button" class="secondary-button" id="family-leave-button" hidden>Leave shared access</button></div><p id="family-feedback" class="family-feedback" role="status" aria-live="polite" hidden></p><div id="family-invite-result" class="family-invite-result" hidden></div></section>
     
   </div>
