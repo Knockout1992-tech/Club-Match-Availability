@@ -61,13 +61,23 @@ function notificationRuleRow(rule) {
         notificationEscape(summary) + '</small></span><span class="notification-rule-row-status ' +
         (rule.enabled ? 'is-enabled' : 'is-disabled') + '">' + state + '</span><span class="notification-rule-row-chevron" aria-hidden="true">›</span></button>';
 }
+function notificationHelpField(label, key, explanation, control, fullWidth) {
+    return '<div class="um-create-field' + (fullWidth ? ' notification-help-full' : '') + '">' +
+        '<div class="notification-setting-label-row"><label class="um-create-field-label">' + notificationEscape(label) + '</label>' +
+        '<button type="button" class="notification-help-trigger" data-notification-help="' + notificationEscape(key) +
+        '" aria-label="Help with ' + notificationEscape(label) + '" aria-expanded="false" title="Explain this setting">?</button></div>' +
+        control + '<p class="notification-help-text" data-notification-help-text="' + notificationEscape(key) + '" hidden>' +
+        notificationEscape(explanation) + '</p></div>';
+}
+
 function openNotificationRule(ruleKey) {
     if (!requireSystemAdminSession()) return;
     const rule = (notificationManagementData?.rules || []).find(item => item.rule_key === ruleKey);
     if (!rule) return;
+    const locked = rule.protected || notificationManagementData?.preview_only;
     const allowed = {coach:["coach"],admin:["admin"],security:["system_admin"],privacy:["system_admin"],first_aid:["first_aider","system_admin"]}[rule.category] || [];
     const roleOptions = allowed.map(role => '<label class="um-create-check-row"><input type="checkbox" data-field="role" value="' + role + '"' +
-        ((rule.recipient_roles || []).includes(role) ? ' checked' : '') + (rule.protected ? ' disabled' : '') + '> ' +
+        ((rule.recipient_roles || []).includes(role) ? ' checked' : '') + (locked ? ' disabled' : '') + '> ' +
         ({coach:"Coaches",admin:"Admins",system_admin:"System Admin",first_aider:"First Aiders"}[role]) + '</label>').join("");
     const channelOptions = (rule.category === "coach" ? ["push"] : ["dashboard"]).map(channel =>
         '<option value="' + channel + '"' + (rule.channel === channel ? ' selected' : '') + '>' +
@@ -78,24 +88,45 @@ function openNotificationRule(ruleKey) {
     const frequencyOptions = ["once","milestone","persistent"].map(value =>
         '<option value="' + value + '"' + (rule.frequency_mode === value ? ' selected' : '') + '>' +
         ({once:"Once per event",milestone:"Once per milestone",persistent:"Remain until resolved"}[value]) + '</option>').join("");
-    const locked = rule.protected || notificationManagementData?.preview_only;
     const disabled = locked ? " disabled" : "";
     openClubFormModal({
         id:"notificationRuleModal", kicker:"SYSTEM ADMIN · NOTIFICATION RULE", title:rule.title,
         description:rule.description,
         body:
-            '<div class="um-create-field"><label class="um-create-field-label">Rule status</label><label class="um-create-check-row"><input type="checkbox" data-field="enabled" ' + (rule.enabled ? "checked" : "") + disabled + '> Enable this notification</label></div>' +
-            '<div class="um-create-field"><label class="um-create-field-label">Recipients</label><div class="um-create-check-list">' + roleOptions + '</div><p class="um-create-hint">Recipient choices are restricted to the roles permitted for this notification.</p></div>' +
-            '<div class="um-create-field"><label class="um-create-field-label" for="notification-channel">Delivery method</label><select class="um-create-select" id="notification-channel" data-field="channel"' + disabled + '>' + channelOptions + '</select></div>' +
-            '<div class="um-create-field"><label class="um-create-field-label" for="notification-timing">When should it trigger?</label><select class="um-create-select" id="notification-timing" data-field="timing"' + disabled + '>' + timingOptions + '</select></div>' +
-            '<div class="um-create-field"><label class="um-create-field-label" for="notification-offset">Days before / after</label><input class="um-create-input" id="notification-offset" data-field="offset" type="number" min="0" max="365" value="' + Number(rule.timing_offset_days || 0) + '"' + disabled + '></div>' +
-            '<div class="um-create-field"><label class="um-create-field-label" for="notification-delivery-time">Delivery time</label><input class="um-create-input" id="notification-delivery-time" data-field="delivery-time" type="time" value="' + notificationEscape(String(rule.delivery_time || "08:00").slice(0,5)) + '"' + disabled + '></div>' +
-            '<div class="um-create-field"><label class="um-create-field-label" for="notification-frequency">Frequency</label><select class="um-create-select" id="notification-frequency" data-field="frequency"' + disabled + '>' + frequencyOptions + '</select></div>' +
-            '<div class="um-create-field"><label class="um-create-check-row"><input type="checkbox" data-field="grouping" ' + (rule.grouping_enabled ? "checked" : "") + disabled + '> Group related notifications</label><label class="um-create-field-label" for="notification-group-window" style="margin-top:10px">Grouping window (minutes)</label><input class="um-create-input" id="notification-group-window" data-field="group-window" type="number" min="0" max="120" value="' + Number(rule.grouping_window_minutes || 0) + '"' + disabled + '></div>' +
-            '<div class="um-create-field"><label class="um-create-check-row"><input type="checkbox" data-field="quiet-hours" ' + (rule.quiet_hours_enabled ? "checked" : "") + disabled + '> Apply quiet hours</label><div class="notification-modal-time-grid"><label class="um-create-field-label" for="notification-quiet-start">From<input class="um-create-input" id="notification-quiet-start" data-field="quiet-start" type="time" value="' + notificationEscape(String(rule.quiet_hours_start || "21:00").slice(0,5)) + '"' + disabled + '></label><label class="um-create-field-label" for="notification-quiet-end">Until<input class="um-create-input" id="notification-quiet-end" data-field="quiet-end" type="time" value="' + notificationEscape(String(rule.quiet_hours_end || "08:00").slice(0,5)) + '"' + disabled + '></label></div></div>' +
+            notificationHelpField("Rule status","enabled","Switch this notification on or off. Protected critical security alerts cannot be disabled.",'<label class="um-create-check-row"><input type="checkbox" data-field="enabled" ' + (rule.enabled ? "checked" : "") + disabled + '> Enable this notification</label>',true) +
+            notificationHelpField("Recipients","recipients","Choose who receives the alert. Coach notifications must remain limited to Coaches assigned to the relevant age groups. Security and privacy alerts are restricted to System Admin.",'<div class="um-create-check-list">' + roleOptions + '</div><p class="um-create-hint">Recipient choices are restricted to the roles permitted for this notification.</p>',true) +
+            notificationHelpField("Delivery method","channel","How the alert is delivered. This rule only offers channels currently supported for its category; unavailable channels must not be presented as active.",'<select class="um-create-select" id="notification-channel" data-field="channel"' + disabled + '>' + channelOptions + '</select>') +
+            notificationHelpField("When should it trigger?","timing","The event or date that causes the notification, such as immediately, a set number of days before a due date, on the date itself, or after it.",'<select class="um-create-select" id="notification-timing" data-field="timing"' + disabled + '>' + timingOptions + '</select>') +
+            '<div id="notification-offset-wrap" ' + (["before","after"].includes(rule.timing_mode) ? "" : "hidden") + '>' +
+            notificationHelpField("Days before / after","offset","Used only with Before event/date or After event/date. For example, 30 means send 30 days before the scheduled date.",'<input class="um-create-input" id="notification-offset" data-field="offset" type="number" min="0" max="365" value="' + Number(rule.timing_offset_days || 0) + '"' + disabled + ">'") + '</div>' +
+            '<div id="notification-delivery-time-wrap" ' + (["before","on","after"].includes(rule.timing_mode) ? "" : "hidden") + '>' +
+            notificationHelpField("Delivery time","delivery-time","The time of day a scheduled notification is sent, using UK local time. For example, 08:00 means a reminder due 30 days before expiry is sent at 08:00 on that date. Immediate alerts, including critical security alerts and new fixture pushes, are sent straight away and ignore this setting.",'<input class="um-create-input" id="notification-delivery-time" data-field="delivery-time" type="time" value="' + notificationEscape(String(rule.delivery_time || "08:00").slice(0,5)) + '"' + disabled + ">'") + '</div>' +
+            notificationHelpField("Frequency","frequency","Controls repeat behaviour for the same event: once per event, once at each defined milestone, or a persistent indicator until the issue is resolved.",'<select class="um-create-select" id="notification-frequency" data-field="frequency"' + disabled + '>' + frequencyOptions + '</select>') +
+            notificationHelpField("Notification grouping","grouping","Combine related notifications into one alert, such as several expired items in the same first-aid bag. Grouping must not hide separate incidents or critical security alerts.",'<label class="um-create-check-row"><input type="checkbox" data-field="grouping" ' + (rule.grouping_enabled ? "checked" : "") + disabled + '> Group related notifications</label><label class="um-create-field-label" for="notification-group-window" style="margin-top:10px">Grouping window (minutes)</label><input class="um-create-input" id="notification-group-window" data-field="group-window" type="number" min="0" max="120" value="' + Number(rule.grouping_window_minutes || 0) + '"' + disabled + '>') +
+            notificationHelpField("Quiet hours","quiet-hours","Pause non-urgent notifications during the selected hours. Critical security alerts bypass quiet hours and must never be delayed.",'<label class="um-create-check-row"><input type="checkbox" data-field="quiet-hours" ' + (rule.quiet_hours_enabled ? "checked" : "") + disabled + '> Apply quiet hours</label><div class="notification-modal-time-grid"><label class="um-create-field-label" for="notification-quiet-start">From<input class="um-create-input" id="notification-quiet-start" data-field="quiet-start" type="time" value="' + notificationEscape(String(rule.quiet_hours_start || "21:00").slice(0,5)) + '"' + disabled + '></label><label class="um-create-field-label" for="notification-quiet-end">Until<input class="um-create-input" id="notification-quiet-end" data-field="quiet-end" type="time" value="' + notificationEscape(String(rule.quiet_hours_end || "08:00").slice(0,5)) + '"' + disabled + '></label></div>',true) +
             (rule.protected ? '<p class="notification-protected-note">Protected critical security rule · always enabled · immediate System Admin alert · quiet hours bypassed.</p>' : '') +
             (notificationManagementData?.preview_only ? '<p class="notification-capability-note">Preview only · sample settings cannot be changed or saved.</p>' : ''),
         submitLabel:locked ? "" : "Save notification", onSubmit:() => saveNotificationRule(ruleKey), focusId:"notification-channel"
+    });
+    const modal = document.getElementById("notificationRuleModal");
+    const timingSelect = modal?.querySelector('[data-field="timing"]');
+    timingSelect?.addEventListener("change", () => {
+        const mode = timingSelect.value;
+        const offset = modal.querySelector("#notification-offset-wrap");
+        const delivery = modal.querySelector("#notification-delivery-time-wrap");
+        if (offset) offset.hidden = !["before","after"].includes(mode);
+        if (delivery) delivery.hidden = !["before","on","after"].includes(mode);
+    });
+    modal?.querySelectorAll("[data-notification-help]").forEach(button => {
+        button.addEventListener("click", () => {
+            const key = button.dataset.notificationHelp;
+            const panel = modal.querySelector('[data-notification-help-text="' + key + '"]');
+            const opening = panel?.hidden;
+            modal.querySelectorAll("[data-notification-help-text]").forEach(item => item.hidden = true);
+            modal.querySelectorAll("[data-notification-help]").forEach(item => item.setAttribute("aria-expanded", "false"));
+            if (panel) panel.hidden = !opening;
+            button.setAttribute("aria-expanded", String(!!opening));
+        });
     });
 }
 
@@ -110,19 +141,25 @@ function renderNotificationManagement() {
         (category === "all" ? "All notification types" : notificationRuleCategoryLabel(category)) + '</option>').join("");
     const summary = notificationManagementData.delivery_summary || {};
     const groups = [...new Set(filtered.map(rule => rule.category))];
-    const sections = groups.map(category => '<section class="fa-section"><div class="fa-section-heading"><div><span class="fa-hero-kicker">' +
+    const sections = groups.map(category => '<details class="fa-section notification-category" data-notification-category="' + notificationEscape(category) + '"><summary class="fa-section-heading notification-category-heading"><div><span class="fa-hero-kicker">' +
         notificationEscape(notificationRuleCategoryLabel(category)) + '</span><h3>' +
-        notificationEscape(notificationRuleCategoryLabel(category)) + '</h3></div><span>' +
-        filtered.filter(rule => rule.category === category).length + ' rules</span></div><div class="notification-rule-list notification-rule-list-compact">' +
-        filtered.filter(rule => rule.category === category).map(notificationRuleRow).join("") + '</div></section>').join("");
+        notificationEscape(notificationRuleCategoryLabel(category)) + '</h3></div><span class="notification-category-meta">' +
+        filtered.filter(rule => rule.category === category).length + ' rules <span class="notification-category-chevron" aria-hidden="true">⌄</span></span></summary><div class="notification-rule-list notification-rule-list-compact">' +
+        filtered.filter(rule => rule.category === category).map(notificationRuleRow).join("") + '</div></details>').join("");
     const recent = (notificationManagementData.recent_deliveries || []).slice(0,10);
     const deliveryRows = recent.map(item => '<div class="fa-catalogue-row"><div><strong>' +
         notificationEscape(item.recipient_role + " · " + item.channel) + '</strong><p>' +
         notificationEscape(item.status + " · " + new Date(item.created_at).toLocaleString("en-GB")) +
         (item.last_error ? " · " + notificationEscape(item.last_error) : "") + '</p></div></div>').join("");
+    const quietRule = rules.find(rule => rule.quiet_hours_enabled && !rule.protected) || {};
+    const quietStart = String(quietRule.quiet_hours_start || "21:00").slice(0,5);
+    const quietEnd = String(quietRule.quiet_hours_end || "08:00").slice(0,5);
     host.innerHTML =
         (notificationManagementData.preview_only ? '<p class="notification-capability-note">Preview mode · sample settings only. No live notification settings are read or changed.</p>' : '') +
-        '<div class="notification-management"><div class="fa-summary notification-summary">' +
+        '<div class="notification-management"><section class="fa-section notification-global-settings"><div class="fa-section-heading"><div><span class="fa-hero-kicker">GLOBAL DELIVERY SETTINGS</span><h3>Quiet hours</h3><p>Hold non-urgent notifications during these hours. Critical security alerts always bypass this setting.</p></div></div>' +
+        '<div class="notification-global-time-grid"><label>From<input id="notification-global-quiet-start" type="time" value="' + notificationEscape(quietStart) + '"' + (notificationManagementData.preview_only ? ' disabled' : '') + '></label><label>Until<input id="notification-global-quiet-end" type="time" value="' + notificationEscape(quietEnd) + '"' + (notificationManagementData.preview_only ? ' disabled' : '') + '></label></div>' +
+        '<label class="notification-global-toggle"><input id="notification-global-quiet-enabled" type="checkbox"' + (quietRule.quiet_hours_enabled ? ' checked' : '') + (notificationManagementData.preview_only ? ' disabled' : '') + '> Apply quiet hours to non-critical notifications</label>' +
+        (notificationManagementData.preview_only ? '<p class="notification-capability-note">Preview only · global quiet-hours controls are illustrative.</p>' : '<button type="button" class="primary-button" onclick="saveGlobalNotificationQuietHours()">Save quiet hours</button>') + '</section><div class="fa-summary notification-summary">' +
         '<div class="fa-summary-card"><strong>' + Number(rules.filter(r=>r.enabled).length) + '</strong><span>Rules enabled</span></div>' +
         '<div class="fa-summary-card"><strong>' + Number(summary.queued || 0) + '</strong><span>Queued · 30 days</span></div>' +
         '<div class="fa-summary-card"><strong>' + Number(summary.sent || 0) + '</strong><span>Sent · 30 days</span></div>' +
@@ -138,6 +175,46 @@ function renderNotificationManagement() {
             '<div class="fa-catalogue-row"><div><strong>' + notificationEscape(item.rule_key) + '</strong><p>' +
             notificationEscape(item.change_type + " · " + new Date(item.changed_at).toLocaleString("en-GB")) +
             '</p></div></div>').join("") || '<p class="fa-empty">No configuration changes yet.</p>') + '</div></section>';
+}
+
+
+async function saveGlobalNotificationQuietHours() {
+    if (!requireSystemAdminSession() || notificationManagementData?.preview_only) return;
+    const enabled = document.getElementById("notification-global-quiet-enabled")?.checked;
+    const start = document.getElementById("notification-global-quiet-start")?.value || null;
+    const end = document.getElementById("notification-global-quiet-end")?.value || null;
+    if (enabled && (!start || !end || start === end)) {
+        await appAlert("Choose a valid start and end time for quiet hours.", "Check quiet hours", "warning");
+        return;
+    }
+    const rules = (notificationManagementData.rules || []).filter(rule => !rule.protected);
+    for (const rule of rules) {
+        const { error } = await supabaseClient.rpc("save_notification_rule", {
+            p_system_admin_pin: currentSystemAdminPIN,
+            p_rule_key: rule.rule_key,
+            p_enabled: rule.enabled,
+            p_recipient_roles: rule.recipient_roles || [],
+            p_recipient_age_group_ids: rule.recipient_age_group_ids || [],
+            p_channel: rule.channel,
+            p_timing_mode: rule.timing_mode,
+            p_timing_offset_days: Number(rule.timing_offset_days || 0),
+            p_delivery_time: String(rule.delivery_time || "08:00").slice(0,5),
+            p_frequency_mode: rule.frequency_mode,
+            p_frequency_interval_days: Number(rule.frequency_interval_days || 0),
+            p_grouping_enabled: !!rule.grouping_enabled,
+            p_grouping_window_minutes: Number(rule.grouping_window_minutes || 0),
+            p_quiet_hours_enabled: !!enabled,
+            p_quiet_hours_start: enabled ? start : null,
+            p_quiet_hours_end: enabled ? end : null
+        });
+        if (error) {
+            await appAlert("Quiet hours could not be applied to every rule. " + error.message, "Save failed", "danger");
+            await loadNotificationManagement();
+            return;
+        }
+    }
+    await loadNotificationManagement();
+    await appAlert("Quiet hours updated for all non-critical notification rules.", "Settings updated", "success");
 }
 
 function setNotificationManagementFilter(value) {
