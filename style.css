@@ -1418,7 +1418,7 @@ input:focus,select:focus{border-color:#555;box-shadow:0 0 0 3px rgba(0,0,0,.08)}
 
 
 /* Optional save-to-account control on manually added children. */
-#availability-form .remember-child-option {
+#availability-form .child-card label.remember-child-option {
   display:flex;align-items:center;gap:9px;margin:0 0 12px;padding:10px 11px;
   border:1px solid #e4e7e4;border-radius:9px;background:#f8f9f8;
   color:#465149;font-size:11px;font-weight:700;
