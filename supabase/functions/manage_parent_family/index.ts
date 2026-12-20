@@ -204,26 +204,9 @@ Deno.serve(async(req)=>{
     .eq("id",childId).eq("owner_parent_id",Number(parent.id)).eq("active",true).maybeSingle();
    if(childError)throw new Error("Unable to verify child ownership");
    if(!child)return response({error:"You can only permanently remove children you originally added."},403);
-   const {data:submissions,error:submissionError}=await db.from("match_submissions")
-    .select("id").eq("family_id",familyId??-1);
-   if(submissionError)throw new Error("Unable to locate historical family responses");
-   const submissionIds=(submissions??[]).map((item:any)=>Number(item.id));
-   if(submissionIds.length){
-    const {error:anonymiseError}=await db.from("match_availability").update({child_name:"Anonymised child"})
-     .in("submission_id",submissionIds).eq("child_name",child.child_name).eq("age_group_id",Number(child.age_group_id));
-    if(anonymiseError)throw new Error("Unable to anonymise historical child responses");
-   }
-   if(!familyId){
-    const {data:personalSubmissions,error:personalError}=await db.from("match_submissions")
-     .select("id").eq("parent_name",parent.parent_name).is("family_id",null);
-    if(personalError)throw new Error("Unable to locate historical parent responses");
-    const ids=(personalSubmissions??[]).map((item:any)=>Number(item.id));
-    if(ids.length){
-     const {error:anonymiseError}=await db.from("match_availability").update({child_name:"Anonymised child"})
-      .in("submission_id",ids).eq("child_name",child.child_name).eq("age_group_id",Number(child.age_group_id));
-     if(anonymiseError)throw new Error("Unable to anonymise historical child responses");
-    }
-   }
+   const {error:anonymiseError}=await db.from("match_availability")
+    .update({child_name:"Anonymised child"}).eq("saved_child_id",childId);
+   if(anonymiseError)throw new Error("Unable to anonymise historical child responses");
    const {error:deleteError}=await db.from("match_parent_saved_children").delete()
     .eq("id",childId).eq("owner_parent_id",Number(parent.id));
    if(deleteError)throw new Error("Unable to permanently remove child details");
@@ -248,22 +231,11 @@ Deno.serve(async(req)=>{
     affectedSubmissions=data??[];
    }
    const submissionIds=affectedSubmissions.map((item:any)=>Number(item.id));
-   if(submissionIds.length){
-    for(const child of ownedChildren??[]){
-     // In a shared family, identical child name + age group may belong to
-     // another parent's independently-added child. Do not anonymise ambiguous
-     // history because match_availability has no saved-child foreign key.
-     if(familyId){
-      const {data:otherOwners,error:ownerCheckError}=await db.from("match_parent_saved_children")
-       .select("id").eq("family_id",familyId).neq("owner_parent_id",parentId)
-       .eq("child_name",child.child_name).eq("age_group_id",Number(child.age_group_id)).limit(1);
-      if(ownerCheckError)throw new Error("Unable to verify historical child ownership");
-      if((otherOwners??[]).length)continue;
-     }
-     const {error}=await db.from("match_availability").update({child_name:"Anonymised child"})
-      .in("submission_id",submissionIds).eq("child_name",child.child_name).eq("age_group_id",Number(child.age_group_id));
-     if(error)throw new Error("Unable to anonymise historical child names");
-    }
+   const ownedChildIds=(ownedChildren??[]).map((child:any)=>Number(child.id)).filter((id:number)=>Number.isInteger(id)&&id>0);
+   if(ownedChildIds.length){
+    const {error}=await db.from("match_availability").update({child_name:"Anonymised child"})
+     .in("saved_child_id",ownedChildIds);
+    if(error)throw new Error("Unable to anonymise historical child names");
    }
    const {error:childrenDeleteError}=await db.from("match_parent_saved_children").delete().eq("owner_parent_id",parentId);
    if(childrenDeleteError)throw new Error("Unable to remove children added by this parent");
