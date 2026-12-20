@@ -185,7 +185,9 @@ Deno.serve(async (req) => {
         (child.school_year === undefined || child.school_year === null ||
           child.school_year === "" ||
           (typeof child.school_year === "string" &&
-            /^(1[0-3]|[1-9])$/.test(child.school_year.trim())));
+            /^(1[0-3]|[1-9])$/.test(child.school_year.trim()))) &&
+        (child.saved_child_id === undefined || child.saved_child_id === null ||
+          (Number.isInteger(child.saved_child_id) && child.saved_child_id > 0));
     });
     const existingIds = children.filter((child: any) => child.id !== undefined && child.id !== null).map((child: any) => child.id);
     if (!validChildren || new Set(existingIds).size !== existingIds.length) {
@@ -203,6 +205,7 @@ Deno.serve(async (req) => {
               child_name: child.child_name.trim(),
               age_group_id: child.age_group_id,
               school_year: child.school_year ? child.school_year.trim() : null,
+              saved_child_id: child.saved_child_id ?? null,
               availability: child.availability,
             })),
       },
