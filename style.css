@@ -1121,6 +1121,55 @@ input:focus,select:focus{border-color:#555;box-shadow:0 0 0 3px rgba(0,0,0,.08)}
 }
 #parent-view-fixtures .parent-event-month.is-open .parent-month-chevron { transform:rotate(180deg); }
 #parent-view-fixtures .parent-event-month-list[hidden] { display:none !important; }
+
+/* Final parent event-card spacing: Fixtures and Home have different card structures. */
+/* Fixtures keeps its compact summary row; details remain indented beneath it. */
+#parent-view-fixtures .parent-event-month-list .event-card.panel {
+    padding:0 !important;
+}
+#parent-view-fixtures .parent-event-month-list .parent-event-summary {
+    margin:0 !important;
+    padding:5px 11px 7px !important;
+}
+#parent-view-fixtures .parent-event-month-list .parent-event-details {
+    padding:0 13px 12px 77px !important;
+}
+#parent-view-fixtures .parent-event-month-list .parent-event-details p {
+    margin:8px 0 0 !important;
+}
+
+/* Home cards are cloned with the summary button removed, so details own the spacing. */
+#parent-view-home #home-next-event .event-card.panel,
+#home-next-event .event-card.panel {
+    padding:0 !important;
+    margin:0 !important;
+}
+#parent-view-home #home-next-event .parent-event-details,
+#home-next-event .parent-event-details {
+    padding:10px 14px 12px !important;
+    border-top:0 !important;
+}
+#parent-view-home #home-next-event .parent-event-details p,
+#home-next-event .parent-event-details p {
+    margin:0 0 5px !important;
+}
+#parent-view-home #home-next-event .parent-event-details p:last-child,
+#home-next-event .parent-event-details p:last-child {
+    margin-bottom:0 !important;
+}
+@media(max-width:520px) {
+    #parent-view-fixtures .parent-event-month-list .parent-event-summary {
+        padding:4px 8px 6px !important;
+    }
+    #parent-view-fixtures .parent-event-month-list .parent-event-details {
+        padding:0 10px 10px 65px !important;
+    }
+    #parent-view-home #home-next-event .parent-event-details,
+    #home-next-event .parent-event-details {
+        padding:9px 12px 11px !important;
+    }
+}
+
 #parent-view-fixtures .parent-event-month[hidden] { display:none !important; }
 
 
