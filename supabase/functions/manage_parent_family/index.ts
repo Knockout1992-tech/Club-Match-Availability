@@ -264,6 +264,17 @@ Deno.serve(async(req)=>{
      .eq("family_id",familyId).neq("parent_access_id",parentId);
     if(error)throw new Error("Unable to inspect remaining family access");
     remainingMembers=data??[];
+    const {error:linkedByError}=await db.from("match_parent_family_members").update({linked_by_parent_id:null})
+     .eq("family_id",familyId).eq("linked_by_parent_id",parentId);
+    if(linkedByError)throw new Error("Unable to preserve family membership history");
+    const {data:familyRecord,error:familyRecordError}=await db.from("match_parent_families")
+     .select("created_by_parent_id").eq("id",familyId).single();
+    if(familyRecordError)throw new Error("Unable to inspect family ownership");
+    if(Number(familyRecord.created_by_parent_id)===parentId&&remainingMembers.length){
+     const {error:familyOwnerError}=await db.from("match_parent_families")
+      .update({created_by_parent_id:Number(remainingMembers[0].parent_access_id)}).eq("id",familyId);
+     if(familyOwnerError)throw new Error("Unable to transfer family ownership");
+    }
     const {error:memberDeleteError}=await db.from("match_parent_family_members").delete()
      .eq("family_id",familyId).eq("parent_access_id",parentId);
     if(memberDeleteError)throw new Error("Unable to remove this parent's family access");
@@ -291,10 +302,14 @@ Deno.serve(async(req)=>{
       .eq("family_id",familyId).eq("last_updated_by_parent_id",parentId);
      if(submissionUpdateError)throw new Error("Unable to anonymise historical response attribution");
     }
-    await db.from("match_parent_family_invitations").delete().eq("invited_by_parent_id",parentId);
-    await db.from("match_parent_family_invitations").update({accepted_by_parent_id:null}).eq("accepted_by_parent_id",parentId);
-    await db.from("match_parent_family_invites").delete().eq("invited_by_parent_id",parentId);
-    await db.from("match_parent_family_invites").update({accepted_by_parent_id:null}).eq("accepted_by_parent_id",parentId);
+    const {error:invitesDeleteError}=await db.from("match_parent_family_invitations").delete().eq("invited_by_parent_id",parentId);
+    if(invitesDeleteError)throw new Error("Unable to revoke invitations created by this parent");
+    const {error:invitesAcceptedError}=await db.from("match_parent_family_invitations").update({accepted_by_parent_id:null}).eq("accepted_by_parent_id",parentId);
+    if(invitesAcceptedError)throw new Error("Unable to anonymise invitation history");
+    const {error:legacyInvitesDeleteError}=await db.from("match_parent_family_invites").delete().eq("invited_by_parent_id",parentId);
+    if(legacyInvitesDeleteError)throw new Error("Unable to revoke legacy invitations");
+    const {error:legacyInvitesAcceptedError}=await db.from("match_parent_family_invites").update({accepted_by_parent_id:null}).eq("accepted_by_parent_id",parentId);
+    if(legacyInvitesAcceptedError)throw new Error("Unable to anonymise legacy invitation history");
    }else{
     const {error:submissionUpdateError}=await db.from("match_submissions").update({
      parent_name:"Former parent",parent_contact:null,last_updated_by_parent_id:null
