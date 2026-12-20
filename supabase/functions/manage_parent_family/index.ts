@@ -243,6 +243,7 @@ Deno.serve(async(req)=>{
    // where this parent is the recorded last editor, avoiding another parent's
    // independently linked saved-child records.
    const manualSubmissionIds=(affectedSubmissions??[])
+    .filter((item:any)=>!familyId||Number(item.last_updated_by_parent_id)===parentId)
     .map((item:any)=>Number(item.id))
     .filter((id:number)=>Number.isInteger(id)&&id>0);
    if(manualSubmissionIds.length){
