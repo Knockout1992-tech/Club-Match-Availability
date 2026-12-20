@@ -82,64 +82,100 @@ async function loadHome(name,pin=parentPin){
  }
 }
 function renderEvents(){
-hide();events.hidden=false;
-el("welcome-heading").textContent="Welcome back";
-const eventsList=el("events-list");if(!eventsList){showMessage("The parent calendar has not loaded correctly. Please refresh the page.",true);return;}eventsList.innerHTML="";
-el("events-empty").hidden=true;
-const calendar=window.parentCalendarEvents||[];
-const fixtureById=new Map((parentFixtures||[]).map(f=>[Number(f.id),f]));
-const linkedIds=new Set(calendar.map(e=>Number(e.fixture_id||e.fixture?.id)).filter(Boolean));
-const cards=[];
-calendar.forEach(e=>{
- const linkedFixture=e.fixture || fixtureById.get(Number(e.fixture_id)) || null;
- const fixtureToken=e.fixture_token || linkedFixture?.fixture_token || null;
- const f=linkedFixture ? {...linkedFixture,fixture_token:fixtureToken} : (fixtureToken ? {
-  id:Number(e.fixture_id || 0),
-  fixture_token:fixtureToken,
-  opposition:e.opposition || e.title,
-  fixture_date:e.event_date,
-  fixture_type:e.match_location==="away"?"away":"home",
-  kick_off_time:e.start_time,
-  venue:e.venue,
-  age_groups:e.age_groups || [],
-  submission:null
- } : null);
- const type=({training:"Training",match:e.match_location==="away"?"Away match":"Home match",other:"Other event",holiday:"Holiday / break",cancelled:"Cancelled"})[e.event_type]||"Club event";
- const age=(e.age_groups||[]).map(g=>g.display_name||g.age_group).join(", ");
- const title=e.event_type==="match"?(e.opposition||e.title):e.title;
- const canRespond=e.availability_enabled!==false&&e.event_type!=="holiday"&&e.event_type!=="cancelled"&&!!f?.fixture_token;
- const card=document.createElement("article");const eventClass=e.event_type==="match"?(e.match_location==="away"?"calendar-match-away":"calendar-match-home"):"calendar-"+e.event_type;card.className="panel event-card calendar-event "+eventClass;card.dataset.responseState=canRespond?(f.submission?"responded":"needed"):"none";card.dataset.eventDate=String(e.event_date||"");card.dataset.optionKey=String(e.event_date||"")+"|"+String(title||"").trim().toLowerCase();card.dataset.ageGroupKey=(e.age_groups||[]).map(g=>String(g.id||g.age_group_id||g.display_name||g.age_group||"").trim().toLowerCase()).sort().join("|");
- card.innerHTML='<p class="eyebrow">'+esc(type)+'</p><h2>'+esc(title)+'</h2><p><strong>'+date(e.event_date)+'</strong></p>'+
- (e.start_time?'<p>'+esc(e.start_time.slice(0,5))+(e.end_time?' – '+esc(e.end_time.slice(0,5)):'')+'</p>':'')+
- (e.venue?'<p>Venue: '+esc(e.venue)+'</p><p><a class="maps-link" href="'+esc(mapsUrl(e.venue))+'" target="_blank" rel="noopener">Open in Google Maps</a></p>':'')+
- (e.event_type==="holiday"?"":'<p class="event-groups">Age groups: '+esc(age||"—")+'</p>')+
- (e.notes?'<p>'+esc(e.notes)+'</p>':'')+
- (e.event_type==="holiday"?"":(e.event_type==="cancelled"?'<p class="response-status status-pending">Cancelled</p>':
-  (canRespond?'<p><span class="response-status '+availabilitySummary(f.submission).className+'">'+esc(availabilitySummary(f.submission).label)+'</span></p><button type="button">'+(f.submission?"View / update availability":"Submit availability")+'</button>':
-  '<p class="event-groups">'+(e.availability_enabled?"Availability link not yet available":"No availability requested")+'</p>')));
- if(canRespond)card.querySelector("button").addEventListener("click",()=>f.submission?editResponse(f,f.submission):newResponse(f));
- cards.push(card);
-});
-(parentFixtures||[]).filter(f=>!linkedIds.has(Number(f.id))).forEach(f=>{
- const sub=f.submission,card=document.createElement("article");card.className="panel event-card calendar-event "+(f.fixture_type==="away"?"calendar-match-away":"calendar-match-home");card.dataset.responseState=sub?"responded":"needed";card.dataset.eventDate=String(f.fixture_date||"");card.dataset.optionKey=String(f.fixture_date||"")+"|"+String(f.opposition||"").trim().toLowerCase();card.dataset.ageGroupKey=(f.age_groups||[]).map(g=>String(g.id||g.age_group_id||g.display_name||g.age_group||"").trim().toLowerCase()).sort().join("|");
- const ag=(f.age_groups||[]).map(g=>g.display_name||g.age_group).join(", ");
- card.innerHTML='<p class="eyebrow">'+(f.fixture_type==="home"?"Home fixture":"Away fixture")+'</p><h2>'+esc(f.opposition)+'</h2><p><strong>'+date(f.fixture_date)+'</strong></p>'+
- (f.kick_off_time?'<p>Kick-off: '+esc(f.kick_off_time.slice(0,5))+'</p>':"")+(f.venue?'<p>Venue: '+esc(f.venue)+'</p><p><a class="maps-link" href="'+esc(mapsUrl(f.venue))+'" target="_blank" rel="noopener">Open in Google Maps</a></p>':"")+
- '<p class="event-groups">Age groups: '+esc(ag||"—")+'</p><p><span class="response-status '+availabilitySummary(sub).className+'">'+esc(availabilitySummary(sub).label)+'</span></p><button type="button">'+(sub?"View / update response":"Submit availability")+'</button>';
- card.querySelector("button").addEventListener("click",()=>sub?editResponse(f,sub):newResponse(f));cards.push(card);
-});
-const optionGroups=new Map();
-cards.forEach(card=>{if(!card.dataset.optionKey)return;const group=optionGroups.get(card.dataset.optionKey)||[];group.push(card);optionGroups.set(card.dataset.optionKey,group);});
-optionGroups.forEach(group=>{const ageSets=new Set(group.map(card=>card.dataset.ageGroupKey));if(group.length>1&&ageSets.size>1)group.forEach(card=>{const ageLine=card.querySelector(".event-groups");if(ageLine)ageLine.classList.add("event-groups-different");});});
-cards.sort((a,b)=>Date.parse(a.dataset.eventDate+"T12:00:00")-Date.parse(b.dataset.eventDate+"T12:00:00"));
-parentHomeCards=cards;
-cards.forEach(card=>el("events-list").appendChild(card));
+ hide();events.hidden=false;
+ el("welcome-heading").textContent="Welcome back";
+ const eventsList=el("events-list");if(!eventsList){showMessage("The parent calendar has not loaded correctly. Please refresh the page.",true);return;}eventsList.innerHTML="";
+ el("events-empty").hidden=true;
+ const calendar=window.parentCalendarEvents||[];
+ const fixtureById=new Map((parentFixtures||[]).map(f=>[Number(f.id),f]));
+ const linkedIds=new Set(calendar.map(e=>Number(e.fixture_id||e.fixture?.id)).filter(Boolean));
+ const cards=[];
+ const makeCard=(e,f,fixtureOnly=false)=>{
+  const type=fixtureOnly?(f.fixture_type==="away"?"Away match":"Home match"):({training:"Training",match:e.match_location==="away"?"Away match":"Home match",other:"Other event",holiday:"Holiday / break",cancelled:"Cancelled"})[e.event_type]||"Club event";
+  const ageGroups=fixtureOnly?(f.age_groups||[]):(e.age_groups||[]);
+  const age=ageGroups.map(g=>g.display_name||g.age_group).filter(Boolean).join(", ");
+  const title=fixtureOnly?f.opposition:(e.event_type==="match"?(e.opposition||e.title):e.title);
+  const eventDate=fixtureOnly?f.fixture_date:e.event_date;
+  const startTime=fixtureOnly?f.kick_off_time:e.start_time;
+  const endTime=fixtureOnly?"":e.end_time;
+  const venue=fixtureOnly?f.venue:e.venue;
+  const notes=fixtureOnly?"":e.notes;
+  const eventType=fixtureOnly?"match":e.event_type;
+  const canRespond=fixtureOnly?!!f.fixture_token:(e.availability_enabled!==false&&!["holiday","cancelled"].includes(e.event_type)&&!!f?.fixture_token);
+  const submission=f?.submission||null;
+  const eventClass=eventType==="match"?(fixtureOnly?(f.fixture_type==="away"?"calendar-match-away":"calendar-match-home"):(e.match_location==="away"?"calendar-match-away":"calendar-match-home")):"calendar-"+eventType;
+  const card=document.createElement("article");
+  card.className="panel event-card calendar-event "+eventClass;
+  card.dataset.responseState=canRespond?(submission?"responded":"needed"):"none";
+  card.dataset.eventDate=String(eventDate||"");
+  card.dataset.eventTime=String(startTime||"");
+  card.dataset.optionKey=String(eventDate||"")+"|"+String(title||"").trim().toLowerCase();
+  card.dataset.ageGroupKey=ageGroups.map(g=>String(g.id||g.age_group_id||g.display_name||g.age_group||"").trim().toLowerCase()).sort().join("|");
+  const summaryLabel=eventType==="match"?(eventClass==="calendar-match-away"?"AWAY FIXTURE":"HOME FIXTURE"):type.toUpperCase();
+  const status=canRespond?availabilitySummary(submission):null;
+  const summaryStatus=eventType==="cancelled"?"Cancelled":(eventType==="holiday"?"":(status?.label||"Response needed"));
+  const details='<div class="parent-event-details" hidden>'+
+   '<p><strong>'+date(eventDate)+'</strong></p>'+
+   (startTime?'<p>'+esc(startTime.slice(0,5))+(endTime?' – '+esc(endTime.slice(0,5)):'')+'</p>':'')+
+   (venue?'<p>Venue: '+esc(venue)+'</p><p><a class="maps-link" href="'+esc(mapsUrl(venue))+'" target="_blank" rel="noopener">Open in Google Maps</a></p>':'')+
+   (eventType==="holiday"?"":'<p class="event-groups">Age groups: '+esc(age||"—")+'</p>')+
+   (notes?'<p>'+esc(notes)+'</p>':'')+
+   (eventType==="holiday"?"":(eventType==="cancelled"?'<p class="response-status status-pending">Cancelled</p>':
+    (canRespond?'<p><span class="response-status '+status.className+'">'+esc(status.label)+'</span></p><button class="parent-event-response" type="button">'+(submission?"View / update availability":"Submit availability")+'</button>':
+    '<p class="event-groups">'+(fixtureOnly||e.availability_enabled?"Availability link not yet available":"No availability requested")+'</p>')))+'</div>';
+  card.innerHTML='<button type="button" class="parent-event-summary" aria-expanded="false"><span class="parent-event-date">'+esc(new Date(String(eventDate)+"T12:00:00").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"}))+'</span><span class="parent-event-heading"><span class="parent-event-kind">'+esc(summaryLabel)+'</span><strong>'+esc(title||"Club event")+'</strong><small>'+esc(age||"All age groups")+'</small></span><span class="parent-event-summary-end">'+(summaryStatus?'<span class="parent-event-mini-status">'+esc(summaryStatus)+'</span>':"")+'<span class="parent-event-chevron" aria-hidden="true">⌄</span></span></button>'+details;
+  const toggle=card.querySelector(".parent-event-summary");
+  toggle.addEventListener("click",()=>{const panel=card.querySelector(".parent-event-details"),opening=panel.hidden;panel.hidden=!opening;toggle.setAttribute("aria-expanded",String(opening));card.classList.toggle("is-expanded",opening);});
+  if(canRespond)card.querySelector(".parent-event-response")?.addEventListener("click",()=>submission?editResponse(f,submission):newResponse(f));
+  cards.push(card);
+ };
+ calendar.forEach(e=>{
+  const linkedFixture=e.fixture||fixtureById.get(Number(e.fixture_id))||null;
+  const fixtureToken=e.fixture_token||linkedFixture?.fixture_token||null;
+  const f=linkedFixture?{...linkedFixture,fixture_token:fixtureToken}:(fixtureToken?{
+   id:Number(e.fixture_id||0),fixture_token:fixtureToken,opposition:e.opposition||e.title,
+   fixture_date:e.event_date,fixture_type:e.match_location==="away"?"away":"home",
+   kick_off_time:e.start_time,venue:e.venue,age_groups:e.age_groups||[],submission:null
+  }:null);
+  makeCard(e,f,false);
+ });
+ (parentFixtures||[]).filter(f=>!linkedIds.has(Number(f.id))).forEach(f=>makeCard(null,f,true));
+ const optionGroups=new Map();
+ cards.forEach(card=>{if(!card.dataset.optionKey)return;const group=optionGroups.get(card.dataset.optionKey)||[];group.push(card);optionGroups.set(card.dataset.optionKey,group);});
+ optionGroups.forEach(group=>{const ageSets=new Set(group.map(card=>card.dataset.ageGroupKey));if(group.length>1&&ageSets.size>1)group.forEach(card=>{const ageLine=card.querySelector(".parent-event-details .event-groups");if(ageLine)ageLine.classList.add("event-groups-different");});});
+ cards.sort((a,b)=>Date.parse(a.dataset.eventDate+"T12:00:00")-Date.parse(b.dataset.eventDate+"T12:00:00")||String(a.dataset.eventTime).localeCompare(String(b.dataset.eventTime)));
+ const months=new Map();
+ cards.forEach(card=>{const key=String(card.dataset.eventDate||"").slice(0,7);if(!months.has(key))months.set(key,[]);months.get(key).push(card);});
+ months.forEach((items,key)=>{
+  const [year,month]=key.split("-").map(Number);
+  const label=new Date(year,month-1,1).toLocaleDateString("en-GB",{month:"long",year:"numeric"});
+  const section=document.createElement("section");section.className="parent-event-month";
+  section.dataset.monthSection=key;
+  section.innerHTML='<div class="parent-event-month-heading"><strong>'+esc(label)+'</strong><span>'+items.length+' '+(items.length===1?"event":"events")+'</span></div><div class="parent-event-month-list"></div>';
+  const list=section.querySelector(".parent-event-month-list");
+  items.forEach(card=>list.appendChild(card));
+  eventsList.appendChild(section);
+ });
+ parentHomeCards=cards;
  const preview=el("home-next-event");
- if(preview){preview.innerHTML="";if(cards.length){const next=cards[0].cloneNode(true);const originalButton=cards[0].querySelector("button");const previewButton=next.querySelector("button");if(previewButton&&originalButton)previewButton.addEventListener("click",()=>originalButton.click());preview.appendChild(next);}else preview.innerHTML='<div class="empty-next-up">No upcoming events just yet. Check back soon!</div>';}
-const needed=cards.filter(c=>c.dataset.responseState==="needed").length;
-const responded=cards.filter(c=>c.dataset.responseState==="responded").length;
-const summary=el("home-summary");if(!summary){showMessage("The parent calendar summary has not loaded correctly. Please refresh the page.",true);return;}summary.innerHTML='<div class="summary-item"><strong>'+cards.length+'</strong><span>Events</span></div><div class="summary-item"><strong>'+needed+'</strong><span>Need response</span></div><div class="summary-item"><strong>'+responded+'</strong><span>Responses recorded</span></div>';
-applyEventFilter();
+ if(preview){
+  preview.innerHTML="";
+  if(cards.length){
+   const next=cards[0].cloneNode(true);
+   const details=next.querySelector(".parent-event-details");if(details)details.hidden=false;
+   next.classList.add("is-expanded");
+   next.querySelector(".parent-event-summary")?.remove();
+   const originalButton=cards[0].querySelector(".parent-event-response");
+   const previewButton=next.querySelector(".parent-event-response");
+   if(previewButton&&originalButton)previewButton.addEventListener("click",()=>originalButton.click());
+   preview.appendChild(next);
+  }else preview.innerHTML='<div class="empty-next-up">No upcoming events just yet. Check back soon!</div>';
+ }
+ const needed=cards.filter(c=>c.dataset.responseState==="needed").length;
+ const responded=cards.filter(c=>c.dataset.responseState==="responded").length;
+ const summary=el("home-summary");if(!summary){showMessage("The parent calendar summary has not loaded correctly. Please refresh the page.",true);return;}
+ summary.innerHTML='<div class="summary-item"><strong>'+cards.length+'</strong><span>Events</span></div><div class="summary-item"><strong>'+needed+'</strong><span>Need response</span></div><div class="summary-item"><strong>'+responded+'</strong><span>Responses recorded</span></div>';
+ applyEventFilter();
  setParentTab("home");
 }
 function setParentTab(tab){
