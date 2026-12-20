@@ -137,6 +137,7 @@ Deno.serve(async (req) => {
         .from("match_availability")
         .select(`
           id,
+          saved_child_id,
           child_name,
           age_group_id,
           school_year,
