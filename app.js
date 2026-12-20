@@ -243,7 +243,7 @@ async function addSavedChild(){
  catch(error){showSavedChildFeedback(error.message||"Unable to save child.");}
  finally{button.disabled=false;button.textContent="Save child";}
 }
-async function submitSavedChildChoice(child,availability,button){
+async function submitSavedChildChoice(child,availability,button,rememberChild=false){
  const row=button.closest(".saved-child-choice")||button.closest(".child-card");
  const buttons=[...row.querySelectorAll("button")],original=button.textContent;
  buttons.forEach(item=>item.disabled=true);button.textContent="Submitting…";
@@ -280,7 +280,22 @@ async function submitSavedChildChoice(child,availability,button){
    status.className="saved-child-added status-"+availability;status.textContent=responseLabel;
    if(!status.parentNode)row.querySelector(".saved-child-choice-actions").appendChild(status);
   }
-  clearFormFeedback();
+  if(rememberChild){
+   const alreadySaved=savedChildren.some(item=>String(item.child_name).trim().toLowerCase()===payload.child_name.toLowerCase()&&Number(item.age_group_id)===payload.age_group_id);
+   if(!alreadySaved){
+    try{
+     await post(URLS.family,{action:"add_child",child_name:payload.child_name,age_group_id:payload.age_group_id,school_year:payload.school_year||""});
+     await refreshSavedChildren();
+     showFormFeedback("Availability saved and child remembered in Account > Manage children.");
+    }catch(saveError){
+     showFormFeedback("Availability saved, but the child could not be added to Account > Manage children. You can add them from your Account.");
+    }
+   }else{
+    showFormFeedback("Availability saved. This child is already in Account > Manage children.");
+   }
+  }else{
+   clearFormFeedback();
+  }
  }catch(error){if(mode==="edit"&&!activeLockToken){try{const retryLock=makeLockToken();await post(URLS.manage,{action:"lock",edit_token:editToken,lock_token:retryLock});activeLockToken=retryLock;editLockLost=false;startLockHeartbeat();}catch(lockError){editLockLost=true;}}showFormFeedback(error.message||"Unable to record availability. Please try again.");}
  finally{buttons.forEach(item=>item.disabled=false);button.textContent=original;if(ownsLock&&lockToken&&editToken){try{await post(URLS.manage,{action:"unlock",edit_token:editToken,lock_token:lockToken});}catch(error){/* The atomic update consumes the lock on success. */}}}
 }
@@ -360,12 +375,12 @@ function addChild(child=null){
  const card=document.createElement("div");card.className="child-card";card.dataset.id=mode==="edit"?(child?.id||""):"";
  const locked=mode==="edit"&&!!child?.id,schoolYear=String(child?.school_year||"").match(/[0-9]+/)?.[0]||"",current=String(child?.availability||"").toLowerCase();
  const label={available:"Available",unavailable:"Unavailable",unsure:"Unsure"}[current]||"";
- card.innerHTML='<div class="child-card-heading"><h3>'+(locked?esc(child?.child_name||"Child"):'Add a child')+'</h3>'+(locked?'':'<button type="button" class="remove-child" aria-label="Remove this child">Remove</button>')+'</div><div class="form-group"><label>Child&#39;s full name</label><input class="child-name" maxlength="100" required value="'+esc(child?.child_name||"")+'" '+(locked?'readonly':'')+'></div><div class="form-group"><label>Age group</label><select class="child-group" required '+(locked?'disabled':'')+'><option value="">Select age group</option>'+opts+'</select></div><div class="form-group"><label>School year (optional)</label><input class="child-year" type="number" inputmode="numeric" min="1" max="13" step="1" placeholder="Optional" value="'+esc(schoolYear)+'" '+(locked?'readonly':'')+'></div>'+(label?'':'<p class="saved-child-prompt">Choose availability to '+(locked?'update':'submit')+' this child</p>')+'<div class="saved-child-choice-actions">'+['available','unavailable','unsure'].map(value=>'<button type="button" class="availability-choice availability-'+value+(current===value?' is-selected':'')+'" data-manual-availability="'+value+'">'+({available:"Available",unavailable:"Unavailable",unsure:"Unsure"}[value])+'</button>').join("")+'</div>';
+ card.innerHTML='<div class="child-card-heading"><h3>'+(locked?esc(child?.child_name||"Child"):'Add a child')+'</h3>'+(locked?'':'<button type="button" class="remove-child" aria-label="Remove this child">Remove</button>')+'</div><div class="form-group"><label>Child&#39;s full name</label><input class="child-name" maxlength="100" required value="'+esc(child?.child_name||"")+'" '+(locked?'readonly':'')+'></div><div class="form-group"><label>Age group</label><select class="child-group" required '+(locked?'disabled':'')+'><option value="">Select age group</option>'+opts+'</select></div><div class="form-group"><label>School year (optional)</label><input class="child-year" type="number" inputmode="numeric" min="1" max="13" step="1" placeholder="Optional" value="'+esc(schoolYear)+'" '+(locked?'readonly':'')+'></div>'+(!locked?'<label class="remember-child-option"><input type="checkbox" class="remember-child-checkbox"> Remember this child in Account &gt; Manage children</label>':'')+(label?'':'<p class="saved-child-prompt">Choose availability to '+(locked?'update':'submit')+' this child</p>')+'<div class="saved-child-choice-actions">'+['available','unavailable','unsure'].map(value=>'<button type="button" class="availability-choice availability-'+value+(current===value?' is-selected':'')+'" data-manual-availability="'+value+'">'+({available:"Available",unavailable:"Unavailable",unsure:"Unsure"}[value])+'</button>').join("")+'</div>';
  const rm=card.querySelector(".remove-child");if(rm)rm.onclick=()=>card.remove();
  card.querySelectorAll("[data-manual-availability]").forEach(button=>button.addEventListener("click",()=>{
   const name=card.querySelector(".child-name").value.trim(),groupId=Number(card.querySelector(".child-group").value),year=card.querySelector(".child-year").value.trim();
   if(!name||!groupId||(year!==""&&!/^(1[0-3]|[1-9])$/.test(year))){showFormFeedback("Enter the child's name, age group and a valid school year.");return;}
-  submitSavedChildChoice({id:locked?Number(card.dataset.id):undefined,child_name:name,age_group_id:groupId,school_year:year||null},button.dataset.manualAvailability,button);
+  submitSavedChildChoice({id:locked?Number(card.dataset.id):undefined,child_name:name,age_group_id:groupId,school_year:year||null},button.dataset.manualAvailability,button,!!card.querySelector(".remember-child-checkbox")?.checked);
  }));
  childrenBox.appendChild(card);
 }
