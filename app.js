@@ -25,7 +25,7 @@ function mapsUrl(address){
 }
 function hide(){[loading,home,events,fixtureBox,formBox,message,successModal].forEach(x=>x.hidden=true);}
 function showAvailability(){availabilityReturnTab=activeParentTab;hide();events.hidden=false;document.querySelectorAll(".parent-view").forEach(view=>view.hidden=true);formBox.hidden=false;const summary=el("availability-event-summary");if(summary&&activeFixture){const parts=[activeFixture.opposition,date(activeFixture.fixture_date),activeFixture.fixture_type==="home"?"Home":"Away"];if(activeFixture.kick_off_time)parts.push(activeFixture.kick_off_time.slice(0,5));summary.textContent=parts.filter(Boolean).join(" · ");summary.hidden=false;}else if(summary){summary.hidden=true;summary.textContent="";}document.querySelectorAll("[data-parent-tab]").forEach(button=>{const active=button.dataset.parentTab==="fixtures";button.classList.toggle("active",active);if(active)button.setAttribute("aria-current","page");else button.removeAttribute("aria-current");});window.scrollTo({top:0,behavior:"instant"});}
-function showFormFeedback(text){const box=el("form-feedback");box.textContent=text;box.hidden=false;}
+function showFormFeedback(text,type="error"){const box=el("form-feedback");box.textContent=text;box.classList.toggle("is-success",type==="success");box.classList.toggle("is-error",type!=="success");box.hidden=false;}
 function showSuccessPopup(text){el("success-message-text").textContent=text;successModal.hidden=false;el("success-ok").focus();}
 let actionModalCallback=null;
 function showActionModal({eyebrow="CONFIRM ACTION",title,message,confirmLabel="Confirm",danger=false,requireText="",inputLabel="Type to confirm",onConfirm}){
@@ -339,12 +339,12 @@ async function submitSavedChildChoice(child,availability,button,rememberChild=fa
     try{
      await post(URLS.family,{action:"add_child",child_name:payload.child_name,age_group_id:payload.age_group_id,school_year:payload.school_year||""});
      await refreshSavedChildren();
-     showFormFeedback("Availability saved and child remembered in Account > Manage children.");
+     showFormFeedback("Availability saved and child remembered in Account > Manage children.","success");
     }catch(saveError){
      showFormFeedback("Availability saved, but the child could not be added to Account > Manage children. You can add them from your Account.");
     }
    }else{
-    showFormFeedback("Availability saved. This child is already in Account > Manage children.");
+    showFormFeedback("Availability saved. This child is already in Account > Manage children.","success");
    }
   }else{
    clearFormFeedback();

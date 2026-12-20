@@ -283,7 +283,9 @@ footer {
 
 
 /* Parent form feedback and calendar event colours */
-.form-feedback{padding:11px 13px;margin:10px 0 14px;border-radius:9px;background:#f8d7da;color:#842029;font-size:14px;font-weight:600}
+.form-feedback{padding:11px 13px;margin:10px 0 14px;border-radius:9px;font-size:14px;font-weight:600}
+.form-feedback.is-error{background:#f8d7da;color:#842029}
+.form-feedback.is-success{background:#d1e7dd;color:#0f5132}
 .calendar-match-home{border-left-color:#198754}
 .calendar-match-away{border-left-color:#0d6efd}
 /* Keep each parent-card heading in the same colour as its side stripe. */
