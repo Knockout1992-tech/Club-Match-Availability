@@ -1,2 +1,2 @@
-Smart Notification Management preview build trigger. Includes a direct sample-only preview page at /notification-preview.html so reviewers do not need to pass the app access screen.
-Preview refresh trigger: 2026-12-20T19:05Z
+Smart Notification Management preview refresh: corrected charcoal ring counters and visible global quiet-hours panel. Direct path /notification-preview.html. Sample-only.
+Refresh: 2026-12-20T19:15Z
