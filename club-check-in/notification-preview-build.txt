@@ -1,1 +1,1 @@
-Smart Notification Management preview build trigger. Sample-only static UI; no live settings or production database access. Preview project production deployments are disabled. Revision 2.
+Smart Notification Management preview build trigger. Latest System Admin navigation syntax fix included.
