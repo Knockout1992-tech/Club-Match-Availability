@@ -2,7 +2,7 @@ const BASE="https://muxxlewtqhpckhoqeinn.supabase.co/functions/v1/";
 const URLS={fixture:BASE+"get_fixture",submit:BASE+"submit_availability",home:BASE+"parent_home",manage:BASE+"manage_submission",family:BASE+"manage_parent_family",calendar:BASE+"parent_calendar"};
 const params=new URLSearchParams(location.search);let fixtureToken=params.get("fixture"),groups=[],parentName="",parentPin="",mode="new",activeFixture=null,activeSubmission=null,parentFixtures=[],parentHomeCards=[],activeEventFilter="all";
 let lockHeartbeatTimer=null,activeLockToken=null,editLockLost=false,familyInviteToken=params.get("family_invite");
-let activeParentTab="home",availabilityReturnTab="home",savedChildren=[],activeAgeGroups=[];
+let activeParentTab="home",availabilityReturnTab="home",savedChildren=[],activeAgeGroups=[],currentParentId=null;
 const el=id=>document.getElementById(id);
 const loading=el("loading"),home=el("parent-home"),events=el("events-section"),fixtureBox=el("fixture"),formBox=el("availability-form"),message=el("message"),childrenBox=el("children"),successModal=el("success-modal");
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));}
@@ -24,7 +24,7 @@ function mapsUrl(address){
  return value?"https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(value):"";
 }
 function hide(){[loading,home,events,fixtureBox,formBox,message,successModal].forEach(x=>x.hidden=true);}
-function showAvailability(){availabilityReturnTab=activeParentTab;hide();events.hidden=false;document.querySelectorAll(".parent-view").forEach(view=>view.hidden=true);formBox.hidden=false;document.querySelectorAll("[data-parent-tab]").forEach(button=>{const active=button.dataset.parentTab==="fixtures";button.classList.toggle("active",active);if(active)button.setAttribute("aria-current","page");else button.removeAttribute("aria-current");});window.scrollTo({top:0,behavior:"instant"});}
+function showAvailability(){availabilityReturnTab=activeParentTab;hide();events.hidden=false;document.querySelectorAll(".parent-view").forEach(view=>view.hidden=true);formBox.hidden=false;const summary=el("availability-event-summary");if(summary&&activeFixture){const parts=[activeFixture.opposition,date(activeFixture.fixture_date),activeFixture.fixture_type==="home"?"Home":"Away"];if(activeFixture.kick_off_time)parts.push(activeFixture.kick_off_time.slice(0,5));summary.textContent=parts.filter(Boolean).join(" · ");summary.hidden=false;}else if(summary){summary.hidden=true;summary.textContent="";}document.querySelectorAll("[data-parent-tab]").forEach(button=>{const active=button.dataset.parentTab==="fixtures";button.classList.toggle("active",active);if(active)button.setAttribute("aria-current","page");else button.removeAttribute("aria-current");});window.scrollTo({top:0,behavior:"instant"});}
 function showFormFeedback(text){const box=el("form-feedback");box.textContent=text;box.hidden=false;}
 function showSuccessPopup(text){el("success-message-text").textContent=text;successModal.hidden=false;el("success-ok").focus();}
 function clearFormFeedback(){const box=el("form-feedback");box.textContent="";box.hidden=true;}
@@ -40,6 +40,7 @@ async function loadHome(name,pin=parentPin){
   let r=await post(URLS.home,{parent_name:requestedName,parent_pin:pin});
   parentName=requestedName;
   parentPin=pin;
+  currentParentId=Number(r.parent_access_id||r.parent_id||r.parent?.id||0)||null;
   el("change-name").hidden=false;
   if(familyInviteToken){
    const inviteToken=familyInviteToken;
@@ -120,10 +121,11 @@ function renderEvents(){
    (venue?'<p>Venue: '+esc(venue)+'</p><p><a class="maps-link" href="'+esc(mapsUrl(venue))+'" target="_blank" rel="noopener">Open in Google Maps</a></p>':'')+
    (eventType==="holiday"?"":'<p class="event-groups">Age groups: '+esc(age||"—")+'</p>')+
    (notes?'<p>'+esc(notes)+'</p>':'')+
+   (canRespond&&submission?'<p class="home-response-status"><span class="response-status '+status.className+'">'+esc(status.label)+'</span></p>':'')+
    (eventType==="holiday"?"":(eventType==="cancelled"?'<p class="response-status status-pending">Cancelled</p>':
-    (canRespond?'<p><span class="response-status '+status.className+'">'+esc(status.label)+'</span></p><button class="parent-event-response" type="button">'+(submission?"View / update availability":"Submit availability")+'</button>':
+    (canRespond?'<button class="parent-event-response" type="button">'+(submission?"View / update availability":"Submit availability")+'</button>':
     '<p class="event-groups">'+(fixtureOnly||e.availability_enabled?"Availability link not yet available":"No availability requested")+'</p>')))+'</div>';
-  card.innerHTML='<button type="button" class="parent-event-summary" aria-expanded="false"><span class="parent-event-date">'+esc(new Date(String(eventDate)+"T12:00:00").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"}))+'</span><span class="parent-event-heading"><span class="parent-event-kind">'+esc(summaryLabel)+'</span><strong>'+esc(title||"Club event")+'</strong><small>'+esc(age||"All age groups")+'</small></span><span class="parent-event-summary-end">'+(summaryStatus?'<span class="parent-event-mini-status">'+esc(summaryStatus)+'</span>':"")+'<span class="parent-event-chevron" aria-hidden="true">⌄</span></span></button>'+details;
+  card.innerHTML='<button type="button" class="parent-event-summary" aria-expanded="false"><span class="parent-event-date">'+esc(new Date(String(eventDate)+"T12:00:00").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"}))+'</span><span class="parent-event-heading"><span class="parent-event-kind">'+esc(summaryLabel)+'</span><strong>'+esc(title||"Club event")+'</strong><small>'+esc(age||"All age groups")+'</small></span><span class="parent-event-summary-end">'+(summaryStatus?'<span class="parent-event-mini-status '+(status?.className||"")+(eventType==="cancelled"?" status-pending":"")+'">'+esc(summaryStatus)+'</span>':"")+'<span class="parent-event-chevron" aria-hidden="true">⌄</span></span></button>'+details;
   const toggle=card.querySelector(".parent-event-summary");
   toggle.addEventListener("click",()=>{const panel=card.querySelector(".parent-event-details"),opening=panel.hidden;panel.hidden=!opening;toggle.setAttribute("aria-expanded",String(opening));card.classList.toggle("is-expanded",opening);});
   if(canRespond)card.querySelector(".parent-event-response")?.addEventListener("click",()=>submission?editResponse(f,submission):newResponse(f));
@@ -207,9 +209,19 @@ function renderSavedChildren(){
  host.innerHTML=savedChildren.map(child=>{
   const group=activeAgeGroups.find(g=>Number(g.id)===Number(child.age_group_id));
   const label=group?.display_name||group?.age_group||"Age group";
-  return '<div class="saved-child-row"><div class="saved-child-details"><strong>'+esc(child.child_name)+'</strong><span>'+esc(label)+(child.school_year?' · School year '+esc(child.school_year):'')+'</span></div><span class="saved-child-source">'+(child.family_id?'Family':'Personal')+'</span><button type="button" class="family-small-button secondary-button" data-edit-saved-child="'+Number(child.id)+'">Edit</button></div>';
+  const owned=Number(child.owner_parent_id)===Number(currentParentId);
+  return '<div class="saved-child-row"><div class="saved-child-details"><strong>'+esc(child.child_name)+'</strong><span>'+esc(label)+(child.school_year?' · School year '+esc(child.school_year):'')+'</span></div><span class="saved-child-source">'+(owned?'Added by you':'Shared with you')+'</span>'+(owned?'<button type="button" class="family-small-button secondary-button" data-edit-saved-child="'+Number(child.id)+'">Edit</button><button type="button" class="family-small-button red-button" data-delete-saved-child="'+Number(child.id)+'">Permanently Remove</button>':'')+'</div>';
  }).join("");
  host.querySelectorAll("[data-edit-saved-child]").forEach(button=>button.addEventListener("click",()=>openSavedChildEditor(Number(button.dataset.editSavedChild))));
+ host.querySelectorAll("[data-delete-saved-child]").forEach(button=>button.addEventListener("click",()=>deleteSavedChild(Number(button.dataset.deleteSavedChild),button)));
+}
+async function deleteSavedChild(childId,button){
+ const child=savedChildren.find(item=>Number(item.id)===childId);
+ if(!child||Number(child.owner_parent_id)!==Number(currentParentId))return;
+ if(!confirm('Permanently remove '+child.child_name+' from your saved children?\n\nTheir name will be anonymised in historical fixture responses. The recorded availability responses will remain. This cannot be undone.'))return;
+ const original=button.textContent;button.disabled=true;button.textContent="Removing…";
+ try{await post(URLS.family,{action:"delete_child",child_id:childId});await refreshSavedChildren();showSavedChildFeedback("Child permanently removed. Historical responses have been retained with the name anonymised.");}
+ catch(error){showSavedChildFeedback(error.message||"Unable to remove child.");button.disabled=false;button.textContent=original;}
 }
 function openSavedChildEditor(childId){
  const child=savedChildren.find(item=>Number(item.id)===childId);if(!child)return;
@@ -242,7 +254,7 @@ async function addSavedChild(){
  catch(error){showSavedChildFeedback(error.message||"Unable to save child.");}
  finally{button.disabled=false;button.textContent="Save child";}
 }
-async function submitSavedChildChoice(child,availability,button){
+async function submitSavedChildChoice(child,availability,button,rememberChild=false){
  const row=button.closest(".saved-child-choice")||button.closest(".child-card");
  const buttons=[...row.querySelectorAll("button")],original=button.textContent;
  buttons.forEach(item=>item.disabled=true);button.textContent="Submitting…";
@@ -279,7 +291,22 @@ async function submitSavedChildChoice(child,availability,button){
    status.className="saved-child-added status-"+availability;status.textContent=responseLabel;
    if(!status.parentNode)row.querySelector(".saved-child-choice-actions").appendChild(status);
   }
-  clearFormFeedback();
+  if(rememberChild){
+   const alreadySaved=savedChildren.some(item=>String(item.child_name).trim().toLowerCase()===payload.child_name.toLowerCase()&&Number(item.age_group_id)===payload.age_group_id);
+   if(!alreadySaved){
+    try{
+     await post(URLS.family,{action:"add_child",child_name:payload.child_name,age_group_id:payload.age_group_id,school_year:payload.school_year||""});
+     await refreshSavedChildren();
+     showFormFeedback("Availability saved and child remembered in Account > Manage children.");
+    }catch(saveError){
+     showFormFeedback("Availability saved, but the child could not be added to Account > Manage children. You can add them from your Account.");
+    }
+   }else{
+    showFormFeedback("Availability saved. This child is already in Account > Manage children.");
+   }
+  }else{
+   clearFormFeedback();
+  }
  }catch(error){if(mode==="edit"&&!activeLockToken){try{const retryLock=makeLockToken();await post(URLS.manage,{action:"lock",edit_token:editToken,lock_token:retryLock});activeLockToken=retryLock;editLockLost=false;startLockHeartbeat();}catch(lockError){editLockLost=true;}}showFormFeedback(error.message||"Unable to record availability. Please try again.");}
  finally{buttons.forEach(item=>item.disabled=false);button.textContent=original;if(ownsLock&&lockToken&&editToken){try{await post(URLS.manage,{action:"unlock",edit_token:editToken,lock_token:lockToken});}catch(error){/* The atomic update consumes the lock on success. */}}}
 }
@@ -359,12 +386,12 @@ function addChild(child=null){
  const card=document.createElement("div");card.className="child-card";card.dataset.id=mode==="edit"?(child?.id||""):"";
  const locked=mode==="edit"&&!!child?.id,schoolYear=String(child?.school_year||"").match(/[0-9]+/)?.[0]||"",current=String(child?.availability||"").toLowerCase();
  const label={available:"Available",unavailable:"Unavailable",unsure:"Unsure"}[current]||"";
- card.innerHTML='<div class="child-card-heading"><h3>'+(locked?esc(child?.child_name||"Child"):'Add a child')+'</h3>'+(locked?'':'<button type="button" class="remove-child" aria-label="Remove this child">Remove</button>')+'</div><div class="form-group"><label>Child&#39;s full name</label><input class="child-name" maxlength="100" required value="'+esc(child?.child_name||"")+'" '+(locked?'readonly':'')+'></div><div class="form-group"><label>Age group</label><select class="child-group" required '+(locked?'disabled':'')+'><option value="">Select age group</option>'+opts+'</select></div><div class="form-group"><label>School year (optional)</label><input class="child-year" type="number" inputmode="numeric" min="1" max="13" step="1" placeholder="Optional" value="'+esc(schoolYear)+'" '+(locked?'readonly':'')+'></div>'+(label?'<p class="saved-child-current status-'+current+'">Response: '+label+'</p>':'<p class="saved-child-prompt">Choose availability to '+(locked?'update':'submit')+' this child</p>')+'<div class="saved-child-choice-actions">'+['available','unavailable','unsure'].map(value=>'<button type="button" class="availability-choice availability-'+value+(current===value?' is-selected':'')+'" data-manual-availability="'+value+'">'+({available:"Available",unavailable:"Unavailable",unsure:"Unsure"}[value])+'</button>').join("")+'</div>';
+ card.innerHTML='<div class="child-card-heading"><h3>'+(locked?esc(child?.child_name||"Child"):'Add a child')+'</h3>'+(locked?'':'<button type="button" class="remove-child" aria-label="Remove this child">Remove</button>')+'</div><div class="form-group"><label>Child&#39;s full name</label><input class="child-name" maxlength="100" required value="'+esc(child?.child_name||"")+'" '+(locked?'readonly':'')+'></div><div class="form-group"><label>Age group</label><select class="child-group" required '+(locked?'disabled':'')+'><option value="">Select age group</option>'+opts+'</select></div><div class="form-group"><label>School year (optional)</label><input class="child-year" type="number" inputmode="numeric" min="1" max="13" step="1" placeholder="Optional" value="'+esc(schoolYear)+'" '+(locked?'readonly':'')+'></div>'+(!locked?'<label class="remember-child-option"><input type="checkbox" class="remember-child-checkbox"> Remember this child in Account &gt; Manage children</label>':'')+(label?'':'<p class="saved-child-prompt">Choose availability to '+(locked?'update':'submit')+' this child</p>')+'<div class="saved-child-choice-actions">'+['available','unavailable','unsure'].map(value=>'<button type="button" class="availability-choice availability-'+value+(current===value?' is-selected':'')+'" data-manual-availability="'+value+'">'+({available:"Available",unavailable:"Unavailable",unsure:"Unsure"}[value])+'</button>').join("")+'</div>';
  const rm=card.querySelector(".remove-child");if(rm)rm.onclick=()=>card.remove();
  card.querySelectorAll("[data-manual-availability]").forEach(button=>button.addEventListener("click",()=>{
   const name=card.querySelector(".child-name").value.trim(),groupId=Number(card.querySelector(".child-group").value),year=card.querySelector(".child-year").value.trim();
   if(!name||!groupId||(year!==""&&!/^(1[0-3]|[1-9])$/.test(year))){showFormFeedback("Enter the child's name, age group and a valid school year.");return;}
-  submitSavedChildChoice({id:locked?Number(card.dataset.id):undefined,child_name:name,age_group_id:groupId,school_year:year||null},button.dataset.manualAvailability,button);
+  submitSavedChildChoice({id:locked?Number(card.dataset.id):undefined,child_name:name,age_group_id:groupId,school_year:year||null},button.dataset.manualAvailability,button,!!card.querySelector(".remember-child-checkbox")?.checked);
  }));
  childrenBox.appendChild(card);
 }

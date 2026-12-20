@@ -161,8 +161,9 @@ Deno.serve(async(req)=>{
     school_year:schoolYear||null,
     age_group_advanced_year:seasonMarker,
    };
+   // Ownership must remain tied to the parent who created the child, even when shared.
+   savedRecord.owner_parent_id=Number(parent.id);
    if(familyId)savedRecord.family_id=familyId;
-   else savedRecord.owner_parent_id=Number(parent.id);
    const {data:savedChild,error:saveError}=await db.from("match_parent_saved_children")
     .insert(savedRecord).select("id,child_name,age_group_id,school_year").single();
    if(saveError){
@@ -187,12 +188,48 @@ Deno.serve(async(req)=>{
    let updateQuery=db.from("match_parent_saved_children").update({
     child_name:childName,age_group_id:ageGroupId,school_year:schoolYear||null,age_group_advanced_year:(()=>{const parts=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/London",year:"numeric",month:"numeric"}).formatToParts(new Date());const y=Number(parts.find(part=>part.type==="year")?.value),m=Number(parts.find(part=>part.type==="month")?.value);return m>=8?y:y-1;})(),updated_at:new Date().toISOString()
    }).eq("id",childId).eq("active",true);
-   updateQuery=familyId?updateQuery.or("family_id.eq."+Number(familyId)+",owner_parent_id.eq."+Number(parent.id)):updateQuery.eq("owner_parent_id",Number(parent.id));
+   // Only the parent who originally added a child may edit its saved details.
+   updateQuery=updateQuery.eq("owner_parent_id",Number(parent.id));
    const {data:updatedChild,error:updateError}=await updateQuery.select("id,child_name,age_group_id,school_year,owner_parent_id,family_id").maybeSingle();
    if(updateError)throw new Error("Unable to update child details");
    if(!updatedChild)return response({error:"That saved child could not be found. Refresh and try again."},404);
    await markParentActivity(db,Number(parent.id));
    return response({success:true,saved_child:updatedChild});
+  }
+  if(action==="delete_child"){
+   const childId=Number(body.child_id);
+   if(!Number.isInteger(childId)||childId<1)return response({error:"Saved child not found."},400);
+   const {data:child,error:childError}=await db.from("match_parent_saved_children")
+    .select("id,child_name,age_group_id,owner_parent_id,family_id")
+    .eq("id",childId).eq("owner_parent_id",Number(parent.id)).eq("active",true).maybeSingle();
+   if(childError)throw new Error("Unable to verify child ownership");
+   if(!child)return response({error:"You can only permanently remove children you originally added."},403);
+   const {data:submissions,error:submissionError}=await db.from("match_submissions")
+    .select("id").eq("family_id",familyId??-1);
+   if(submissionError)throw new Error("Unable to locate historical family responses");
+   const submissionIds=(submissions??[]).map((item:any)=>Number(item.id));
+   if(submissionIds.length){
+    const {error:anonymiseError}=await db.from("match_availability").update({child_name:"Anonymised child"})
+     .in("submission_id",submissionIds).eq("child_name",child.child_name).eq("age_group_id",Number(child.age_group_id));
+    if(anonymiseError)throw new Error("Unable to anonymise historical child responses");
+   }
+   if(!familyId){
+    const {data:personalSubmissions,error:personalError}=await db.from("match_submissions")
+     .select("id").eq("parent_name",parent.parent_name).is("family_id",null);
+    if(personalError)throw new Error("Unable to locate historical parent responses");
+    const ids=(personalSubmissions??[]).map((item:any)=>Number(item.id));
+    if(ids.length){
+     const {error:anonymiseError}=await db.from("match_availability").update({child_name:"Anonymised child"})
+      .in("submission_id",ids).eq("child_name",child.child_name).eq("age_group_id",Number(child.age_group_id));
+     if(anonymiseError)throw new Error("Unable to anonymise historical child responses");
+    }
+   }
+   const {error:deleteError}=await db.from("match_parent_saved_children").delete()
+    .eq("id",childId).eq("owner_parent_id",Number(parent.id));
+   if(deleteError)throw new Error("Unable to permanently remove child details");
+   await markParentActivity(db,Number(parent.id));
+   await writeSecurityAudit(db,"parent_saved_child_deleted","success","warning",Number(parent.id),{saved_child_id:childId});
+   return response({success:true});
   }
   if(action==="status"){
    if(!familyId)return response({success:true,family:null,members:[],invitations:[]});

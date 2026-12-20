@@ -1319,3 +1319,115 @@ input:focus,select:focus{border-color:#555;box-shadow:0 0 0 3px rgba(0,0,0,.08)}
     border-left:5px solid #999 !important;
 }
 
+
+
+/* Parent Portal availability form — modular charcoal-header form treatment */
+#availability-form.availability-page:not([hidden]){
+  position:fixed;inset:0;z-index:11000;display:flex;align-items:center;justify-content:center;
+  width:100%;height:100%;max-width:none;margin:0;padding:18px;
+  overflow:hidden;border:0!important;border-radius:0!important;box-shadow:none!important;background:rgba(10,12,11,.72);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);
+}
+.availability-dialog{
+  display:flex;flex-direction:column;width:100%;max-width:560px;max-height:calc(100dvh - 36px);
+  overflow:hidden;border:1px solid rgba(255,255,255,.12);border-radius:20px;background:#fff;
+  box-shadow:0 24px 70px rgba(0,0,0,.32);animation:availabilityDialogRise .2s ease-out;
+}
+.availability-dialog-head{position:relative;flex:0 0 auto;overflow:hidden;padding:22px 24px 20px;background:#222;color:#fff}
+.availability-dialog-head:after{content:"";position:absolute;width:160px;height:160px;right:-55px;top:-90px;border:18px solid rgba(255,255,255,.055);border-radius:50%;box-shadow:0 0 0 14px rgba(255,255,255,.025);pointer-events:none}
+.availability-dialog-kicker{position:relative;z-index:1;display:block;margin:0 42px 9px 0;color:#c5c5c5;font-size:9px;font-weight:850;letter-spacing:1.25px}
+.availability-dialog-head h2{position:relative;z-index:1;margin:0;color:#fff;font-size:23px;line-height:1.2;font-weight:850;letter-spacing:-.4px}
+.availability-dialog-head>p{position:relative;z-index:1;margin:7px 38px 0 0;color:#d0d0d0;font-size:12px;line-height:1.5}
+.availability-dialog-close{position:absolute;z-index:2;right:14px;top:14px;display:flex;width:34px;height:34px;min-height:34px;align-items:center;justify-content:center;margin:0;padding:0;border:1px solid rgba(255,255,255,.2);border-radius:9px;background:rgba(255,255,255,.08);color:#fff;font-size:23px;line-height:1}
+.availability-dialog-body{min-height:0;overflow-y:auto;padding:20px 22px 22px;overscroll-behavior:contain}
+.availability-event-summary{display:flex;align-items:center;gap:8px;margin:0 0 17px;padding:11px 13px;border:1px solid #e7e9e7;border-radius:11px;background:#f7f8f7;color:#3e4942;font-size:12px;font-weight:750;line-height:1.4}
+.availability-event-summary:before{content:"🏉";font-size:17px}
+#availability-form .form-feedback{margin:0 0 14px;padding:10px 12px;border-radius:10px}
+#availability-form #submission-form{display:block;margin:0}
+#availability-form .form-group{margin:0 0 14px}
+#availability-form .form-group label,#availability-form .child-card label{display:block;margin:0 0 7px;color:#292929;font-size:11px;font-weight:800}
+#availability-form input:not([type=checkbox]),#availability-form select{
+  display:block;width:100%;min-height:46px;padding:10px 12px;border:1px solid #d9ddda;border-radius:10px;
+  background:#fafbfa;color:#171717;font-size:14px;font-weight:600
+}
+#availability-form input:focus,#availability-form select:focus{border-color:#555;box-shadow:0 0 0 3px rgba(0,0,0,.08);background:#fff}
+#availability-form .child-card{
+  position:relative;display:grid;gap:0;margin:0 0 13px;padding:15px;
+  border:1px solid #e3e6e3;border-left:4px solid #555;border-radius:14px;background:#fff;
+  box-shadow:0 3px 12px rgba(0,0,0,.035)
+}
+#availability-form .child-card-heading{display:flex;align-items:center;gap:10px;margin:0 0 14px}
+#availability-form .child-card-heading h3{flex:1;min-width:0;margin:0;color:#252525;font-size:15px;font-weight:850}
+#availability-form .child-card-heading .remove-child{width:auto;min-height:30px;margin:0;padding:5px 10px;border:1px solid #eadede;border-radius:8px;background:#fff7f7;color:#925252;font-size:10px;font-weight:750}
+#availability-form .child-card .form-group{margin:0 0 12px}
+#availability-form .saved-child-prompt{margin:1px 0 9px;color:#626b65;font-size:11px;font-weight:700}
+#availability-form .saved-child-current{margin:0 0 9px}
+#availability-form .saved-child-choice-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:0}
+#availability-form .availability-choice{
+  display:flex;align-items:center;justify-content:center;width:100%;min-height:42px;margin:0;padding:8px 5px;
+  border:1px solid transparent;border-radius:9px;font-size:11px;font-weight:750;box-shadow:none
+}
+#availability-form .availability-choice.is-selected{outline:2px solid currentColor;outline-offset:1px;filter:none}
+#availability-form .saved-child-availability{margin:0 0 15px;padding:13px;border:1px solid #e5e8e5;border-radius:13px;background:#f8f9f8}
+#availability-form .saved-child-choice{padding:11px;border:1px solid #e4e7e4;border-radius:11px;background:#fff}
+#availability-form .availability-form-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:16px 0 0;padding-top:15px;border-top:1px solid #eceeec}
+#availability-form .availability-form-actions button{width:100%;min-height:43px;margin:0;padding:10px 12px;border:0;border-radius:10px;font-size:12px;font-weight:800}
+#availability-form #add-child{grid-column:1/-1;background:#f0f2f0;color:#303a33;border:1px solid #e1e5e1}
+#availability-form #submit-button{background:#222;color:#fff}
+#availability-form #cancel-form{background:#ededed;color:#333}
+#availability-form button:disabled{opacity:.55;cursor:not-allowed}
+@keyframes availabilityDialogRise{from{opacity:0;transform:translateY(9px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:560px){
+  #availability-form.availability-page:not([hidden]){align-items:center;padding:10px}
+  .availability-dialog{max-width:none;max-height:calc(100dvh - 20px);border-radius:18px}
+  .availability-dialog-head{padding:20px 18px 18px}
+  .availability-dialog-head h2{font-size:21px}
+  .availability-dialog-body{padding:17px 16px 18px}
+  #availability-form .child-card{padding:13px}
+}
+@media(prefers-reduced-motion:reduce){.availability-dialog{animation:none}}
+
+
+/* Keep the response indicator on the collapsed event header, using the same
+   availability colours as the selected response control. */
+#parent-view-fixtures .parent-event-mini-status.status-available {
+  border-color:#cfe5d5;background:#e9f4ec;color:#245b39;
+}
+#parent-view-fixtures .parent-event-mini-status.status-unavailable {
+  border-color:#efd0d0;background:#f8eceb;color:#8b3d37;
+}
+#parent-view-fixtures .parent-event-mini-status.status-unsure {
+  border-color:#e8dfc8;background:#f4f1e7;color:#76602b;
+}
+#parent-view-fixtures .parent-event-mini-status.status-mixed {
+  border-color:#d9e2ce;background:#edf2e8;color:#40552d;
+}
+#parent-view-fixtures .parent-event-mini-status.status-pending {
+  border-color:#f0e1bd;background:#fff3dc;color:#8b641b;
+}
+
+
+/* Keep the selected response on the Home "Coming up" card clone only.
+   The Fixtures list already shows it in the collapsed card header. */
+#parent-view-fixtures .parent-event-details .home-response-status { display:none; }
+.home-response-status { margin:9px 0 0; }
+.home-response-status .response-status { display:inline-block; padding:5px 9px; border:1px solid transparent; border-radius:7px; font-size:10px; font-weight:800; }
+.home-response-status .status-available { background:#e9f4ec; color:#245b39; border-color:#cfe5d5; }
+.home-response-status .status-unavailable { background:#f8eceb; color:#8b3d37; border-color:#efd0d0; }
+.home-response-status .status-unsure { background:#f4f1e7; color:#76602b; border-color:#e8dfc8; }
+.home-response-status .status-mixed { background:#edf2e8; color:#40552d; border-color:#d9e2ce; }
+
+
+/* Optional save-to-account control on manually added children. */
+#availability-form .child-card label.remember-child-option {
+  display:flex;align-items:center;gap:9px;margin:0 0 12px;padding:10px 11px;
+  border:1px solid #e4e7e4;border-radius:9px;background:#f8f9f8;
+  color:#465149;font-size:11px;font-weight:700;
+}
+#availability-form .remember-child-option input {
+  width:16px;height:16px;min-width:16px;margin:0;accent-color:#252525;
+}
+
+/* Parent Portal destructive child action */
+.saved-child-row .red-button{background:#b42318!important;border:1px solid #b42318!important;color:#fff!important;border-radius:8px!important;font-weight:700!important;}
+.saved-child-row .red-button:hover{background:#912018!important;border-color:#912018!important;}
+.saved-child-row .red-button:disabled{opacity:.6;cursor:wait;}
