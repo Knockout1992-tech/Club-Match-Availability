@@ -231,6 +231,102 @@ Deno.serve(async(req)=>{
    await writeSecurityAudit(db,"parent_saved_child_deleted","success","warning",Number(parent.id),{saved_child_id:childId});
    return response({success:true});
   }
+  if(action==="delete_account"){
+   if(body.confirm_delete!==true)return response({error:"Account deletion was not confirmed."},400);
+   const parentId=Number(parent.id),parentName=String(parent.parent_name||"");
+   const {data:ownedChildren,error:ownedError}=await db.from("match_parent_saved_children")
+    .select("id,child_name,age_group_id").eq("owner_parent_id",parentId);
+   if(ownedError)throw new Error("Unable to prepare your saved children for deletion");
+   let affectedSubmissions:any[]=[];
+   if(familyId){
+    const {data,error}=await db.from("match_submissions").select("id").eq("family_id",familyId);
+    if(error)throw new Error("Unable to locate shared historical responses");
+    affectedSubmissions=data??[];
+   }else{
+    const {data,error}=await db.from("match_submissions").select("id").eq("parent_name",parentName).is("family_id",null);
+    if(error)throw new Error("Unable to locate historical parent responses");
+    affectedSubmissions=data??[];
+   }
+   const submissionIds=affectedSubmissions.map((item:any)=>Number(item.id));
+   if(submissionIds.length){
+    for(const child of ownedChildren??[]){
+     const {error}=await db.from("match_availability").update({child_name:"Anonymised child"})
+      .in("submission_id",submissionIds).eq("child_name",child.child_name).eq("age_group_id",Number(child.age_group_id));
+     if(error)throw new Error("Unable to anonymise historical child names");
+    }
+   }
+   const {error:childrenDeleteError}=await db.from("match_parent_saved_children").delete().eq("owner_parent_id",parentId);
+   if(childrenDeleteError)throw new Error("Unable to remove children added by this parent");
+
+   let remainingMembers:any[]=[];
+   if(familyId){
+    const {data,error}=await db.from("match_parent_family_members").select("parent_access_id")
+     .eq("family_id",familyId).neq("parent_access_id",parentId);
+    if(error)throw new Error("Unable to inspect remaining family access");
+    remainingMembers=data??[];
+    const {error:memberDeleteError}=await db.from("match_parent_family_members").delete()
+     .eq("family_id",familyId).eq("parent_access_id",parentId);
+    if(memberDeleteError)throw new Error("Unable to remove this parent's family access");
+    if(remainingMembers.length===1){
+     const {data:remainingParent,error:remainingError}=await db.from("match_parent_access")
+      .select("parent_name").eq("id",Number(remainingMembers[0].parent_access_id)).single();
+     if(remainingError)throw new Error("Unable to preserve the remaining parent's account");
+     const {error:submissionUpdateError}=await db.from("match_submissions").update({
+      family_id:null,parent_name:remainingParent.parent_name,parent_contact:null,last_updated_by_parent_id:null
+     }).eq("family_id",familyId);
+     if(submissionUpdateError)throw new Error("Unable to preserve shared availability history");
+     const {error:childFamilyError}=await db.from("match_parent_saved_children").update({family_id:null})
+      .eq("family_id",familyId);
+     if(childFamilyError)throw new Error("Unable to preserve the remaining parent's saved children");
+    }else if(remainingMembers.length===0){
+     const {error:submissionUpdateError}=await db.from("match_submissions").update({
+      family_id:null,parent_name:"Former parent",parent_contact:null,last_updated_by_parent_id:null
+     }).eq("family_id",familyId);
+     if(submissionUpdateError)throw new Error("Unable to anonymise historical family responses");
+     const {error:childFamilyError}=await db.from("match_parent_saved_children").update({family_id:null})
+      .eq("family_id",familyId);
+     if(childFamilyError)throw new Error("Unable to detach saved children from the deleted family");
+    }else{
+     const {error:submissionUpdateError}=await db.from("match_submissions").update({last_updated_by_parent_id:null})
+      .eq("family_id",familyId).eq("last_updated_by_parent_id",parentId);
+     if(submissionUpdateError)throw new Error("Unable to anonymise historical response attribution");
+    }
+    await db.from("match_parent_family_invitations").delete().eq("invited_by_parent_id",parentId);
+    await db.from("match_parent_family_invitations").update({accepted_by_parent_id:null}).eq("accepted_by_parent_id",parentId);
+    await db.from("match_parent_family_invites").delete().eq("invited_by_parent_id",parentId);
+    await db.from("match_parent_family_invites").update({accepted_by_parent_id:null}).eq("accepted_by_parent_id",parentId);
+   }else{
+    const {error:submissionUpdateError}=await db.from("match_submissions").update({
+     parent_name:"Former parent",parent_contact:null,last_updated_by_parent_id:null
+    }).in("id",submissionIds);
+    if(submissionUpdateError)throw new Error("Unable to anonymise historical parent details");
+   }
+
+   await db.from("parent_calendar_subscriptions").delete().eq("parent_access_id",parentId);
+   await db.from("match_parent_verification_history").update({
+    parent_access_id:null,parent_name_snapshot:"Former parent"
+   }).eq("parent_access_id",parentId);
+   await db.from("match_parent_registration_reviews").update({
+    linked_parent_access_id:null,original_parent_access_id:null,later_parent_access_id:null,
+    submitted_parent_name:"Former parent"
+   }).or("linked_parent_access_id.eq."+parentId+",original_parent_access_id.eq."+parentId+",later_parent_access_id.eq."+parentId);
+
+   const randomSalt=crypto.getRandomValues(new Uint8Array(16));
+   const saltBase64=btoa(String.fromCharCode(...randomSalt));
+   const randomPin=Array.from(crypto.getRandomValues(new Uint8Array(4))).map(v=>String(v%10)).join("");
+   const anonymisedName="Deleted parent "+parentId;
+   const {error:accountError}=await db.from("match_parent_access").update({
+    parent_name:anonymisedName,normalised_name:normalise(anonymisedName),
+    pin_salt:saltBase64,pin_hash:await derivePinHash(randomPin,saltBase64),
+    failed_attempts:0,locked_until:null,disabled_at:new Date().toISOString(),
+    family_id:null,verification_note:null,rejection_reason:null,updated_at:new Date().toISOString()
+   }).eq("id",parentId);
+   if(accountError)throw new Error("Unable to securely close the parent account");
+   await writeSecurityAudit(db,"parent_account_deleted","success","warning",parentId,{
+    saved_children_removed:(ownedChildren??[]).length,family_id:familyId,remaining_family_members:remainingMembers.length
+   });
+   return response({success:true,account_deleted:true});
+  }
   if(action==="status"){
    if(!familyId)return response({success:true,family:null,members:[],invitations:[]});
    const {data:members,error:memberErr}=await db.from("match_parent_family_members").select("parent_access_id,joined_at,linked_parent:match_parent_access!match_parent_family_members_parent_access_id_fkey(parent_name)").eq("family_id",familyId).order("joined_at");
