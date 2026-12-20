@@ -1404,3 +1404,14 @@ input:focus,select:focus{border-color:#555;box-shadow:0 0 0 3px rgba(0,0,0,.08)}
 #parent-view-fixtures .parent-event-mini-status.status-pending {
   border-color:#f0e1bd;background:#fff3dc;color:#8b641b;
 }
+
+
+/* Keep the selected response on the Home "Coming up" card clone only.
+   The Fixtures list already shows it in the collapsed card header. */
+#parent-view-fixtures .parent-event-details .home-response-status { display:none; }
+.home-response-status { margin:9px 0 0; }
+.home-response-status .response-status { display:inline-block; padding:5px 9px; border:1px solid transparent; border-radius:7px; font-size:10px; font-weight:800; }
+.home-response-status .status-available { background:#e9f4ec; color:#245b39; border-color:#cfe5d5; }
+.home-response-status .status-unavailable { background:#f8eceb; color:#8b3d37; border-color:#efd0d0; }
+.home-response-status .status-unsure { background:#f4f1e7; color:#76602b; border-color:#e8dfc8; }
+.home-response-status .status-mixed { background:#edf2e8; color:#40552d; border-color:#d9e2ce; }
