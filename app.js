@@ -313,7 +313,11 @@ async function submitSavedChildChoice(child,availability,button,rememberChild=fa
    if(!latest.submission?.can_edit)throw Error("This fixture is no longer open for changes.");
    const existing=latest.submission.children||[];
    const existingIndex=existing.findIndex(item=>String(item.child_name).trim().toLowerCase()===payload.child_name.toLowerCase()&&Number(item.age_group_id)===payload.age_group_id);
-   const updated=existing.map((item,index)=>({id:Number(item.id),availability:index===existingIndex?availability:item.availability}));
+   const updated=existing.map((item,index)=>({
+    id:Number(item.id),
+    availability:index===existingIndex?availability:item.availability,
+    ...(index===existingIndex&&child.id!==undefined&&child.id!==null?{saved_child_id:Number(child.id)}:{})
+   }));
    if(existingIndex<0)updated.push(payload);
    await post(URLS.manage,{action:"update",edit_token:editToken,lock_token:lockToken,children:updated});
    activeSubmission={...activeSubmission,edit_token:editToken,match_availability:existingIndex<0?[...existing,payload]:existing.map((item,index)=>index===existingIndex?{...item,availability}:item)};
