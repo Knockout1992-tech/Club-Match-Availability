@@ -209,8 +209,8 @@ function renderSavedChildren(){
  host.innerHTML=savedChildren.map(child=>{
   const group=activeAgeGroups.find(g=>Number(g.id)===Number(child.age_group_id));
   const label=group?.display_name||group?.age_group||"Age group";
-  const owned=Number(child.owner_parent_id)===Number(currentParentId);
-  return '<div class="saved-child-row"><div class="saved-child-details"><strong>'+esc(child.child_name)+'</strong><span>'+esc(label)+(child.school_year?' · School year '+esc(child.school_year):'')+'</span></div><span class="saved-child-source">'+(owned?'Added by you':'Shared with you')+'</span>'+(owned?'<button type="button" class="family-small-button secondary-button" data-edit-saved-child="'+Number(child.id)+'">Edit</button><button type="button" class="family-small-button red-button" data-delete-saved-child="'+Number(child.id)+'">Permanently Remove</button>':'')+'</div>';
+  const hasOwner=child.owner_parent_id!==null&&child.owner_parent_id!==undefined;const owned=hasOwner&&currentParentId!==null&&Number(child.owner_parent_id)===Number(currentParentId);const ownershipUnknown=!hasOwner;
+  return '<div class="saved-child-row"><div class="saved-child-details"><strong>'+esc(child.child_name)+'</strong><span>'+esc(label)+(child.school_year?' · School year '+esc(child.school_year):'')+'</span></div><span class="saved-child-source">'+(owned?'Added by you':ownershipUnknown?'Ownership not recorded':'Shared with you')+'</span>'+(owned?'<button type="button" class="family-small-button secondary-button" data-edit-saved-child="'+Number(child.id)+'">Edit</button><button type="button" class="family-small-button red-button" data-delete-saved-child="'+Number(child.id)+'">Permanently Remove</button>':'')+'</div>';
  }).join("");
  host.querySelectorAll("[data-edit-saved-child]").forEach(button=>button.addEventListener("click",()=>openSavedChildEditor(Number(button.dataset.editSavedChild))));
  host.querySelectorAll("[data-delete-saved-child]").forEach(button=>button.addEventListener("click",()=>deleteSavedChild(Number(button.dataset.deleteSavedChild),button)));
@@ -347,6 +347,22 @@ async function refreshFamilyPanel(){
   invites.querySelectorAll("[data-revoke-invite]").forEach(b=>b.addEventListener("click",async()=>{try{await post(URLS.family,{action:"revoke_invite",parent_name:parentName,parent_pin:parentPin,invitation_id:Number(b.dataset.revokeInvite)});await refreshFamilyPanel();showFamilyFeedback("Invitation cancelled.");}catch(e){showFamilyFeedback(e.message,true);}}));
  }catch(e){showFamilyFeedback(e.message||"Unable to load family sharing.",true);}
 }
+el("delete-parent-account-button")?.addEventListener("click",async()=>{
+ const button=el("delete-parent-account-button"),feedback=el("delete-parent-account-feedback");
+ if(!confirm("Delete your parent account permanently? Your parent login and family access will be removed. Children you added will be removed, while the other parent's independently added children and historical availability values will be retained."))return;
+ const confirmation=prompt('This cannot be undone. Type DELETE to confirm account deletion:');
+ if(confirmation!=="DELETE")return;
+ button.disabled=true;button.textContent="Deleting account…";
+ try{
+  await post(URLS.family,{action:"delete_account",confirm_delete:true});
+  parentName="";parentPin="";currentParentId=null;savedChildren=[];parentFixtures=[];
+  alert("Your parent account has been deleted. You can close this page.");
+  window.location.replace(location.pathname);
+ }catch(error){
+  feedback.textContent=error.message||"Unable to delete your parent account.";feedback.hidden=false;feedback.classList.add("error-message");
+  button.disabled=false;button.textContent="Delete parent account";
+ }
+});
 el("family-invite-button")?.addEventListener("click",async()=>{
  const b=el("family-invite-button");b.disabled=true;b.textContent="Creating invitation…";
  try{
