@@ -200,7 +200,7 @@ Deno.serve(async(req)=>{
    const childId=Number(body.child_id);
    if(!Number.isInteger(childId)||childId<1)return response({error:"Saved child not found."},400);
    const {data:child,error:childError}=await db.from("match_parent_saved_children")
-    .select("id,child_name,age_group_id,owner_parent_id,family_id")
+    .select("id,child_name,age_group_id,school_year,owner_parent_id,family_id")
     .eq("id",childId).eq("owner_parent_id",Number(parent.id)).eq("active",true).maybeSingle();
    if(childError)throw new Error("Unable to verify child ownership");
    if(!child)return response({error:"You can only permanently remove children you originally added."},403);
@@ -219,7 +219,7 @@ Deno.serve(async(req)=>{
     ownSubmissions=data??[];
    }else{
     const {data,error}=await db.from("match_submissions").select("id")
-     .eq("parent_name",String(parent.parent_name||"")).is("family_id",null);
+     .eq("last_updated_by_parent_id",Number(parent.id)).is("family_id",null);
     if(error)throw new Error("Unable to locate this parent's historical responses");
     ownSubmissions=data??[];
    }
