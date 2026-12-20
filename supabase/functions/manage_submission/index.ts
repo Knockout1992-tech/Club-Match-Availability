@@ -145,6 +145,7 @@ Deno.serve(async (req) => {
           duplicate_review_status
         `)
         .eq("submission_id", submission.id)
+        .not("child_name", "ilike", "Anonymised child")
         .order("id");
 
       if (childrenError) {
