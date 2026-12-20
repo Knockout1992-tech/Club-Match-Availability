@@ -2,7 +2,7 @@ const BASE="https://muxxlewtqhpckhoqeinn.supabase.co/functions/v1/";
 const URLS={fixture:BASE+"get_fixture",submit:BASE+"submit_availability",home:BASE+"parent_home",manage:BASE+"manage_submission",family:BASE+"manage_parent_family",calendar:BASE+"parent_calendar"};
 const params=new URLSearchParams(location.search);let fixtureToken=params.get("fixture"),groups=[],parentName="",parentPin="",mode="new",activeFixture=null,activeSubmission=null,parentFixtures=[],parentHomeCards=[],activeEventFilter="all";
 let lockHeartbeatTimer=null,activeLockToken=null,editLockLost=false,familyInviteToken=params.get("family_invite");
-let activeParentTab="home",availabilityReturnTab="home",savedChildren=[],activeAgeGroups=[];
+let activeParentTab="home",availabilityReturnTab="home",savedChildren=[],activeAgeGroups=[],currentParentId=null;
 const el=id=>document.getElementById(id);
 const loading=el("loading"),home=el("parent-home"),events=el("events-section"),fixtureBox=el("fixture"),formBox=el("availability-form"),message=el("message"),childrenBox=el("children"),successModal=el("success-modal");
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));}
@@ -40,6 +40,7 @@ async function loadHome(name,pin=parentPin){
   let r=await post(URLS.home,{parent_name:requestedName,parent_pin:pin});
   parentName=requestedName;
   parentPin=pin;
+  currentParentId=Number(r.parent_access_id||r.parent_id||r.parent?.id||0)||null;
   el("change-name").hidden=false;
   if(familyInviteToken){
    const inviteToken=familyInviteToken;
@@ -208,9 +209,19 @@ function renderSavedChildren(){
  host.innerHTML=savedChildren.map(child=>{
   const group=activeAgeGroups.find(g=>Number(g.id)===Number(child.age_group_id));
   const label=group?.display_name||group?.age_group||"Age group";
-  return '<div class="saved-child-row"><div class="saved-child-details"><strong>'+esc(child.child_name)+'</strong><span>'+esc(label)+(child.school_year?' · School year '+esc(child.school_year):'')+'</span></div><span class="saved-child-source">'+(child.family_id?'Family':'Personal')+'</span><button type="button" class="family-small-button secondary-button" data-edit-saved-child="'+Number(child.id)+'">Edit</button></div>';
+  const owned=Number(child.owner_parent_id)===Number(currentParentId);
+  return '<div class="saved-child-row"><div class="saved-child-details"><strong>'+esc(child.child_name)+'</strong><span>'+esc(label)+(child.school_year?' · School year '+esc(child.school_year):'')+'</span></div><span class="saved-child-source">'+(owned?'Added by you':'Shared with you')+'</span>'+(owned?'<button type="button" class="family-small-button secondary-button" data-edit-saved-child="'+Number(child.id)+'">Edit</button><button type="button" class="family-small-button red-button" data-delete-saved-child="'+Number(child.id)+'">Permanently Remove</button>':'')+'</div>';
  }).join("");
  host.querySelectorAll("[data-edit-saved-child]").forEach(button=>button.addEventListener("click",()=>openSavedChildEditor(Number(button.dataset.editSavedChild))));
+ host.querySelectorAll("[data-delete-saved-child]").forEach(button=>button.addEventListener("click",()=>deleteSavedChild(Number(button.dataset.deleteSavedChild),button)));
+}
+async function deleteSavedChild(childId,button){
+ const child=savedChildren.find(item=>Number(item.id)===childId);
+ if(!child||Number(child.owner_parent_id)!==Number(currentParentId))return;
+ if(!confirm('Permanently remove '+child.child_name+' from your saved children?\n\nTheir name will be anonymised in historical fixture responses. The recorded availability responses will remain. This cannot be undone.'))return;
+ const original=button.textContent;button.disabled=true;button.textContent="Removing…";
+ try{await post(URLS.family,{action:"delete_child",child_id:childId});await refreshSavedChildren();showSavedChildFeedback("Child permanently removed. Historical responses have been retained with the name anonymised.");}
+ catch(error){showSavedChildFeedback(error.message||"Unable to remove child.");button.disabled=false;button.textContent=original;}
 }
 function openSavedChildEditor(childId){
  const child=savedChildren.find(item=>Number(item.id)===childId);if(!child)return;
