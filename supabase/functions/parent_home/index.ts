@@ -623,10 +623,16 @@ Deno.serve(async (req) => {
         console.error("Parent response lookup failed:", error.message);
         return response({ error: "Unable to load your saved responses" }, 500);
       }
-      // Empty submissions are not valid responses (e.g. after a coach deletes the last child).
-      submissions = (data ?? []).filter((s: any) =>
-        Array.isArray(s.match_availability) && s.match_availability.length > 0
-      );
+      // Anonymised availability is retained in the database, but is not an
+      // active parent response. Hide it from Parent Home summaries and editing.
+      submissions = (data ?? [])
+        .map((submission: any) => ({
+          ...submission,
+          match_availability: (submission.match_availability ?? []).filter(
+            (child: any) => String(child.child_name ?? "").trim().toLowerCase() !== "anonymised child",
+          ),
+        }))
+        .filter((submission: any) => submission.match_availability.length > 0);
     }
 
     const ownSubmissions = submissions.filter((s: any) =>
