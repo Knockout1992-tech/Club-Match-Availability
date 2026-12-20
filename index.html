@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="theme-color" content="#000000"><meta name="description" content="Rushden & Higham RUFC Mini Section parent portal for fixtures, events and availability."><link rel="manifest" href="/manifest.webmanifest?v=2"><link rel="apple-touch-icon" href="/club-check-in/icons/icon-192.png"><title>Match Availability | Rushden & Higham RUFC</title><link rel="stylesheet" href="style.css?v=1.4.7"></head>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="theme-color" content="#000000"><meta name="description" content="Rushden & Higham RUFC Mini Section parent portal for fixtures, events and availability."><link rel="manifest" href="/manifest.webmanifest?v=2"><link rel="apple-touch-icon" href="/club-check-in/icons/icon-192.png"><title>Match Availability | Rushden & Higham RUFC</title><link rel="stylesheet" href="style.css?v=1.4.8"></head>
 <body><header class="site-header"><div class="header-inner"><a class="header-brand" href="/" aria-label="Rushden & Higham RUFC main page"><img src="RHRFC.jpg" alt="Rushden &amp; Higham RUFC crest" class="club-logo"><span class="header-copy"><span class="club-name">RUSHDEN &amp; HIGHAM RUFC</span><span class="header-subtitle">MINI SECTION · PARENT PORTAL</span></span></a><button type="button" class="header-logout" id="change-name" hidden><span aria-hidden="true">↪</span> Log out</button></div></header>
 <main class="container">
 <section id="loading" class="panel"><p>Loading...</p></section>
@@ -83,7 +83,30 @@
     <button type="button" class="bottom-nav-item" data-parent-tab="fixtures"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><rect x="3.5" y="5" width="17" height="16" rx="2"></rect><path d="M7.5 3v4M16.5 3v4M3.5 9.5h17"></path></svg></span><span>Fixtures</span></button>
     <button type="button" class="bottom-nav-item" data-parent-tab="account"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="8" r="3.5"></circle><path d="M4.5 20c.5-3.7 3.4-5.7 7.5-5.7s7 2 7.5 5.7"></path></svg></span><span>Account</span></button>
   </nav>
-  <section id="availability-form" class="panel availability-page" hidden><div class="form-navigation"><button type="button" class="secondary-button" id="home-button">Back</button></div><h2 id="form-heading">Player availability</h2><p id="form-intro">Please tell us whether your child or children can attend.</p><p id="form-feedback" class="form-feedback" role="alert" aria-live="polite" hidden></p><form id="submission-form"><div class="form-group" id="parent-name-group"><label for="parent-name">Parent / Guardian name</label><input type="text" id="parent-name" required maxlength="100"></div><div id="saved-child-availability" class="saved-child-availability" hidden><p class="saved-child-prompt">Who are you responding for?</p><div id="saved-child-options" class="saved-child-options"></div></div><div id="children"></div><button type="button" id="add-child">＋ Add child manually</button><button type="submit" id="submit-button">Submit availability</button><button type="button" class="secondary-button" id="cancel-form">Back</button></form></section>
+  <section id="availability-form" class="availability-page" hidden>
+  <div class="availability-dialog" role="dialog" aria-modal="true" aria-labelledby="form-heading">
+    <header class="availability-dialog-head">
+      <span class="availability-dialog-kicker">RUSHDEN &amp; HIGHAM RUFC · MINI SECTION</span>
+      <button type="button" class="availability-dialog-close" id="home-button" aria-label="Close availability form">×</button>
+      <h2 id="form-heading">Player availability</h2>
+      <p id="form-intro">Please tell us whether your child or children can attend.</p>
+    </header>
+    <div class="availability-dialog-body">
+      <div id="availability-event-summary" class="availability-event-summary" hidden></div>
+      <p id="form-feedback" class="form-feedback" role="alert" aria-live="polite" hidden></p>
+      <form id="submission-form">
+        <div class="form-group" id="parent-name-group"><label for="parent-name">Parent / Guardian name</label><input type="text" id="parent-name" required maxlength="100"></div>
+        <div id="saved-child-availability" class="saved-child-availability" hidden><p class="saved-child-prompt">Who are you responding for?</p><div id="saved-child-options" class="saved-child-options"></div></div>
+        <div id="children"></div>
+        <div class="availability-form-actions">
+          <button type="button" id="add-child">＋ Add child manually</button>
+          <button type="submit" id="submit-button">Submit availability</button>
+          <button type="button" class="secondary-button" id="cancel-form">Back to events</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
 </section>
 <section id="fixture" class="panel" hidden><p class="eyebrow">UPCOMING FIXTURE</p><h1 id="opposition"></h1><div id="fixture-details"></div></section>
 
@@ -93,5 +116,5 @@
 <div class="sponsor-logo-static" aria-label="Element Building Services"><span class="element-wordmark"><strong>ELEMENT</strong><small>BUILDING SERVICES</small></span></div>
 </div></div>
   <div class="footer-policy-link"><a href="policies/">Privacy &amp; Data Protection</a></div>
-  <div class="footer-club">Rushden &amp; Higham Rugby Union Football Club <span class="app-version">v1.4.7</span></div>
-</footer><script type="module" src="app.js?v=1.4.7"></script></body></html>
+  <div class="footer-club">Rushden &amp; Higham Rugby Union Football Club <span class="app-version">v1.4.8</span></div>
+</footer><script type="module" src="app.js?v=1.4.8"></script></body></html>
