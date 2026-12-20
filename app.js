@@ -167,16 +167,23 @@ function renderEvents(){
  const preview=el("home-next-event");
  if(preview){
   preview.innerHTML="";
-  if(cards.length){
-   const next=cards[0].cloneNode(true);
-   const details=next.querySelector(".parent-event-details");if(details)details.hidden=false;
-   next.classList.add("is-expanded");
-   next.querySelector(".parent-event-summary")?.remove();
-   const originalButton=cards[0].querySelector(".parent-event-response");
-   const previewButton=next.querySelector(".parent-event-response");
-   if(previewButton&&originalButton)previewButton.addEventListener("click",()=>originalButton.click());
-   preview.appendChild(next);
-  }else preview.innerHTML='<div class="empty-next-up">No upcoming events just yet. Check back soon!</div>';
+  const upcomingCards=cards.filter(card=>card.dataset.eventDate>=todayKey).slice(0,2);
+  if(upcomingCards.length){
+   preview.classList.add("home-next-event-list");
+   upcomingCards.forEach(original=>{
+    const next=original.cloneNode(true);
+    const details=next.querySelector(".parent-event-details");if(details)details.hidden=false;
+    next.classList.add("is-expanded");
+    next.querySelector(".parent-event-summary")?.remove();
+    const originalButton=original.querySelector(".parent-event-response");
+    const previewButton=next.querySelector(".parent-event-response");
+    if(previewButton&&originalButton)previewButton.addEventListener("click",()=>originalButton.click());
+    preview.appendChild(next);
+   });
+  }else{
+   preview.classList.remove("home-next-event-list");
+   preview.innerHTML='<div class="empty-next-up">No upcoming events just yet. Check back soon!</div>';
+  }
  }
  const needed=cards.filter(c=>c.dataset.responseState==="needed").length;
  const responded=cards.filter(c=>c.dataset.responseState==="responded").length;
