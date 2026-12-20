@@ -1203,3 +1203,24 @@ input:focus,select:focus{border-color:#555;box-shadow:0 0 0 3px rgba(0,0,0,.08)}
 #home-next-event .parent-event-details .parent-event-response:active {
     background:#e3ebe4 !important;
 }
+
+
+/* Restore the category accent stripe after the light-card border reset. */
+#parent-view-fixtures .parent-event-month-list .event-card.calendar-match-home,
+#parent-view-home #home-next-event .event-card.calendar-match-home,
+#home-next-event .event-card.calendar-match-home { border-left:5px solid #198754 !important; }
+#parent-view-fixtures .parent-event-month-list .event-card.calendar-match-away,
+#parent-view-home #home-next-event .event-card.calendar-match-away,
+#home-next-event .event-card.calendar-match-away { border-left:5px solid #0d6efd !important; }
+#parent-view-fixtures .parent-event-month-list .event-card.calendar-training,
+#parent-view-home #home-next-event .event-card.calendar-training,
+#home-next-event .event-card.calendar-training { border-left:5px solid #8960ad !important; }
+#parent-view-fixtures .parent-event-month-list .event-card.calendar-other,
+#parent-view-home #home-next-event .event-card.calendar-other,
+#home-next-event .event-card.calendar-other { border-left:5px solid #d97706 !important; }
+#parent-view-fixtures .parent-event-month-list .event-card.calendar-holiday,
+#parent-view-home #home-next-event .event-card.calendar-holiday,
+#home-next-event .event-card.calendar-holiday { border-left:5px solid #d6a900 !important; }
+#parent-view-fixtures .parent-event-month-list .event-card.calendar-cancelled,
+#parent-view-home #home-next-event .event-card.calendar-cancelled,
+#home-next-event .event-card.calendar-cancelled { border-left:5px solid #999 !important; }
