@@ -222,11 +222,11 @@ Deno.serve(async(req)=>{
    if(ownedError)throw new Error("Unable to prepare your saved children for deletion");
    let affectedSubmissions:any[]=[];
    if(familyId){
-    const {data,error}=await db.from("match_submissions").select("id").eq("family_id",familyId);
+    const {data,error}=await db.from("match_submissions").select("id,last_updated_by_parent_id").eq("family_id",familyId);
     if(error)throw new Error("Unable to locate shared historical responses");
     affectedSubmissions=data??[];
    }else{
-    const {data,error}=await db.from("match_submissions").select("id").eq("parent_name",parentName).is("family_id",null);
+    const {data,error}=await db.from("match_submissions").select("id,last_updated_by_parent_id").eq("parent_name",parentName).is("family_id",null);
     if(error)throw new Error("Unable to locate historical parent responses");
     affectedSubmissions=data??[];
    }
@@ -236,6 +236,20 @@ Deno.serve(async(req)=>{
     const {error}=await db.from("match_availability").update({child_name:"Anonymised child"})
      .in("saved_child_id",ownedChildIds);
     if(error)throw new Error("Unable to anonymise historical child names");
+   }
+
+   // Manual entries have no saved_child_id. For a private submission every row
+   // belongs to this parent; for a shared submission only anonymise unlinked rows
+   // where this parent is the recorded last editor, avoiding another parent's
+   // independently linked saved-child records.
+   const manualSubmissionIds=(affectedSubmissions??[])
+    .filter((item:any)=>!familyId||Number(item.last_updated_by_parent_id)===parentId)
+    .map((item:any)=>Number(item.id))
+    .filter((id:number)=>Number.isInteger(id)&&id>0);
+   if(manualSubmissionIds.length){
+    const {error}=await db.from("match_availability").update({child_name:"Anonymised child"})
+     .in("submission_id",manualSubmissionIds).is("saved_child_id",null);
+    if(error)throw new Error("Unable to anonymise historical manual child names");
    }
    const {error:childrenDeleteError}=await db.from("match_parent_saved_children").delete().eq("owner_parent_id",parentId);
    if(childrenDeleteError)throw new Error("Unable to remove children added by this parent");
