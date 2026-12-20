@@ -1106,3 +1106,19 @@ input:focus,select:focus{border-color:#555;box-shadow:0 0 0 3px rgba(0,0,0,.08)}
     #parent-view-fixtures .parent-event-mini-status { max-width:74px; font-size:7px; }
     #parent-view-fixtures .parent-event-details { padding:0 10px 10px 65px; }
 }
+
+
+#parent-view-fixtures .parent-event-month-heading {
+    display:flex; width:100%; align-items:center; justify-content:space-between;
+    min-height:37px; margin:0 0 7px; padding:0 2px 6px;
+    border:0; border-bottom:1px solid #e5e5e5; border-radius:0;
+    background:transparent; color:#292929; text-align:left; box-shadow:none;
+}
+#parent-view-fixtures .parent-event-month-heading strong { color:#292929; font-size:13px; font-weight:850; }
+#parent-view-fixtures .parent-event-month-heading span { color:#888; font-size:10px; font-weight:700; }
+#parent-view-fixtures .parent-event-month-heading .parent-month-chevron {
+    margin-left:auto; color:#777; font-size:16px; transition:transform .15s ease;
+}
+#parent-view-fixtures .parent-event-month.is-open .parent-month-chevron { transform:rotate(180deg); }
+#parent-view-fixtures .parent-event-month-list[hidden] { display:none !important; }
+#parent-view-fixtures .parent-event-month[hidden] { display:none !important; }
