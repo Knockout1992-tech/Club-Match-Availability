@@ -296,7 +296,7 @@ async function submitSavedChildChoice(child,availability,button,rememberChild=fa
  const row=button.closest(".saved-child-choice")||button.closest(".child-card");
  const buttons=[...row.querySelectorAll("button")],original=button.textContent;
  buttons.forEach(item=>item.disabled=true);button.textContent="Submitting…";
- const payload={child_name:child.child_name.trim(),age_group_id:Number(child.age_group_id),school_year:child.school_year?String(child.school_year):null,availability};
+ const payload={child_name:child.child_name.trim(),age_group_id:Number(child.age_group_id),school_year:child.school_year?String(child.school_year):null,saved_child_id:child.id!==undefined&&child.id!==null?Number(child.id):null,availability};
  let editToken=activeSubmission?.edit_token||activeFixture?.submission?.edit_token||null,lockToken=null,ownsLock=false;
  try{
   if(!editToken){
