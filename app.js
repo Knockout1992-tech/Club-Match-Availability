@@ -120,6 +120,7 @@ function renderEvents(){
    (venue?'<p>Venue: '+esc(venue)+'</p><p><a class="maps-link" href="'+esc(mapsUrl(venue))+'" target="_blank" rel="noopener">Open in Google Maps</a></p>':'')+
    (eventType==="holiday"?"":'<p class="event-groups">Age groups: '+esc(age||"—")+'</p>')+
    (notes?'<p>'+esc(notes)+'</p>':'')+
+   (canRespond&&submission?'<p class="home-response-status"><span class="response-status '+status.className+'">'+esc(status.label)+'</span></p>':'')+
    (eventType==="holiday"?"":(eventType==="cancelled"?'<p class="response-status status-pending">Cancelled</p>':
     (canRespond?'<button class="parent-event-response" type="button">'+(submission?"View / update availability":"Submit availability")+'</button>':
     '<p class="event-groups">'+(fixtureOnly||e.availability_enabled?"Availability link not yet available":"No availability requested")+'</p>')))+'</div>';
