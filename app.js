@@ -543,12 +543,8 @@ async function editResponse(f,s){
   activeSubmission={...s,match_availability:latest.submission.children||[]};
  }catch(e){await releaseParentLock();showMessage(e.message||"Unable to load the latest saved response.",true);return;}
  const latestChildren=activeSubmission.match_availability||[];
- if(!latestChildren.length){
-  await releaseParentLock();
-  await loadHome(parentName);
-  showMessage("This response no longer contains any child entries. Your event list has been refreshed; you can submit a new response if needed.",true);
-  return;
- }
+ // Anonymised historical rows are excluded by manage_submission. If every
+ // previous child was anonymised, allow the parent to add a current child.
  editLockLost=false;mode="edit";activeFixture=f;groups=f.age_groups||[];
  showAvailability();if(home.classList.contains("fixture-entry"))fixtureBox.hidden=false;el("form-heading").textContent="Your response";el("form-intro").textContent="Choose an availability for each child.";el("parent-name-group").hidden=true;el("parent-name").value=parentName;el("add-child").hidden=false;el("add-child").disabled=false;el("submit-button").hidden=true;childrenBox.innerHTML="";latestChildren.forEach(addChild);renderSavedChildAvailability();
  startLockHeartbeat();
