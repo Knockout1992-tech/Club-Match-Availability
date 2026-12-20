@@ -316,7 +316,7 @@ async function submitSavedChildChoice(child,availability,button,rememberChild=fa
    const updated=existing.map((item,index)=>({
     id:Number(item.id),
     availability:index===existingIndex?availability:item.availability,
-    ...(index===existingIndex&&child.id!==undefined&&child.id!==null?{saved_child_id:Number(child.id)}:{})
+    ...(index===existingIndex&&child.saved_child_id!==undefined&&child.saved_child_id!==null?{saved_child_id:Number(child.saved_child_id)}:{})
    }));
    if(existingIndex<0)updated.push(payload);
    await post(URLS.manage,{action:"update",edit_token:editToken,lock_token:lockToken,children:updated});
