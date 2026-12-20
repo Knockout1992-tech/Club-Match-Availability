@@ -250,6 +250,16 @@ Deno.serve(async(req)=>{
    const submissionIds=affectedSubmissions.map((item:any)=>Number(item.id));
    if(submissionIds.length){
     for(const child of ownedChildren??[]){
+     // In a shared family, identical child name + age group may belong to
+     // another parent's independently-added child. Do not anonymise ambiguous
+     // history because match_availability has no saved-child foreign key.
+     if(familyId){
+      const {data:otherOwners,error:ownerCheckError}=await db.from("match_parent_saved_children")
+       .select("id").eq("family_id",familyId).neq("owner_parent_id",parentId)
+       .eq("child_name",child.child_name).eq("age_group_id",Number(child.age_group_id)).limit(1);
+      if(ownerCheckError)throw new Error("Unable to verify historical child ownership");
+      if((otherOwners??[]).length)continue;
+     }
      const {error}=await db.from("match_availability").update({child_name:"Anonymised child"})
       .in("submission_id",submissionIds).eq("child_name",child.child_name).eq("age_group_id",Number(child.age_group_id));
      if(error)throw new Error("Unable to anonymise historical child names");
