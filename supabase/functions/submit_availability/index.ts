@@ -246,6 +246,8 @@ Deno.serve(async (req) => {
         child.school_year === "" ||
         (typeof child.school_year === "string" &&
           /^(1[0-3]|[1-9])$/.test(child.school_year.trim()))) &&
+      (child.saved_child_id === undefined || child.saved_child_id === null ||
+        (Number.isInteger(child.saved_child_id) && child.saved_child_id > 0)) &&
       ["available", "unavailable", "unsure"].includes(child.availability)
     );
 
@@ -260,7 +262,9 @@ Deno.serve(async (req) => {
       `${normalise(child.child_name)}|${child.age_group_id}|${normalise(child.school_year || "")}`
     );
 
-    if (new Set(childKeys).size !== childKeys.length) {
+    if (new Set(childKeys).size !== childKeys.length ||
+        new Set(children.map((child: any) => child.saved_child_id).filter((id: any) => id !== undefined && id !== null)).size !==
+          children.filter((child: any) => child.saved_child_id !== undefined && child.saved_child_id !== null).length) {
       return response({
         error: "The same child has been entered more than once",
       }, 400);
@@ -288,6 +292,28 @@ Deno.serve(async (req) => {
       .from("match_parent_family_members").select("family_id").eq("parent_access_id", parentAccountId).maybeSingle();
     if (familyMembershipError) return response({ error: "Unable to load family access" }, 500);
     const familyId = familyMembership?.family_id ?? null;
+
+    const savedChildIds = children
+      .map((child: any) => child.saved_child_id)
+      .filter((id: any) => id !== undefined && id !== null);
+    if (savedChildIds.length) {
+      const { data: savedRecords, error: savedRecordsError } = await supabase
+        .from("match_parent_saved_children")
+        .select("id,owner_parent_id,family_id,child_name,age_group_id,school_year,active")
+        .in("id", savedChildIds);
+      if (savedRecordsError) return response({ error: "Unable to verify saved child details" }, 500);
+      for (const child of children.filter((item: any) => item.saved_child_id !== undefined && item.saved_child_id !== null)) {
+        const saved = (savedRecords ?? []).find((item: any) => Number(item.id) === Number(child.saved_child_id));
+        const belongsToParent = saved && Number(saved.owner_parent_id) === parentAccountId;
+        const belongsToFamily = saved && familyId !== null && Number(saved.family_id) === Number(familyId);
+        if (!saved || saved.active !== true || (!belongsToParent && !belongsToFamily) ||
+            normalise(saved.child_name) !== normalise(child.child_name) ||
+            Number(saved.age_group_id) !== Number(child.age_group_id) ||
+            normalise(saved.school_year || "") !== normalise(child.school_year || "")) {
+          return response({ error: "A saved child could not be verified. Refresh Manage Children and try again." }, 400);
+        }
+      }
+    }
 
     // Find the fixture using its private public-link token.
     const fixtureHash = await hashToken(fixtureToken);
@@ -454,6 +480,7 @@ Deno.serve(async (req) => {
 
       return {
         submission_id: submission.id,
+        saved_child_id: child.saved_child_id ?? null,
         child_name: child.child_name.trim(),
         age_group_id: ageGroupId,
         school_year: child.school_year ? child.school_year.trim() : null,

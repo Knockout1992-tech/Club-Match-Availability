@@ -1431,3 +1431,41 @@ input:focus,select:focus{border-color:#555;box-shadow:0 0 0 3px rgba(0,0,0,.08)}
 .saved-child-row .red-button{background:#b42318!important;border:1px solid #b42318!important;color:#fff!important;border-radius:8px!important;font-weight:700!important;}
 .saved-child-row .red-button:hover{background:#912018!important;border-color:#912018!important;}
 .saved-child-row .red-button:disabled{opacity:.6;cursor:wait;}
+
+
+/* Parent Portal account deletion */
+.account-danger-zone{border:1px solid #ead5d3!important;background:#fffafa!important;margin-top:18px}
+.account-danger-zone h2{margin:0 0 7px;color:#5f2925}
+.account-danger-zone p:not(.eyebrow){color:#655b5a;font-size:13px;line-height:1.55}
+.danger-account-button{display:inline-flex;align-items:center;justify-content:center;min-height:42px;margin-top:10px;padding:10px 15px;border:1px solid #a52a24;border-radius:9px;background:#a52a24;color:#fff;font-size:12px;font-weight:800}
+.danger-account-button:hover{background:#84211d;border-color:#84211d}
+.danger-account-button:disabled{opacity:.6;cursor:wait}
+.saved-child-source{font-size:11px}
+
+/* Shared designed confirmation dialog for destructive parent actions */
+.action-modal[hidden]{display:none}
+.action-modal{position:fixed;inset:0;z-index:220;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(13,17,15,.68);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+.action-modal-card{width:min(100%,440px);max-height:min(90dvh,620px);overflow:auto;border:1px solid rgba(255,255,255,.5);border-radius:20px;background:#fff;box-shadow:0 24px 80px rgba(0,0,0,.3);animation:actionModalRise .18s ease-out}
+.action-modal-head{position:relative;overflow:hidden;padding:23px 24px 20px;background:#222;color:#fff}
+.action-modal-head:after{content:"";position:absolute;width:150px;height:150px;right:-54px;top:-94px;border:17px solid rgba(255,255,255,.06);border-radius:50%;box-shadow:0 0 0 13px rgba(255,255,255,.025);pointer-events:none}
+.action-modal-head>span{position:relative;z-index:1;display:block;margin:0 42px 9px 0;color:#c6c6c6;font-size:9px;font-weight:850;letter-spacing:1.3px}
+.action-modal-head h2{position:relative;z-index:1;margin:0;color:#fff;font-size:22px;line-height:1.2;font-weight:850;letter-spacing:-.35px}
+.action-modal-head>button{position:absolute;z-index:2;top:13px;right:14px;display:flex;width:34px;height:34px;min-height:34px;align-items:center;justify-content:center;margin:0;padding:0;border:1px solid rgba(255,255,255,.2);border-radius:10px;background:rgba(255,255,255,.08);color:#fff;font-size:23px;line-height:1}
+.action-modal-body{padding:21px 23px 22px}
+.action-modal-body>p{margin:0;color:#4e5651;font-size:13px;line-height:1.65}
+.action-modal-input-wrap{margin-top:18px}
+.action-modal-input-wrap[hidden]{display:none}
+.action-modal-input-wrap label{display:block;margin:0 0 7px;color:#333;font-size:11px;font-weight:800}
+.action-modal-input-wrap input{width:100%;min-height:45px;padding:10px 12px;border:1px solid #d8ded9;border-radius:10px;background:#fafbfa;color:#222;font-size:14px;font-weight:700;letter-spacing:1px}
+.action-modal-input-wrap input:focus{outline:none;border-color:#555;box-shadow:0 0 0 3px rgba(0,0,0,.08)}
+.action-modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:23px;padding-top:16px;border-top:1px solid #eceeec}
+.action-modal-actions button{min-height:42px;margin:0;padding:10px 15px;border:1px solid transparent;border-radius:10px;font-size:12px;font-weight:800}
+.action-modal-cancel{background:#eef0ee;color:#343a35}
+.action-modal-confirm{background:#222;color:#fff}
+.action-modal-confirm.is-danger{background:#a52a24;color:#fff}
+.action-modal-confirm.is-danger:hover{background:#84211d}
+.action-modal-confirm:disabled{opacity:.4;cursor:not-allowed}
+body.modal-open{overflow:hidden}
+@keyframes actionModalRise{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:520px){.action-modal{padding:12px}.action-modal-card{border-radius:18px}.action-modal-head{padding:21px 19px 18px}.action-modal-body{padding:18px 18px 19px}.action-modal-actions button{flex:1}}
+@media(prefers-reduced-motion:reduce){.action-modal-card{animation:none}}
