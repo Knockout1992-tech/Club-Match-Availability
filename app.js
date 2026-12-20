@@ -146,13 +146,20 @@ function renderEvents(){
  cards.sort((a,b)=>Date.parse(a.dataset.eventDate+"T12:00:00")-Date.parse(b.dataset.eventDate+"T12:00:00")||String(a.dataset.eventTime).localeCompare(String(b.dataset.eventTime)));
  const months=new Map();
  cards.forEach(card=>{const key=String(card.dataset.eventDate||"").slice(0,7);if(!months.has(key))months.set(key,[]);months.get(key).push(card);});
+ const todayKey=new Date().toISOString().slice(0,10);
+ let openedNearestMonth=false;
  months.forEach((items,key)=>{
   const [year,month]=key.split("-").map(Number);
   const label=new Date(year,month-1,1).toLocaleDateString("en-GB",{month:"long",year:"numeric"});
   const section=document.createElement("section");section.className="parent-event-month";
   section.dataset.monthSection=key;
-  section.innerHTML='<div class="parent-event-month-heading"><strong>'+esc(label)+'</strong><span>'+items.length+' '+(items.length===1?"event":"events")+'</span></div><div class="parent-event-month-list"></div>';
+  const isNearest=!openedNearestMonth&&items.some(card=>card.dataset.eventDate>=todayKey);
+  if(isNearest)openedNearestMonth=true;
+  section.classList.toggle("is-open",isNearest);
+  section.innerHTML='<button type="button" class="parent-event-month-heading" aria-expanded="'+(isNearest?'true':'false')+'"><strong>'+esc(label)+'</strong><span>'+items.length+' '+(items.length===1?"event":"events")+'</span><span class="parent-month-chevron" aria-hidden="true">⌄</span></button><div class="parent-event-month-list" '+(isNearest?'':'hidden')+'></div>';
+  const heading=section.querySelector(".parent-event-month-heading");
   const list=section.querySelector(".parent-event-month-list");
+  heading.addEventListener("click",()=>{const opening=list.hidden;list.hidden=!opening;section.classList.toggle("is-open",opening);heading.setAttribute("aria-expanded",String(opening));});
   items.forEach(card=>list.appendChild(card));
   eventsList.appendChild(section);
  });
@@ -325,6 +332,12 @@ function applyEventFilter(){
  let shown=0;
  parentHomeCards.forEach(card=>{const visible=activeEventFilter==="all"||(activeEventFilter==="needed"&&card.dataset.responseState==="needed")||(activeEventFilter==="responded"&&card.dataset.responseState==="responded");card.hidden=!visible;if(visible)shown++;});
  document.querySelectorAll("[data-event-filter]").forEach(button=>{const active=button.dataset.eventFilter===activeEventFilter;button.classList.toggle("active",active);button.setAttribute("aria-pressed",String(active));});
+ document.querySelectorAll("#events-list .parent-event-month").forEach(section=>{
+  const visibleCards=[...section.querySelectorAll(".event-card")].filter(card=>!card.hidden);
+  section.hidden=visibleCards.length===0;
+  const count=section.querySelector(".parent-event-month-heading span");
+  if(count)count.textContent=visibleCards.length+" "+(visibleCards.length===1?"event":"events");
+ });
  el("event-count").textContent=shown+" event"+(shown===1?"":"s")+" shown";
  const empty=el("events-empty");empty.hidden=shown!==0;empty.textContent=parentHomeCards.length?"There are no events in this filter.":"No upcoming fixtures or events are currently available. If you expected to see some, please contact your age-group coach.";
 }
