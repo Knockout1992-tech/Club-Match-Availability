@@ -560,7 +560,8 @@ Deno.serve(async (req) => {
       if (error) return response({ error: "Unable to load shared children" }, 500);
       familySavedChildren = data ?? [];
     }
-    const savedChildren = [...(ownedSavedChildren ?? []), ...familySavedChildren]
+    const savedChildren = [...new Map([...(ownedSavedChildren ?? []), ...familySavedChildren]
+      .map((child: any) => [Number(child.id), child])).values()]
       .sort((a: any, b: any) => a.child_name.localeCompare(b.child_name));
 
     // Always use the currently active club age groups for Parent Home display.
