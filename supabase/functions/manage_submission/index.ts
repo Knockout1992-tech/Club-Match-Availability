@@ -200,7 +200,7 @@ Deno.serve(async (req) => {
         p_edit_token_hash: tokenHash,
         p_lock_token_hash: await hashToken(lockToken),
         p_children: children.map((child: any) => child.id !== undefined && child.id !== null
-          ? ({ id: child.id, availability: child.availability })
+          ? ({ id: child.id, availability: child.availability, ...(child.saved_child_id ? { saved_child_id: child.saved_child_id } : {}) })
           : ({
               child_name: child.child_name.trim(),
               age_group_id: child.age_group_id,
