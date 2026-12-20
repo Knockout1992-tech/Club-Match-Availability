@@ -1292,3 +1292,30 @@ input:focus,select:focus{border-color:#555;box-shadow:0 0 0 3px rgba(0,0,0,.08)}
 #parent-view-fixtures .parent-event-month-list .event-card.calendar-cancelled,
 #parent-view-home #home-next-event .event-card.calendar-cancelled,
 #home-next-event .event-card.calendar-cancelled { border-left:5px solid #999 !important; }
+
+/* Definitive Fixtures card edge reset.
+   Keep this last: the shared light-card rule above reintroduces a 1px border. */
+#parent-view-fixtures #events-list .parent-event-month-list .event-card.panel {
+    border:0 !important;
+    outline:0 !important;
+    box-shadow:0 2px 8px rgba(35,55,42,.045) !important;
+}
+#parent-view-fixtures #events-list .parent-event-month-list .event-card.panel.calendar-match-home {
+    border-left:5px solid #198754 !important;
+}
+#parent-view-fixtures #events-list .parent-event-month-list .event-card.panel.calendar-match-away {
+    border-left:5px solid #0d6efd !important;
+}
+#parent-view-fixtures #events-list .parent-event-month-list .event-card.panel.calendar-training {
+    border-left:5px solid #8960ad !important;
+}
+#parent-view-fixtures #events-list .parent-event-month-list .event-card.panel.calendar-other {
+    border-left:5px solid #d97706 !important;
+}
+#parent-view-fixtures #events-list .parent-event-month-list .event-card.panel.calendar-holiday {
+    border-left:5px solid #d6a900 !important;
+}
+#parent-view-fixtures #events-list .parent-event-month-list .event-card.panel.calendar-cancelled {
+    border-left:5px solid #999 !important;
+}
+
