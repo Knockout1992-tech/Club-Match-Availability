@@ -988,3 +988,137 @@ input:focus,select:focus{border-color:#555;box-shadow:0 0 0 3px rgba(0,0,0,.08)}
     }
     #parent-view-fixtures .event-card h2 { font-size:17px; }
 }
+
+
+/* Parent Fixtures — compact month agenda inspired by the Club Check-In calendar.
+   Keep event category accents visible; event details and response actions expand in place. */
+#parent-view-fixtures .parent-event-month { margin:0 0 15px; }
+#parent-view-fixtures .parent-event-month-heading {
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    margin:0 2px 7px; padding:0 1px 6px;
+    border-bottom:1px solid #e5e5e5;
+}
+#parent-view-fixtures .parent-event-month-heading strong {
+    color:#292929; font-size:13px; font-weight:850; letter-spacing:.1px;
+}
+#parent-view-fixtures .parent-event-month-heading span {
+    color:#888; font-size:10px; font-weight:700;
+}
+#parent-view-fixtures .parent-event-month-list { display:grid; gap:7px; }
+#parent-view-fixtures .event-card.panel {
+    overflow:hidden; margin:0; padding:0;
+    border:1px solid #e4e4e4; border-left:4px solid #888;
+    border-radius:11px; background:#fff;
+    box-shadow:0 2px 8px rgba(0,0,0,.035);
+}
+#parent-view-fixtures .event-card.calendar-match-home { border-left-color:#198754; }
+#parent-view-fixtures .event-card.calendar-match-away { border-left-color:#0d6efd; }
+#parent-view-fixtures .event-card.calendar-training { border-left-color:#8960ad; }
+#parent-view-fixtures .event-card.calendar-other { border-left-color:#d97706; }
+#parent-view-fixtures .event-card.calendar-holiday { border-left-color:#d6a900; }
+#parent-view-fixtures .event-card.calendar-cancelled { border-left-color:#999; opacity:.82; }
+#parent-view-fixtures .parent-event-summary {
+    display:grid; grid-template-columns:56px minmax(0,1fr) auto;
+    align-items:center; gap:10px; width:100%; min-height:68px;
+    margin:0; padding:10px 11px; border:0; border-radius:0;
+    background:#fff; color:#252525; text-align:left; box-shadow:none;
+}
+#parent-view-fixtures .parent-event-summary:hover { background:#fafafa; }
+#parent-view-fixtures .parent-event-date {
+    display:flex; align-items:center; justify-content:center;
+    min-height:40px; padding:5px 4px; border-radius:8px;
+    background:#f1f1f1; color:#333; font-size:11px; font-weight:850;
+    line-height:1.2; text-align:center;
+}
+#parent-view-fixtures .calendar-match-home .parent-event-date { background:#e8f4ec; color:#216b40; }
+#parent-view-fixtures .calendar-match-away .parent-event-date { background:#eaf1fc; color:#285b9c; }
+#parent-view-fixtures .calendar-training .parent-event-date { background:#f1ebf8; color:#674b88; }
+#parent-view-fixtures .calendar-other .parent-event-date { background:#fff2e3; color:#98601c; }
+#parent-view-fixtures .calendar-holiday .parent-event-date { background:#fff8df; color:#856c13; }
+#parent-view-fixtures .parent-event-heading { display:flex; flex-direction:column; min-width:0; gap:3px; }
+#parent-view-fixtures .parent-event-kind {
+    color:#777; font-size:8px; font-weight:900; letter-spacing:.9px; line-height:1.1;
+}
+#parent-view-fixtures .calendar-match-home .parent-event-kind { color:#198754; }
+#parent-view-fixtures .calendar-match-away .parent-event-kind { color:#0d6efd; }
+#parent-view-fixtures .calendar-training .parent-event-kind { color:#8960ad; }
+#parent-view-fixtures .calendar-other .parent-event-kind { color:#c47716; }
+#parent-view-fixtures .calendar-holiday .parent-event-kind { color:#a58a13; }
+#parent-view-fixtures .parent-event-heading strong {
+    overflow-wrap:anywhere; color:#252525; font-size:13px; font-weight:850; line-height:1.25;
+}
+#parent-view-fixtures .parent-event-heading small {
+    overflow:hidden; color:#777; font-size:10px; line-height:1.25;
+    text-overflow:ellipsis; white-space:nowrap;
+}
+#parent-view-fixtures .parent-event-summary-end {
+    display:flex; align-items:center; justify-content:flex-end; gap:7px;
+}
+#parent-view-fixtures .parent-event-mini-status {
+    max-width:92px; padding:4px 6px; border:1px solid #e5e5e5;
+    border-radius:6px; background:#f5f5f5; color:#555;
+    font-size:8px; font-weight:800; line-height:1.2; text-align:center;
+}
+#parent-view-fixtures .parent-event-chevron {
+    color:#888; font-size:17px; line-height:1; transition:transform .15s ease;
+}
+#parent-view-fixtures .event-card.is-expanded .parent-event-chevron { transform:rotate(180deg); }
+#parent-view-fixtures .parent-event-details {
+    padding:0 13px 12px 77px; border-top:1px solid #eee;
+}
+#parent-view-fixtures .parent-event-details[hidden] { display:none !important; }
+#parent-view-fixtures .parent-event-details p {
+    margin:8px 0 0; color:#666; font-size:11px; line-height:1.4;
+}
+#parent-view-fixtures .parent-event-details p strong { color:#333; }
+#parent-view-fixtures .parent-event-details .event-groups { color:#777; font-size:10px; }
+#parent-view-fixtures .parent-event-details .event-groups-different {
+    display:inline-block; padding:3px 7px; border-radius:6px;
+    background:#fff1c2; color:#704f00; font-weight:800;
+}
+#parent-view-fixtures .parent-event-details .response-status {
+    display:inline-block; margin-top:0; padding:5px 8px;
+    border:1px solid #e4e4e4; border-radius:7px;
+    background:#f3f3f3; color:#444; font-size:9px; font-weight:800;
+}
+#parent-view-fixtures .parent-event-details .status-available { background:#e8f4eb; color:#286342; border-color:#cfe5d5; }
+#parent-view-fixtures .parent-event-details .status-unavailable { background:#faeaea; color:#9a3f3f; border-color:#efd0d0; }
+#parent-view-fixtures .parent-event-details .status-unsure { background:#f2eff8; color:#68558b; border-color:#e0d9ed; }
+#parent-view-fixtures .parent-event-details .status-pending { background:#fff3dc; color:#8b641b; border-color:#f0e1bd; }
+#parent-view-fixtures .parent-event-details .parent-event-response {
+    width:auto; min-height:36px; margin:9px 0 0; padding:8px 12px;
+    border:1px solid #242424; border-radius:8px;
+    background:#242424; color:#fff; font-size:11px; font-weight:750;
+    box-shadow:none;
+}
+#parent-view-fixtures .parent-event-details .maps-link { color:#555; font-size:11px; font-weight:700; }
+#parent-view-fixtures .event-count { margin:0 1px 10px; }
+#parent-view-fixtures #events-list > .event-card { margin-bottom:7px; }
+#parent-view-fixtures #events-empty { margin-top:8px; }
+@media(max-width:520px) {
+    #parent-view-fixtures .parent-event-summary {
+        grid-template-columns:49px minmax(0,1fr) auto; gap:8px;
+        min-height:63px; padding:8px;
+    }
+    #parent-view-fixtures .parent-event-date { min-height:38px; font-size:10px; }
+    #parent-view-fixtures .parent-event-heading strong { font-size:12px; }
+    #parent-view-fixtures .parent-event-heading small { font-size:9px; }
+    #parent-view-fixtures .parent-event-mini-status { max-width:74px; font-size:7px; }
+    #parent-view-fixtures .parent-event-details { padding:0 10px 10px 65px; }
+}
+
+
+#parent-view-fixtures .parent-event-month-heading {
+    display:flex; width:100%; align-items:center; justify-content:space-between;
+    min-height:37px; margin:0 0 7px; padding:0 2px 6px;
+    border:0; border-bottom:1px solid #e5e5e5; border-radius:0;
+    background:transparent; color:#292929; text-align:left; box-shadow:none;
+}
+#parent-view-fixtures .parent-event-month-heading strong { color:#292929; font-size:13px; font-weight:850; }
+#parent-view-fixtures .parent-event-month-heading span { color:#888; font-size:10px; font-weight:700; }
+#parent-view-fixtures .parent-event-month-heading .parent-month-chevron {
+    margin-left:auto; color:#777; font-size:16px; transition:transform .15s ease;
+}
+#parent-view-fixtures .parent-event-month.is-open .parent-month-chevron { transform:rotate(180deg); }
+#parent-view-fixtures .parent-event-month-list[hidden] { display:none !important; }
+#parent-view-fixtures .parent-event-month[hidden] { display:none !important; }
