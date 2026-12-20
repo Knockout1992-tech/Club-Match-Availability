@@ -27,6 +27,38 @@ function hide(){[loading,home,events,fixtureBox,formBox,message,successModal].fo
 function showAvailability(){availabilityReturnTab=activeParentTab;hide();events.hidden=false;document.querySelectorAll(".parent-view").forEach(view=>view.hidden=true);formBox.hidden=false;const summary=el("availability-event-summary");if(summary&&activeFixture){const parts=[activeFixture.opposition,date(activeFixture.fixture_date),activeFixture.fixture_type==="home"?"Home":"Away"];if(activeFixture.kick_off_time)parts.push(activeFixture.kick_off_time.slice(0,5));summary.textContent=parts.filter(Boolean).join(" · ");summary.hidden=false;}else if(summary){summary.hidden=true;summary.textContent="";}document.querySelectorAll("[data-parent-tab]").forEach(button=>{const active=button.dataset.parentTab==="fixtures";button.classList.toggle("active",active);if(active)button.setAttribute("aria-current","page");else button.removeAttribute("aria-current");});window.scrollTo({top:0,behavior:"instant"});}
 function showFormFeedback(text){const box=el("form-feedback");box.textContent=text;box.hidden=false;}
 function showSuccessPopup(text){el("success-message-text").textContent=text;successModal.hidden=false;el("success-ok").focus();}
+let actionModalCallback=null;
+function showActionModal({eyebrow="CONFIRM ACTION",title,message,confirmLabel="Confirm",danger=false,requireText="",inputLabel="Type to confirm",onConfirm}){
+ const modal=el("action-modal");
+ el("action-modal-eyebrow").textContent=eyebrow;
+ el("action-modal-title").textContent=title;
+ el("action-modal-message").textContent=message;
+ const inputWrap=el("action-modal-input-wrap"),input=el("action-modal-input"),confirm=el("action-modal-confirm");
+ inputWrap.hidden=!requireText;input.value="";input.required=!!requireText;input.dataset.requiredText=requireText;
+ el("action-modal-input-label").textContent=inputLabel;
+ confirm.textContent=confirmLabel;confirm.classList.toggle("is-danger",!!danger);confirm.disabled=!!requireText;
+ actionModalCallback=onConfirm;
+ modal.hidden=false;document.body.classList.add("modal-open");
+ if(requireText)input.focus();else confirm.focus();
+}
+function closeActionModal(){
+ el("action-modal").hidden=true;document.body.classList.remove("modal-open");
+ actionModalCallback=null;
+}
+el("action-modal-cancel")?.addEventListener("click",closeActionModal);
+el("action-modal-close")?.addEventListener("click",closeActionModal);
+el("action-modal-input")?.addEventListener("input",event=>{
+ const input=event.currentTarget;
+ el("action-modal-confirm").disabled=input.value!==input.dataset.requiredText;
+});
+el("action-modal-confirm")?.addEventListener("click",async()=>{
+ const callback=actionModalCallback;if(!callback)return;
+ if(el("action-modal-input-wrap").hidden){actionModalCallback=null;await callback();return;}
+ if(el("action-modal-input").value!==el("action-modal-input").dataset.requiredText)return;
+ actionModalCallback=null;await callback();
+});
+el("action-modal")?.addEventListener("click",event=>{if(event.target===el("action-modal"))closeActionModal();});
+
 function clearFormFeedback(){const box=el("form-feedback");box.textContent="";box.hidden=true;}
 function showMessage(t,err=false){hide();message.hidden=false;message.textContent=t;message.className=err?"panel error-message":"panel";}
 async function post(url,data){if(url===URLS.family)data={...data,parent_name:parentName,parent_pin:parentPin};const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});const j=await r.json();if(!r.ok||j.success===false)throw Error(j.error||"Unable to complete request.");return j;}
@@ -218,10 +250,16 @@ function renderSavedChildren(){
 async function deleteSavedChild(childId,button){
  const child=savedChildren.find(item=>Number(item.id)===childId);
  if(!child||Number(child.owner_parent_id)!==Number(currentParentId))return;
- if(!confirm('Permanently remove '+child.child_name+' from your saved children?\n\nTheir name will be anonymised in historical fixture responses. The recorded availability responses will remain. This cannot be undone.'))return;
- const original=button.textContent;button.disabled=true;button.textContent="Removing…";
- try{await post(URLS.family,{action:"delete_child",child_id:childId});await refreshSavedChildren();showSavedChildFeedback("Child permanently removed. Historical responses have been retained with the name anonymised.");}
- catch(error){showSavedChildFeedback(error.message||"Unable to remove child.");button.disabled=false;button.textContent=original;}
+ showActionModal({
+  eyebrow:"CHILD MANAGEMENT",title:"Permanently remove child",
+  message:"Remove "+child.child_name+" from your saved children? Their name will be anonymised in historical fixture responses. Recorded availability will remain. This cannot be undone.",
+  confirmLabel:"Permanently remove",danger:true,
+  onConfirm:async()=>{
+   const original=button.textContent;button.disabled=true;button.textContent="Removing…";
+   try{await post(URLS.family,{action:"delete_child",child_id:childId});await refreshSavedChildren();closeActionModal();showSavedChildFeedback("Child permanently removed. Historical responses have been retained with the name anonymised.");}
+   catch(error){closeActionModal();showSavedChildFeedback(error.message||"Unable to remove child.");button.disabled=false;button.textContent=original;}
+  }
+ });
 }
 function openSavedChildEditor(childId){
  const child=savedChildren.find(item=>Number(item.id)===childId);if(!child)return;
@@ -347,21 +385,32 @@ async function refreshFamilyPanel(){
   invites.querySelectorAll("[data-revoke-invite]").forEach(b=>b.addEventListener("click",async()=>{try{await post(URLS.family,{action:"revoke_invite",parent_name:parentName,parent_pin:parentPin,invitation_id:Number(b.dataset.revokeInvite)});await refreshFamilyPanel();showFamilyFeedback("Invitation cancelled.");}catch(e){showFamilyFeedback(e.message,true);}}));
  }catch(e){showFamilyFeedback(e.message||"Unable to load family sharing.",true);}
 }
-el("delete-parent-account-button")?.addEventListener("click",async()=>{
+el("delete-parent-account-button")?.addEventListener("click",()=>{
  const button=el("delete-parent-account-button"),feedback=el("delete-parent-account-feedback");
- if(!confirm("Delete your parent account permanently? Your parent login and family access will be removed. Children you added will be removed, while the other parent's independently added children and historical availability values will be retained."))return;
- const confirmation=prompt('This cannot be undone. Type DELETE to confirm account deletion:');
- if(confirmation!=="DELETE")return;
- button.disabled=true;button.textContent="Deleting account…";
- try{
-  await post(URLS.family,{action:"delete_account",confirm_delete:true});
-  parentName="";parentPin="";currentParentId=null;savedChildren=[];parentFixtures=[];
-  alert("Your parent account has been deleted. You can close this page.");
-  window.location.replace(location.pathname);
- }catch(error){
-  feedback.textContent=error.message||"Unable to delete your parent account.";feedback.hidden=false;feedback.classList.add("error-message");
-  button.disabled=false;button.textContent="Delete parent account";
- }
+ showActionModal({
+  eyebrow:"ACCOUNT CONTROL",title:"Delete parent account",
+  message:"This permanently closes your parent login and removes your family access and the saved children you added. The other parent's account and independently added children remain. Historical availability is retained with identifying details anonymised.",
+  confirmLabel:"Delete my account",danger:true,requireText:"DELETE",
+  inputLabel:'Type DELETE to confirm',
+  onConfirm:async()=>{
+   button.disabled=true;button.textContent="Deleting account…";
+   try{
+    await post(URLS.family,{action:"delete_account",confirm_delete:true});
+    parentName="";parentPin="";currentParentId=null;savedChildren=[];parentFixtures=[];
+    el("action-modal-eyebrow").textContent="ACCOUNT CLOSED";
+    el("action-modal-title").textContent="Your account has been deleted";
+    el("action-modal-message").textContent="Your parent account has been permanently deleted. You can now close this page.";
+    el("action-modal-confirm").textContent="Close";
+    el("action-modal-cancel").hidden=true;
+    el("action-modal-input-wrap").hidden=true;
+    actionModalCallback=()=>window.location.replace(location.pathname);
+   }catch(error){
+    closeActionModal();
+    feedback.textContent=error.message||"Unable to delete your parent account.";feedback.hidden=false;feedback.classList.add("error-message");
+    button.disabled=false;button.textContent="Delete parent account";
+   }
+  }
+ });
 });
 el("family-invite-button")?.addEventListener("click",async()=>{
  const b=el("family-invite-button");b.disabled=true;b.textContent="Creating invitation…";
