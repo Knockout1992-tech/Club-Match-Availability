@@ -885,7 +885,7 @@ input:focus,select:focus{border-color:#555;box-shadow:0 0 0 3px rgba(0,0,0,.08)}
     position:relative;
     overflow:hidden;
     margin:0 0 10px;
-    padding:15px 16px 14px;
+    padding:0;
     border:1px solid #e3e3e3;
     border-left:4px solid #888;
     border-radius:13px;
@@ -1160,8 +1160,6 @@ input:focus,select:focus{border-color:#555;box-shadow:0 0 0 3px rgba(0,0,0,.08)}
 #parent-view-fixtures .event-card.calendar-cancelled { border-left-color:#999; }
 #home-next-event.home-next-event-list { display:grid; gap:9px; }
 #home-next-event .event-card.panel { margin:0; }
-#parent-view-home #home-next-event .event-card.panel,
-#home-next-event .event-card.panel { padding:0 !important; }
 
 
 /* Parent event cards: remove the heavy charcoal treatment from the event summary area. */
