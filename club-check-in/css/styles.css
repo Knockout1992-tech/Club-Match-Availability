@@ -6423,7 +6423,6 @@ body:has(.welcome),
     }
 }
 
-
 /* System Admin notification management — First-Aider visual language */
 .system-admin-home .system-admin-nav-notifications{grid-template-columns:repeat(5,minmax(0,1fr))}
 .system-admin-home .notification-management .fa-section{margin:14px 0 0;padding:16px;border:1px solid #e1e1e1;border-radius:15px;background:#fff;box-shadow:0 3px 10px rgba(0,0,0,.035)}
