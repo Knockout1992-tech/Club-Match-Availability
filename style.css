@@ -1426,3 +1426,8 @@ input:focus,select:focus{border-color:#555;box-shadow:0 0 0 3px rgba(0,0,0,.08)}
 #availability-form .remember-child-option input {
   width:16px;height:16px;min-width:16px;margin:0;accent-color:#252525;
 }
+
+/* Parent Portal destructive child action */
+.saved-child-row .red-button{background:#b42318!important;border:1px solid #b42318!important;color:#fff!important;border-radius:8px!important;font-weight:700!important;}
+.saved-child-row .red-button:hover{background:#912018!important;border-color:#912018!important;}
+.saved-child-row .red-button:disabled{opacity:.6;cursor:wait;}
