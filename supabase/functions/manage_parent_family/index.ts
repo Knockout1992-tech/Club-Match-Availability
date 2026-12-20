@@ -207,6 +207,34 @@ Deno.serve(async(req)=>{
    const {error:anonymiseError}=await db.from("match_availability")
     .update({child_name:"Anonymised child"}).eq("saved_child_id",childId);
    if(anonymiseError)throw new Error("Unable to anonymise historical child responses");
+
+   // Older "remember this child" submissions were saved first and linked later
+   // (or not linked at all). Anonymise matching unlinked rows from this parent's
+   // own submissions as well, without touching another family member's entries.
+   let ownSubmissions:any[]=[];
+   if(familyId){
+    const {data,error}=await db.from("match_submissions").select("id")
+     .eq("family_id",familyId).eq("last_updated_by_parent_id",Number(parent.id));
+    if(error)throw new Error("Unable to locate this parent's historical responses");
+    ownSubmissions=data??[];
+   }else{
+    const {data,error}=await db.from("match_submissions").select("id")
+     .eq("parent_name",String(parent.parent_name||"")).is("family_id",null);
+    if(error)throw new Error("Unable to locate this parent's historical responses");
+    ownSubmissions=data??[];
+   }
+   const ownSubmissionIds=ownSubmissions.map((item:any)=>Number(item.id))
+    .filter((id:number)=>Number.isInteger(id)&&id>0);
+   if(ownSubmissionIds.length){
+    let manualQuery=db.from("match_availability").update({child_name:"Anonymised child"})
+     .in("submission_id",ownSubmissionIds).is("saved_child_id",null)
+     .eq("child_name",child.child_name).eq("age_group_id",child.age_group_id);
+    manualQuery=child.school_year
+     ?manualQuery.eq("school_year",child.school_year)
+     :manualQuery.is("school_year",null);
+    const {error}=await manualQuery;
+    if(error)throw new Error("Unable to anonymise historical unlinked child responses");
+   }
    const {error:deleteError}=await db.from("match_parent_saved_children").delete()
     .eq("id",childId).eq("owner_parent_id",Number(parent.id));
    if(deleteError)throw new Error("Unable to permanently remove child details");
