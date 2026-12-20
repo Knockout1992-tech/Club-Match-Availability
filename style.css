@@ -1160,3 +1160,46 @@ input:focus,select:focus{border-color:#555;box-shadow:0 0 0 3px rgba(0,0,0,.08)}
 #parent-view-fixtures .event-card.calendar-cancelled { border-left-color:#999; }
 #home-next-event.home-next-event-list { display:grid; gap:9px; }
 #home-next-event .event-card.panel { margin:0; }
+
+
+/* Parent event cards: remove the heavy charcoal treatment from the event summary area. */
+#parent-view-fixtures .parent-event-month-list .event-card,
+#parent-view-home #home-next-event .event-card,
+#home-next-event .event-card {
+    background:#fff !important;
+    border:1px solid #e5e9e5 !important;
+    box-shadow:0 2px 8px rgba(35,55,42,.045) !important;
+}
+#parent-view-fixtures .parent-event-summary,
+#home-next-event .parent-event-summary {
+    background:#fff !important;
+    color:#344239 !important;
+}
+#parent-view-fixtures .parent-event-summary:hover,
+#home-next-event .parent-event-summary:hover {
+    background:#f8faf8 !important;
+}
+#parent-view-fixtures .parent-event-heading strong,
+#home-next-event .parent-event-heading strong {
+    color:#344239 !important;
+}
+#parent-view-fixtures .parent-event-heading small,
+#home-next-event .parent-event-heading small {
+    color:#748078 !important;
+}
+#parent-view-fixtures .parent-event-details,
+#home-next-event .parent-event-details {
+    background:#fff !important;
+    border-top:1px solid #edf0ed !important;
+}
+#parent-view-fixtures .parent-event-details .parent-event-response,
+#home-next-event .parent-event-details .parent-event-response {
+    background:#edf2ee !important;
+    border:1px solid #dce6de !important;
+    color:#344d3c !important;
+    box-shadow:none !important;
+}
+#parent-view-fixtures .parent-event-details .parent-event-response:active,
+#home-next-event .parent-event-details .parent-event-response:active {
+    background:#e3ebe4 !important;
+}
