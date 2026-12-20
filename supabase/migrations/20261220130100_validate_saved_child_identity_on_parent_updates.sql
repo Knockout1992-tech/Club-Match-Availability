@@ -21,6 +21,7 @@ declare
   v_age_group_name text;
   v_duplicate boolean;
   v_saved public.match_parent_saved_children%rowtype;
+  v_existing public.match_availability%rowtype;
 begin
   select * into v_submission from public.match_submissions
   where edit_token_hash = p_edit_token_hash for update;
@@ -52,12 +53,42 @@ begin
     end if;
 
     if v_child_id is not null then
-      update public.match_availability
-      set availability = v_availability, updated_at = now()
-      where id = v_child_id and submission_id = v_submission.id;
+      select * into v_existing
+      from public.match_availability
+      where id = v_child_id and submission_id = v_submission.id
+      for update;
       if not found then
         raise exception 'One or more existing child entries could not be verified.';
       end if;
+
+      -- Existing availability rows may be linked to a saved child during an edit.
+      -- Never accept a different child's identity or an identity outside this family.
+      v_saved_child_id := nullif(v_item->>'saved_child_id','')::bigint;
+      if v_saved_child_id is not null then
+        select * into v_saved
+        from public.match_parent_saved_children
+        where id = v_saved_child_id and active = true;
+        if not found
+          or not (
+            v_saved.owner_parent_id = v_submission.last_updated_by_parent_id
+            or (v_submission.family_id is not null and v_saved.family_id = v_submission.family_id)
+          )
+          or lower(trim(v_saved.child_name)) <> lower(trim(v_existing.child_name))
+          or v_saved.age_group_id <> v_existing.age_group_id
+          or coalesce(lower(trim(v_saved.school_year)), '') <> coalesce(lower(trim(v_existing.school_year)), '') then
+          raise exception 'The saved child could not be verified for this family.';
+        end if;
+        if v_existing.saved_child_id is not null
+           and v_existing.saved_child_id <> v_saved_child_id then
+          raise exception 'An existing child entry cannot be reassigned to a different saved child.';
+        end if;
+      end if;
+
+      update public.match_availability
+      set availability = v_availability,
+          saved_child_id = coalesce(v_saved_child_id, saved_child_id),
+          updated_at = now()
+      where id = v_child_id and submission_id = v_submission.id;
     else
       v_child_name := trim(coalesce(v_item->>'child_name',''));
       v_school_year := nullif(trim(coalesce(v_item->>'school_year','')), '');
