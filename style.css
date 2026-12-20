@@ -1385,3 +1385,22 @@ input:focus,select:focus{border-color:#555;box-shadow:0 0 0 3px rgba(0,0,0,.08)}
   #availability-form .child-card{padding:13px}
 }
 @media(prefers-reduced-motion:reduce){.availability-dialog{animation:none}}
+
+
+/* Keep the response indicator on the collapsed event header, using the same
+   availability colours as the selected response control. */
+#parent-view-fixtures .parent-event-mini-status.status-available {
+  border-color:#cfe5d5;background:#e9f4ec;color:#245b39;
+}
+#parent-view-fixtures .parent-event-mini-status.status-unavailable {
+  border-color:#efd0d0;background:#f8eceb;color:#8b3d37;
+}
+#parent-view-fixtures .parent-event-mini-status.status-unsure {
+  border-color:#e8dfc8;background:#f4f1e7;color:#76602b;
+}
+#parent-view-fixtures .parent-event-mini-status.status-mixed {
+  border-color:#d9e2ce;background:#edf2e8;color:#40552d;
+}
+#parent-view-fixtures .parent-event-mini-status.status-pending {
+  border-color:#f0e1bd;background:#fff3dc;color:#8b641b;
+}
