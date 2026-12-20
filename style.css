@@ -1431,3 +1431,13 @@ input:focus,select:focus{border-color:#555;box-shadow:0 0 0 3px rgba(0,0,0,.08)}
 .saved-child-row .red-button{background:#b42318!important;border:1px solid #b42318!important;color:#fff!important;border-radius:8px!important;font-weight:700!important;}
 .saved-child-row .red-button:hover{background:#912018!important;border-color:#912018!important;}
 .saved-child-row .red-button:disabled{opacity:.6;cursor:wait;}
+
+
+/* Parent Portal account deletion */
+.account-danger-zone{border:1px solid #ead5d3!important;background:#fffafa!important;margin-top:18px}
+.account-danger-zone h2{margin:0 0 7px;color:#5f2925}
+.account-danger-zone p:not(.eyebrow){color:#655b5a;font-size:13px;line-height:1.55}
+.danger-account-button{display:inline-flex;align-items:center;justify-content:center;min-height:42px;margin-top:10px;padding:10px 15px;border:1px solid #a52a24;border-radius:9px;background:#a52a24;color:#fff;font-size:12px;font-weight:800}
+.danger-account-button:hover{background:#84211d;border-color:#84211d}
+.danger-account-button:disabled{opacity:.6;cursor:wait}
+.saved-child-source{font-size:11px}
