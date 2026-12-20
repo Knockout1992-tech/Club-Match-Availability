@@ -334,17 +334,52 @@ async function submitSavedChildChoice(child,availability,button,rememberChild=fa
    if(!status.parentNode)row.querySelector(".saved-child-choice-actions").appendChild(status);
   }
   if(rememberChild){
-   const alreadySaved=savedChildren.some(item=>String(item.child_name).trim().toLowerCase()===payload.child_name.toLowerCase()&&Number(item.age_group_id)===payload.age_group_id);
-   if(!alreadySaved){
-    try{
-     await post(URLS.family,{action:"add_child",child_name:payload.child_name,age_group_id:payload.age_group_id,school_year:payload.school_year||""});
-     await refreshSavedChildren();
-     showFormFeedback("Availability saved and child remembered in Account > Manage children.","success");
-    }catch(saveError){
-     showFormFeedback("Availability saved, but the child could not be added to Account > Manage children. You can add them from your Account.");
+   let savedChild=savedChildren.find(item=>String(item.child_name).trim().toLowerCase()===payload.child_name.toLowerCase()&&Number(item.age_group_id)===payload.age_group_id&&String(item.school_year||"")===String(payload.school_year||""));
+   try{
+    if(!savedChild){
+     const savedResult=await post(URLS.family,{action:"add_child",child_name:payload.child_name,age_group_id:payload.age_group_id,school_year:payload.school_year||""});
+     savedChild=savedResult.saved_child;
     }
-   }else{
-    showFormFeedback("Availability saved. This child is already in Account > Manage children.","success");
+    const savedChildId=Number(savedChild?.id);
+    if(!Number.isInteger(savedChildId)||savedChildId<1)throw Error("The saved child ID was not returned.");
+    await refreshSavedChildren();
+
+    // The initial availability is submitted before the optional remember action.
+    // Link that exact historical row to the newly-created saved child under the
+    // normal edit lock so later removal can anonymise it reliably.
+    let linkLock=activeLockToken,linkLockOwned=false;
+    if(linkLock){stopLockHeartbeat();activeLockToken=null;}
+    else{linkLock=makeLockToken();await post(URLS.manage,{action:"lock",edit_token:editToken,lock_token:linkLock});linkLockOwned=true;}
+    let linked=false;
+    try{
+     const latest=await post(URLS.manage,{action:"load",edit_token:editToken});
+     if(!latest.submission?.can_edit)throw Error("The response is no longer open for linking the saved child.");
+     const target=(latest.submission.children||[]).find(item=>
+      String(item.child_name).trim().toLowerCase()===payload.child_name.toLowerCase()&&
+      Number(item.age_group_id)===payload.age_group_id&&
+      String(item.school_year||"")===String(payload.school_year||""));
+     if(!target)throw Error("The submitted child row could not be located.");
+     const updated=(latest.submission.children||[]).map(item=>({
+      id:Number(item.id),
+      availability:item.availability,
+      ...(Number(item.id)===Number(target.id)?{saved_child_id:savedChildId}:{})
+     }));
+     await post(URLS.manage,{action:"update",edit_token:editToken,lock_token:linkLock,children:updated});
+     linked=true;
+     activeSubmission={...activeSubmission,edit_token:editToken,match_availability:(activeSubmission?.match_availability||[]).map(item=>
+      String(item.child_name).trim().toLowerCase()===payload.child_name.toLowerCase()&&Number(item.age_group_id)===payload.age_group_id
+       ?{...item,saved_child_id:savedChildId}:item)};
+    }finally{
+     if(mode==="edit"){
+      try{const nextLock=makeLockToken();await post(URLS.manage,{action:"lock",edit_token:editToken,lock_token:nextLock});activeLockToken=nextLock;editLockLost=false;startLockHeartbeat();}
+      catch(lockError){editLockLost=true;}
+     }else if(linkLockOwned&&!linked){
+      try{await post(URLS.manage,{action:"unlock",edit_token:editToken,lock_token:linkLock});}catch(unlockError){}
+     }
+    }
+    showFormFeedback("Availability saved and child remembered in Account > Manage children.","success");
+   }catch(saveError){
+    showFormFeedback("Availability was saved, but the saved-child link could not be completed. Please reopen the response and try again.");
    }
   }else{
    clearFormFeedback();
