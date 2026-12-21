@@ -536,6 +536,26 @@ Deno.serve(async (req) => {
     if (!parentAccess.ok) return response({ error: parentAccess.error }, parentAccess.status);
     if (!("account" in parentAccess)) return response({ error: "Unable to verify parent access" }, 401);
     const parentAccountId = Number(parentAccess.account.id);
+
+    if (body?.action === "mark_announcement_read") {
+      const announcementId = typeof body?.announcement_id === "string" ? body.announcement_id.trim() : "";
+      if (!/^[0-9a-f-]{36}$/i.test(announcementId)) return response({ error: "Invalid announcement" }, 400);
+      const { data: announcement, error: announcementError } = await supabase
+        .from("club_announcements").select("id,status,published_at")
+        .eq("id", announcementId).maybeSingle();
+      if (announcementError || !announcement ||
+          !["published", "archived"].includes(announcement.status) ||
+          !announcement.published_at || new Date(announcement.published_at).getTime() > Date.now()) {
+        return response({ error: "Announcement not found" }, 404);
+      }
+      const { error: readError } = await supabase.from("club_announcement_reads").upsert({
+        announcement_id: announcementId,
+        parent_access_id: parentAccountId,
+        read_at: new Date().toISOString(),
+      }, { onConflict: "announcement_id,parent_access_id", ignoreDuplicates: true });
+      if (readError) return response({ error: "Unable to save announcement read status" }, 500);
+      return response({ success: true });
+    }
     const { data: familyMembership, error: familyMembershipError } = await supabase
       .from("match_parent_family_members").select("family_id").eq("parent_access_id", parentAccountId).maybeSingle();
     if (familyMembershipError) return response({ error: "Unable to load family access" }, 500);
@@ -787,6 +807,64 @@ Deno.serve(async (req) => {
       };
     });
 
+
+    // Whole-club communications are available to every authenticated Parent Portal account.
+    // Drafts and future-scheduled announcements are never returned to parents.
+    const { data: announcementRows, error: announcementsError } = await supabase
+      .from("club_announcements")
+      .select("id,title,body,status,priority,pinned,published_at,expires_at,archived_at")
+      .in("status", ["published", "archived"])
+      .lte("published_at", new Date().toISOString())
+      .order("pinned", { ascending: false })
+      .order("published_at", { ascending: false })
+      .limit(200);
+    if (announcementsError) {
+      console.error("Club announcement lookup failed:", announcementsError.message);
+      return response({ error: "Unable to load club communications" }, 500);
+    }
+
+    const announcementIds = (announcementRows ?? []).map((item: any) => item.id);
+    let announcementReads: any[] = [];
+    let announcementAttachments: any[] = [];
+    if (announcementIds.length) {
+      const [readsResult, attachmentsResult] = await Promise.all([
+        supabase.from("club_announcement_reads")
+          .select("announcement_id,read_at")
+          .eq("parent_access_id", parentAccountId)
+          .in("announcement_id", announcementIds),
+        supabase.from("club_announcement_attachments")
+          .select("id,announcement_id,file_name,content_type,file_size,storage_path")
+          .in("announcement_id", announcementIds)
+          .order("created_at", { ascending: true }),
+      ]);
+      if (readsResult.error || attachmentsResult.error) {
+        return response({ error: "Unable to load club communication details" }, 500);
+      }
+      announcementReads = readsResult.data ?? [];
+      announcementAttachments = attachmentsResult.data ?? [];
+    }
+    const readAtById = new Map(announcementReads.map((item: any) => [String(item.announcement_id), item.read_at]));
+    const attachmentsByAnnouncement = new Map<string, any[]>();
+    for (const attachment of announcementAttachments) {
+      const { data: signed, error: signedError } = await supabase.storage
+        .from("club-announcements").createSignedUrl(attachment.storage_path, 60 * 60);
+      if (signedError || !signed?.signedUrl) continue;
+      const key = String(attachment.announcement_id);
+      if (!attachmentsByAnnouncement.has(key)) attachmentsByAnnouncement.set(key, []);
+      attachmentsByAnnouncement.get(key)?.push({
+        id: attachment.id,
+        file_name: attachment.file_name,
+        content_type: attachment.content_type,
+        file_size: attachment.file_size,
+        url: signed.signedUrl,
+      });
+    }
+    const announcements = (announcementRows ?? []).map((item: any) => ({
+      ...item,
+      read_at: readAtById.get(String(item.id)) ?? null,
+      attachments: attachmentsByAnnouncement.get(String(item.id)) ?? [],
+    }));
+
     return response({
       success: true,
       parent_name: parentName,
@@ -796,6 +874,7 @@ Deno.serve(async (req) => {
       calendar_events: calendarEvents,
       saved_children: savedChildren,
       age_groups: activeAgeGroups ?? [],
+      announcements,
     });
   } catch (error) {
     console.error("Unexpected parent_home error:", error);
