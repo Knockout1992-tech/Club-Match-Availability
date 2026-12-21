@@ -1471,3 +1471,44 @@ body.modal-open{overflow:hidden}
 @keyframes actionModalRise{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(max-width:520px){.action-modal{padding:12px}.action-modal-card{border-radius:18px}.action-modal-head{padding:21px 19px 18px}.action-modal-body{padding:18px 18px 19px}.action-modal-actions button{flex:1}}
 @media(prefers-reduced-motion:reduce){.action-modal-card{animation:none}}
+
+
+/* Club communications */
+.home-announcements-section{margin:22px 0 24px}
+.home-announcements-section .section-heading{margin-bottom:10px}
+.home-announcements-section .section-heading h2{margin:0}
+.communication-list-heading{margin:22px 0 10px;color:#303b35;font-size:15px;font-weight:850}
+.communication-previous-heading{padding-top:18px;border-top:1px solid #e7eae7}
+.communication-card{margin:0 0 10px;overflow:hidden;border:1px solid #e2e7e2;border-radius:13px;background:#fff;box-shadow:0 3px 12px rgba(28,42,32,.035)}
+.communication-card.is-important{border-left:4px solid #b17a2c}
+.communication-card.is-pinned{background:linear-gradient(180deg,#fbfcf8,#fff)}
+.communication-summary{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;padding:14px 15px;border:0;background:transparent;color:#26342b;text-align:left;cursor:pointer}
+.communication-summary-copy{display:flex;min-width:0;flex:1;flex-direction:column;align-items:flex-start;gap:6px}
+.communication-meta{color:#78837a;font-size:10px;font-weight:700;letter-spacing:.25px}
+.communication-summary-copy>strong{color:#29372e;font-size:14px;font-weight:850;line-height:1.35}
+.communication-flags{display:flex;flex-wrap:wrap;gap:5px}
+.communication-new,.communication-important,.communication-pinned{display:inline-flex;padding:3px 7px;border:1px solid #dfe6df;border-radius:20px;background:#f4f7f3;color:#49624d;font-size:8px;font-weight:900;letter-spacing:.55px}
+.communication-new{border-color:#c5d9ca;background:#eaf4ec;color:#21633b}
+.communication-important{border-color:#e8d9bb;background:#fff8eb;color:#8a6325}
+.communication-pinned{border-color:#d9e0e5;background:#f4f7f9;color:#52636d}
+.communication-chevron{flex:0 0 auto;color:#758078;font-size:18px;transition:transform .16s ease}
+.communication-card.is-open .communication-chevron{transform:rotate(180deg)}
+.communication-details{padding:0 15px 15px;border-top:1px solid #edf0ed}
+.communication-details[hidden]{display:none}
+.communication-message{margin:12px 0 0;color:#4d5a50;font-size:12px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+.communication-attachments{display:flex;flex-wrap:wrap;gap:10px;margin-top:13px}
+.communication-attachments>a{display:flex;max-width:145px;flex-direction:column;gap:5px;color:#46564a;text-decoration:none;font-size:10px;overflow-wrap:anywhere}
+.communication-attachments img{width:112px;height:84px;object-fit:cover;border:1px solid #e0e5e0;border-radius:8px;background:#f5f7f5}
+.communication-attachments .communication-pdf{min-width:135px;min-height:70px;justify-content:center;padding:10px;border:1px solid #e0e5e0;border-radius:9px;background:#f7f9f7}
+.communication-pdf span{color:#8b3434;font-size:9px;font-weight:900;letter-spacing:.8px}
+.communication-pdf strong{font-size:10px}
+.communication-pdf small{color:#7a857d;font-size:9px}
+.communication-empty{padding:14px;border:1px dashed #dce3dc;border-radius:11px;background:#fafcfa;color:#6c786e;font-size:11px;line-height:1.5}
+.nav-unread-count{display:inline-flex;min-width:16px;height:16px;align-items:center;justify-content:center;margin-left:3px;padding:0 4px;border-radius:10px;background:#bce2c6;color:#1d5932;font-size:9px;font-weight:900}
+.nav-unread-count[hidden]{display:none}
+@media(max-width:520px){
+ .communication-summary{padding:12px}
+ .communication-summary-copy>strong{font-size:13px}
+ .communication-details{padding:0 12px 13px}
+}
+@media(prefers-reduced-motion:reduce){.communication-chevron{transition:none}}
