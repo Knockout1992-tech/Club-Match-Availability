@@ -16,6 +16,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Check Parent Portal JavaScript
+        run: node --check app.js
+      - name: Run Parent Portal communications contract checks
+        run: node tests/communications-contract.cjs
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
