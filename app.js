@@ -2,7 +2,8 @@ const BASE="https://muxxlewtqhpckhoqeinn.supabase.co/functions/v1/";
 const URLS={fixture:BASE+"get_fixture",submit:BASE+"submit_availability",home:BASE+"parent_home",manage:BASE+"manage_submission",family:BASE+"manage_parent_family",calendar:BASE+"parent_calendar"};
 const params=new URLSearchParams(location.search);let fixtureToken=params.get("fixture"),groups=[],parentName="",parentPin="",mode="new",activeFixture=null,activeSubmission=null,parentFixtures=[],parentHomeCards=[],activeEventFilter="all";
 let lockHeartbeatTimer=null,activeLockToken=null,editLockLost=false,familyInviteToken=params.get("family_invite");
-let activeParentTab="home",availabilityReturnTab="home",savedChildren=[],activeAgeGroups=[],currentParentId=null;
+let activeParentTab="home",availabilityReturnTab="home",savedChildren=[],activeAgeGroups=[],currentParentId=null,parentAnnouncements=[];
+const communicationId=params.get("communication");
 const el=id=>document.getElementById(id);
 const loading=el("loading"),home=el("parent-home"),events=el("events-section"),fixtureBox=el("fixture"),formBox=el("availability-form"),message=el("message"),childrenBox=el("children"),successModal=el("success-modal");
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));}
@@ -90,6 +91,8 @@ async function loadHome(name,pin=parentPin){
    }
   }
   parentFixtures=Array.isArray(r.fixtures)?r.fixtures:[];
+  parentAnnouncements=Array.isArray(r.announcements)?r.announcements:[];
+  renderClubAnnouncements();
   savedChildren=Array.isArray(r.saved_children)?r.saved_children:[];
   activeAgeGroups=Array.isArray(r.age_groups)?r.age_groups:[];
   const approval=el("parent-approval-notice");
@@ -106,6 +109,7 @@ async function loadHome(name,pin=parentPin){
    if(existing?.submission) await editResponse(existing,existing.submission);
    else newResponse(existing||activeFixture);
   }else renderEvents();
+  if(communicationId&&!fixtureToken)openCommunicationFromLink(communicationId);
   await refreshFamilyPanel();
   await refreshCalendarSubscription();
  }catch(e){
@@ -226,8 +230,89 @@ function renderEvents(){
  applyEventFilter();
  setParentTab("home");
 }
+
+function communicationDate(value){
+ if(!value)return "";
+ const d=new Date(value);
+ return Number.isNaN(d.getTime())?"":d.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});
+}
+function updateCommunicationUnreadCount(){
+ const count=parentAnnouncements.filter(item=>!item.read_at&&item.status==="published"&&(!item.expires_at||new Date(item.expires_at).getTime()>Date.now())).length;
+ const badge=el("communication-unread-count");
+ if(!badge)return;
+ badge.hidden=count===0;
+ badge.textContent=count>99?"99+":String(count);
+}
+function communicationCard(item){
+ const article=document.createElement("article");
+ article.className="communication-card"+(item.priority==="important"?" is-important":"")+(item.pinned?" is-pinned":"");
+ article.dataset.announcementId=String(item.id);
+ const newBadge=item.read_at?"":'<span class="communication-new">NEW</span>';
+ const priorityBadge=item.priority==="important"?'<span class="communication-important">IMPORTANT</span>':"";
+ const pinnedBadge=item.pinned?'<span class="communication-pinned">PINNED</span>':"";
+ const files=Array.isArray(item.attachments)?item.attachments:[];
+ const attachments=files.length?'<div class="communication-attachments">'+files.map(file=>{
+  if(String(file.content_type||"").startsWith("image/")){
+   return '<a href="'+esc(file.url)+'" target="_blank" rel="noopener noreferrer"><img src="'+esc(file.url)+'" alt="'+esc(file.file_name)+'"><span>'+esc(file.file_name)+'</span></a>';
+  }
+  return '<a class="communication-pdf" href="'+esc(file.url)+'" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">PDF</span><strong>'+esc(file.file_name)+'</strong><small>Open attachment</small></a>';
+ }).join("")+'</div>':"";
+ const state=item.status==="archived"?"Previous announcement":(item.expires_at&&new Date(item.expires_at).getTime()<=Date.now()?"Previous announcement":"Club announcement");
+ article.innerHTML='<button type="button" class="communication-summary" aria-expanded="false"><span class="communication-summary-copy"><span class="communication-meta">'+esc(state)+' · '+esc(communicationDate(item.published_at))+'</span><strong>'+esc(item.title)+'</strong><span class="communication-flags">'+newBadge+priorityBadge+pinnedBadge+'</span></span><span class="communication-chevron" aria-hidden="true">⌄</span></button><div class="communication-details" hidden><p class="communication-message">'+esc(item.body)+'</p>'+attachments+'</div>';
+ const button=article.querySelector(".communication-summary");
+ button.addEventListener("click",async()=>{
+  const details=article.querySelector(".communication-details");
+  const opening=details.hidden;
+  details.hidden=!opening;
+  button.setAttribute("aria-expanded",String(opening));
+  article.classList.toggle("is-open",opening);
+  if(opening&&!item.read_at)await markClubAnnouncementRead(item.id,article);
+ });
+ return article;
+}
+function renderClubAnnouncements(){
+ const homeHost=el("home-announcements-list"),allHost=el("communications-announcements-list");
+ if(!homeHost||!allHost)return;
+ const now=Date.now();
+ const active=parentAnnouncements.filter(item=>item.status==="published"&&(!item.expires_at||new Date(item.expires_at).getTime()>now));
+ const previous=parentAnnouncements.filter(item=>item.status==="archived"||(item.status==="published"&&item.expires_at&&new Date(item.expires_at).getTime()<=now));
+ const sorted=(items)=>[...items].sort((a,b)=>Number(b.pinned===true)-Number(a.pinned===true)||Number(b.priority==="important")-Number(a.priority==="important")||new Date(b.published_at||0)-new Date(a.published_at||0));
+ homeHost.innerHTML="";
+ const homeItems=sorted(active).slice(0,3);
+ if(homeItems.length)homeItems.forEach(item=>homeHost.appendChild(communicationCard(item)));
+ else homeHost.innerHTML='<div class="communication-empty">There are no new club announcements at the moment.</div>';
+ allHost.innerHTML="";
+ const activeItems=sorted(active),previousItems=sorted(previous);
+ if(activeItems.length){
+  const heading=document.createElement("h2");heading.className="communication-list-heading";heading.textContent="Current announcements";allHost.appendChild(heading);
+  activeItems.forEach(item=>allHost.appendChild(communicationCard(item)));
+ }
+ if(previousItems.length){
+  const heading=document.createElement("h2");heading.className="communication-list-heading communication-previous-heading";heading.textContent="Previous announcements";allHost.appendChild(heading);
+  previousItems.forEach(item=>allHost.appendChild(communicationCard(item)));
+ }
+ if(!activeItems.length&&!previousItems.length)allHost.innerHTML='<div class="communication-empty">There are no club announcements yet.</div>';
+ updateCommunicationUnreadCount();
+}
+async function markClubAnnouncementRead(id,article){
+ try{
+  await post(URLS.home,{parent_name:parentName,parent_pin:parentPin,action:"mark_announcement_read",announcement_id:id});
+  const item=parentAnnouncements.find(x=>String(x.id)===String(id));
+  if(item)item.read_at=new Date().toISOString();
+  article?.querySelector(".communication-new")?.remove();
+  updateCommunicationUnreadCount();
+ }catch(error){console.warn("Announcement read state could not be saved:",error);}
+}
+function openCommunicationFromLink(id){
+ setParentTab("communications");
+ const card=Array.from(document.querySelectorAll("[data-announcement-id]")).find(node=>node.dataset.announcementId===String(id));
+ if(!card)return;
+ const summary=card.querySelector(".communication-summary");
+ if(summary&&summary.getAttribute("aria-expanded")!=="true")summary.click();
+ setTimeout(()=>card.scrollIntoView({behavior:"smooth",block:"center"}),80);
+}
 function setParentTab(tab){
- const allowed=["home","fixtures","account"];if(!allowed.includes(tab))tab="home";activeParentTab=tab;
+ const allowed=["home","communications","fixtures","account"];if(!allowed.includes(tab))tab="home";activeParentTab=tab;
  allowed.forEach(name=>{const view=el("parent-view-"+name);if(view)view.hidden=name!==tab;});
  document.querySelectorAll("[data-parent-tab]").forEach(button=>{const active=button.dataset.parentTab===tab;button.classList.toggle("active",active);if(active)button.setAttribute("aria-current","page");else button.removeAttribute("aria-current");});
 }
