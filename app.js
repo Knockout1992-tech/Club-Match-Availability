@@ -253,12 +253,13 @@ function communicationCard(item){
  const files=Array.isArray(item.attachments)?item.attachments:[];
  const attachments=files.length?'<div class="communication-attachments">'+files.map(file=>{
   if(String(file.content_type||"").startsWith("image/")){
-   return '<a href="'+esc(file.url)+'" target="_blank" rel="noopener noreferrer"><img src="'+esc(file.url)+'" alt="'+esc(file.file_name)+'"><span>'+esc(file.file_name)+'</span></a>';
+   return '<a href="'+esc(file.url)+'" target="_blank" rel="noopener noreferrer" aria-label="Open announcement image"><img src="'+esc(file.url)+'" alt="Announcement attachment"></a>';
   }
-  return '<a class="communication-pdf" href="'+esc(file.url)+'" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">PDF</span><strong>'+esc(file.file_name)+'</strong><small>Open attachment</small></a>';
+  return '<a class="communication-pdf" href="'+esc(file.url)+'" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">PDF</span><strong>Open PDF attachment</strong><small>View document</small></a>';
  }).join("")+'</div>':"";
+ const message=item.body&&String(item.body).trim()?'<p class="communication-message">'+esc(item.body)+'</p>':"";
  const state=item.status==="archived"?"Previous announcement":(item.expires_at&&new Date(item.expires_at).getTime()<=Date.now()?"Previous announcement":"Club announcement");
- article.innerHTML='<button type="button" class="communication-summary" aria-expanded="false"><span class="communication-summary-copy"><span class="communication-meta">'+esc(state)+' · '+esc(communicationDate(item.published_at))+'</span><strong>'+esc(item.title)+'</strong><span class="communication-flags">'+newBadge+priorityBadge+pinnedBadge+'</span></span><span class="communication-chevron" aria-hidden="true">⌄</span></button><div class="communication-details" hidden><p class="communication-message">'+esc(item.body)+'</p>'+attachments+'</div>';
+ article.innerHTML='<button type="button" class="communication-summary" aria-expanded="false"><span class="communication-summary-copy"><span class="communication-meta">'+esc(state)+' · '+esc(communicationDate(item.published_at))+'</span><strong>'+esc(item.title)+'</strong><span class="communication-flags">'+newBadge+priorityBadge+pinnedBadge+'</span></span><span class="communication-chevron" aria-hidden="true">⌄</span></button><div class="communication-details" hidden>'+attachments+message+'</div>';
  const button=article.querySelector(".communication-summary");
  button.addEventListener("click",async()=>{
   const details=article.querySelector(".communication-details");
