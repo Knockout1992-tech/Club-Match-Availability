@@ -49,7 +49,15 @@
       <div class="welcome-mark" aria-hidden="true">🏉</div>
     </section>
     <div id="home-summary" class="home-summary" aria-live="polite"></div>
+    <section class="home-announcements-section" aria-labelledby="home-announcements-heading">
+      <div class="section-heading"><div><p class="eyebrow">FROM YOUR CLUB</p><h2 id="home-announcements-heading">Club updates</h2></div><button type="button" class="text-action" data-go-tab="communications">View all</button></div>
+      <div id="home-announcements-list"></div>
+    </section>
     <section class="next-up-section"><div class="section-heading"><div><p class="eyebrow">UP NEXT</p><h2>Coming up</h2></div><button type="button" class="text-action" data-go-tab="fixtures">See all</button></div><div id="home-next-event"></div></section>
+  </div>
+  <div id="parent-view-communications" class="parent-view" hidden>
+    <section class="welcome-strip page-heading"><div><h1>Club communications</h1><p>Important news, announcements and updates from Rushden &amp; Higham RUFC.</p></div><div class="welcome-mark" aria-hidden="true">📣</div></section>
+    <div id="communications-announcements-list"></div>
   </div>
   <div id="parent-view-fixtures" class="parent-view" hidden>
     <section class="welcome-strip page-heading"><div><h1>Fixtures &amp; events</h1><p>See what's coming up and let your coaches know if your child can make it.</p></div><div class="welcome-mark" aria-hidden="true">📅</div></section>
@@ -85,6 +93,7 @@
   </div>
   <nav class="bottom-nav" id="parent-bottom-nav" aria-label="Parent portal navigation">
     <button type="button" class="bottom-nav-item active" data-parent-tab="home" aria-current="page"><span class="nav-icon">⌂</span><span>Home</span></button>
+    <button type="button" class="bottom-nav-item" data-parent-tab="communications"><span class="nav-icon" aria-hidden="true">📣</span><span>Updates</span><span id="communication-unread-count" class="nav-unread-count" hidden></span></button>
     <button type="button" class="bottom-nav-item" data-parent-tab="fixtures"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><rect x="3.5" y="5" width="17" height="16" rx="2"></rect><path d="M7.5 3v4M16.5 3v4M3.5 9.5h17"></path></svg></span><span>Fixtures</span></button>
     <button type="button" class="bottom-nav-item" data-parent-tab="account"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="8" r="3.5"></circle><path d="M4.5 20c.5-3.7 3.4-5.7 7.5-5.7s7 2 7.5 5.7"></path></svg></span><span>Account</span></button>
   </nav>
