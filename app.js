@@ -233,13 +233,15 @@ function communicationDate(value){
  return Number.isNaN(d.getTime())?"":d.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});
 }
 function updateCommunicationUnreadCount(){
- const count=parentAnnouncements.filter(item=>!item.read_at&&item.status==="published"&&(!item.expires_at||new Date(item.expires_at).getTime()>Date.now())).length;
+ const now=Date.now();
+ const active=parentAnnouncements.filter(item=>item.status==="published"&&item.expires_at&&new Date(item.expires_at).getTime()>now).sort((a,b)=>new Date(b.published_at||0)-new Date(a.published_at||0)).slice(0,2);
+ const count=active.filter(item=>!item.read_at).length;
  const badge=el("communication-unread-count");
  if(!badge)return;
  badge.hidden=count===0;
  badge.textContent=count>99?"99+":String(count);
 }
-function communicationCard(item){
+function communicationCard(item,isPrevious=false){
  const article=document.createElement("article");
  article.className="communication-card"+(item.priority==="important"?" is-important":"")+(item.pinned?" is-pinned":"");
  article.dataset.announcementId=String(item.id);
@@ -254,7 +256,7 @@ function communicationCard(item){
   return '<a class="communication-pdf" href="'+esc(file.url)+'" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">PDF</span><strong>Open PDF attachment</strong><small>View document</small></a>';
  }).join("")+'</div>':"";
  const message=item.body&&String(item.body).trim()?'<p class="communication-message">'+esc(item.body)+'</p>':"";
- const state=item.status==="archived"?"Previous announcement":(item.expires_at&&new Date(item.expires_at).getTime()<=Date.now()?"Previous announcement":"Club announcement");
+ const state=isPrevious||item.status==="archived"||(item.expires_at&&new Date(item.expires_at).getTime()<=Date.now())?"Previous announcement":"Club announcement";
  article.innerHTML='<button type="button" class="communication-summary" aria-expanded="false"><span class="communication-summary-copy"><span class="communication-meta">'+esc(state)+' · '+esc(communicationDate(item.published_at))+'</span><strong>'+esc(item.title)+'</strong><span class="communication-flags">'+newBadge+priorityBadge+pinnedBadge+'</span></span><span class="communication-chevron" aria-hidden="true">⌄</span></button><div class="communication-details" hidden>'+attachments+message+'</div>';
  const button=article.querySelector(".communication-summary");
  button.addEventListener("click",async()=>{
@@ -271,22 +273,25 @@ function renderClubAnnouncements(){
  const homeHost=el("home-announcements-list"),allHost=el("communications-announcements-list");
  if(!homeHost||!allHost)return;
  const now=Date.now();
- const active=parentAnnouncements.filter(item=>item.status==="published"&&(!item.expires_at||new Date(item.expires_at).getTime()>now));
- const previous=parentAnnouncements.filter(item=>item.status==="archived"||(item.status==="published"&&item.expires_at&&new Date(item.expires_at).getTime()<=now));
- const sorted=(items)=>[...items].sort((a,b)=>Number(b.pinned===true)-Number(a.pinned===true)||Number(b.priority==="important")-Number(a.priority==="important")||new Date(b.published_at||0)-new Date(a.published_at||0));
+ const published=parentAnnouncements.filter(item=>item.status==="published");
+ const unexpired=published.filter(item=>item.expires_at&&new Date(item.expires_at).getTime()>now).sort((a,b)=>new Date(b.published_at||0)-new Date(a.published_at||0));
+ const current=unexpired.slice(0,2);
+ const currentIds=new Set(current.map(item=>String(item.id)));
+ const previous=parentAnnouncements.filter(item=>item.status==="archived"||(item.status==="published"&&!currentIds.has(String(item.id))));
+ const sorted=items=>[...items].sort((a,b)=>Number(b.pinned===true)-Number(a.pinned===true)||Number(b.priority==="important")-Number(a.priority==="important")||new Date(b.published_at||0)-new Date(a.published_at||0));
  homeHost.innerHTML="";
- const homeItems=sorted(active).slice(0,3);
+ const homeItems=sorted(current);
  if(homeItems.length)homeItems.forEach(item=>homeHost.appendChild(communicationCard(item)));
  else homeHost.innerHTML='<div class="communication-empty">There are no new club announcements at the moment.</div>';
  allHost.innerHTML="";
- const activeItems=sorted(active),previousItems=sorted(previous);
+ const activeItems=sorted(current),previousItems=sorted(previous);
  if(activeItems.length){
   const heading=document.createElement("h2");heading.className="communication-list-heading";heading.textContent="Current announcements";allHost.appendChild(heading);
   activeItems.forEach(item=>allHost.appendChild(communicationCard(item)));
  }
  if(previousItems.length){
   const heading=document.createElement("h2");heading.className="communication-list-heading communication-previous-heading";heading.textContent="Previous announcements";allHost.appendChild(heading);
-  previousItems.forEach(item=>allHost.appendChild(communicationCard(item)));
+  previousItems.forEach(item=>allHost.appendChild(communicationCard(item,true)));
  }
  if(!activeItems.length&&!previousItems.length)allHost.innerHTML='<div class="communication-empty">There are no club announcements yet.</div>';
  updateCommunicationUnreadCount();
