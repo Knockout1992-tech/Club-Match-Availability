@@ -9,7 +9,7 @@ async function sha256(value: string): Promise<string> {
 
 function fakeDatabase(submissions: any[], availability: any[]) {
   const calls: any[] = [];
-  const db = {
+  const db: any = {
     from(table: string) {
       return {
         select() { return this; },
@@ -82,7 +82,6 @@ Deno.test("an edit token cannot acquire a lock when the lock RPC denies it", asy
   );
   assertEquals(response.status, 409);
 });
-
 
 Deno.test("a closed fixture cannot be amended", async () => {
   const closedSubmission = {
