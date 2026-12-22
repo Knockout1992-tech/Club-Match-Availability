@@ -88,46 +88,46 @@ async function familyFor(db:any,parentId:number){
  const {data,error}=await db.from("match_parent_family_members").select("family_id").eq("parent_access_id",parentId).maybeSingle();
  if(error)throw new Error("Unable to load family membership");return data?.family_id??null;
 }
-async function mergeFamilySubmissions(db:any,familyId:number,parentIds:number[]){
- const {data:parents,error:parentError}=await db.from("match_parent_access").select("id,parent_name").in("id",parentIds);
- if(parentError)throw new Error("Unable to inspect linked family accounts");
- const names=new Set((parents??[]).map((x:any)=>normalise(x.parent_name)));
- const {data:allRows,error:rowsError}=await db.from("match_submissions").select("id,fixture_id,parent_name,family_id,updated_at");
- if(rowsError)throw new Error("Unable to inspect existing responses");
- const related=(allRows??[]).filter((s:any)=>Number(s.family_id)===familyId||(!s.family_id&&names.has(normalise(s.parent_name))));
- const byFixture=new Map<number,any[]>();
- for(const s of related){const list=byFixture.get(Number(s.fixture_id))??[];list.push(s);byFixture.set(Number(s.fixture_id),list);}
- for(const [fixtureId,list] of byFixture){
-  list.sort((a,b)=>Number(Boolean(b.family_id))-Number(Boolean(a.family_id))||Number(a.id)-Number(b.id));
-  const canonical=list[0];
-  for(const other of list.slice(1)){
-   const {data:source,error:childErr}=await db.from("match_availability").select("*").eq("submission_id",other.id);
-   if(childErr)throw new Error("Unable to combine linked family responses");
-   const {data:target,error:targetErr}=await db.from("match_availability").select("*").eq("submission_id",canonical.id);
-   if(targetErr)throw new Error("Unable to combine linked family responses");
-   const key=(x:any)=>[normalise(x.child_name),Number(x.age_group_id),normalise(x.school_year||"")].join("|");
-   const existing=new Map((target??[]).map((x:any)=>[key(x),x]));
-   for(const child of source??[]){
-    const match=existing.get(key(child)) as any;
-    if(match){
-     if(new Date(child.updated_at).getTime()>new Date(match.updated_at).getTime()){
-      const {error:updateErr}=await db.from("match_availability").update({availability:child.availability,updated_at:child.updated_at}).eq("id",match.id);
-      if(updateErr)throw new Error("Unable to reconcile duplicate child response");
+async function mergeFamilySubmissions(db:any,familyId:number){
+  // Only submissions already carrying this family ID are eligible to merge.
+  // A matching display name is not proof that an unlinked legacy response belongs to this family.
+  const {data:allRows,error:rowsError}=await db.from("match_submissions")
+   .select("id,fixture_id,parent_name,family_id,updated_at").eq("family_id",familyId);
+  if(rowsError)throw new Error("Unable to inspect existing family responses");
+  const related=allRows??[];
+  const byFixture=new Map<number,any[]>();
+  for(const s of related){const list=byFixture.get(Number(s.fixture_id))??[];list.push(s);byFixture.set(Number(s.fixture_id),list);}
+  for(const [fixtureId,list] of byFixture){
+   list.sort((a,b)=>Number(Boolean(b.family_id))-Number(Boolean(a.family_id))||Number(a.id)-Number(b.id));
+   const canonical=list[0];
+   for(const other of list.slice(1)){
+    const {data:source,error:childErr}=await db.from("match_availability").select("*").eq("submission_id",other.id);
+    if(childErr)throw new Error("Unable to combine linked family responses");
+    const {data:target,error:targetErr}=await db.from("match_availability").select("*").eq("submission_id",canonical.id);
+    if(targetErr)throw new Error("Unable to combine linked family responses");
+    const key=(x:any)=>[normalise(x.child_name),Number(x.age_group_id),normalise(x.school_year||"")].join("|");
+    const existing=new Map((target??[]).map((x:any)=>[key(x),x]));
+    for(const child of source??[]){
+     const match=existing.get(key(child)) as any;
+     if(match){
+      if(new Date(child.updated_at).getTime()>new Date(match.updated_at).getTime()){
+       const {error:updateErr}=await db.from("match_availability").update({availability:child.availability,updated_at:child.updated_at}).eq("id",match.id);
+       if(updateErr)throw new Error("Unable to reconcile duplicate child response");
+      }
+      const {error:deleteChildError}=await db.from("match_availability").delete().eq("id",child.id);
+      if(deleteChildError)throw new Error("Unable to remove duplicate child response");
+     }else{
+      const {error:moveErr}=await db.from("match_availability").update({submission_id:canonical.id}).eq("id",child.id);
+      if(moveErr)throw new Error("Unable to combine linked family responses");
+      existing.set(key(child),child);
      }
-     const {error:deleteChildError}=await db.from("match_availability").delete().eq("id",child.id);
-     if(deleteChildError)throw new Error("Unable to remove duplicate child response");
-    }else{
-     const {error:moveErr}=await db.from("match_availability").update({submission_id:canonical.id}).eq("id",child.id);
-     if(moveErr)throw new Error("Unable to combine linked family responses");
-     existing.set(key(child),child);
     }
+    const {error:deleteErr}=await db.from("match_submissions").delete().eq("id",other.id);
+    if(deleteErr)throw new Error("Unable to finish combining linked family responses");
    }
-   const {error:deleteErr}=await db.from("match_submissions").delete().eq("id",other.id);
-   if(deleteErr)throw new Error("Unable to finish combining linked family responses");
+   const {error:familyErr}=await db.from("match_submissions").update({family_id:familyId}).eq("id",canonical.id);
+   if(familyErr)throw new Error("Unable to enable shared fixture responses");
   }
-  const {error:familyErr}=await db.from("match_submissions").update({family_id:familyId}).eq("id",canonical.id);
-  if(familyErr)throw new Error("Unable to enable shared fixture responses");
- }
 }
 Deno.serve(async(req)=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers:corsHeaders});
@@ -419,9 +419,7 @@ Deno.serve(async(req)=>{
      return response({error:"This invitation has expired, already been used or was cancelled. Ask the account holder to send a new invitation."},410);
     }
     familyId=Number(acceptResult.family_id);
-    const {data:allMembers,error:allMembersError}=await db.from("match_parent_family_members").select("parent_access_id").eq("family_id",familyId);
-    if(allMembersError)throw new Error("Unable to load linked family members");
-    await mergeFamilySubmissions(db,familyId,(allMembers??[]).map((m:any)=>Number(m.parent_access_id)));
+    await mergeFamilySubmissions(db,familyId);
     await markParentActivity(db,Number(parent.id));
     await writeSecurityAudit(db,"parent_family_invitation_accepted","success","info",Number(parent.id),{family_id:familyId});
     return response({success:true,accepted:true});
