@@ -140,8 +140,9 @@ Deno.serve(async req => {
       return json({ success: true, active: false });
     }
     if (action === "create") {
-      await client.from("parent_calendar_subscriptions").update({ revoked_at: new Date().toISOString() })
+      const { error: revokeError } = await client.from("parent_calendar_subscriptions").update({ revoked_at: new Date().toISOString() })
         .eq("parent_access_id", parentId).is("revoked_at", null);
+      if (revokeError) throw new Error("Unable to replace the existing calendar subscription.");
       const raw = token();
       const { error } = await client.from("parent_calendar_subscriptions").insert({ parent_access_id: parentId, token_hash: await hashToken(raw) });
       if (error) throw error;
