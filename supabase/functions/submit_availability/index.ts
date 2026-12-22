@@ -152,7 +152,7 @@ async function authenticateParent(supabase: any, parentName: string, pin: string
 
   if (!account) {
     await writeSecurityAudit(supabase, "parent_pin_verification", "failed", "warning", null, { reason: "account_not_found" });
-    return { ok: false, status: 401, error: "Parent account not found. Please return to Parent Home and register first." };
+    return { ok: false, status: 401, error: "Account not found. Please return to the Club Portal and register first." };
   }
   if (account.locked_until && new Date(account.locked_until).getTime() > Date.now()) {
     await writeSecurityAudit(supabase, "parent_pin_verification", "blocked", "warning", Number(account.id), { reason: "account_locked" });
@@ -178,7 +178,7 @@ async function verifyParentPinAtomically(supabase: any, account: any, pin: strin
   const reason = result.reason;
   if (reason === "parent_rejected") {
     await writeSecurityAudit(supabase, "parent_access_rejected_login", "denied", "warning", Number(account.id), { reason });
-    return { ok: false, status: 403, error: "This parent account has been declined by the club. Please contact the club administrator if you believe this is incorrect." };
+    return { ok: false, status: 403, error: "Your account registration has been declined by the club. Please contact the club administrator if you believe this is incorrect." };
   }
   if (reason === "parent_review_required") {
     await writeSecurityAudit(supabase, "parent_access_review_required", "blocked", "warning", Number(account.id), { reason });
@@ -432,7 +432,7 @@ Deno.serve(async (req) => {
       const { data: existingFamilySubmission, error: existingFamilyError } = await supabase
         .from("match_submissions").select("id").eq("family_id", familyId).eq("fixture_id", fixture.id).maybeSingle();
       if (existingFamilyError) return response({ error: "Unable to check shared family response" }, 500);
-      if (existingFamilySubmission) return response({ error: "A linked parent has already started a response for this fixture. Please return to your fixture list and reopen it to see the latest response." }, 409);
+      if (existingFamilySubmission) return response({ error: "Another family member has already started a response for this fixture. Please return to your fixture list and reopen it to see the latest response." }, 409);
     }
     const { data: submission, error: submissionError } = await supabase
       .from("match_submissions")
