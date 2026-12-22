@@ -45,6 +45,10 @@ assert.match(manage, /"parent_update_submission_availability"/);
 // Legacy submissions must never be assigned to a family by display-name matching.
 assert.match(family, /\.select\("id,fixture_id,parent_name,family_id,updated_at"\)\.eq\("family_id",familyId\)/);
 assert.doesNotMatch(family, /names\.has\(normalise\(s\.parent_name\)\)/);
+assert.match(family, /\.eq\("last_updated_by_parent_id",parentId\)\.is\("family_id",null\)/);
+assert.match(family, /last_updated_by_parent_id:Number\(remainingMembers\[0\]\.parent_access_id\)/);
+assert.match(family, /last_updated_by_parent_id:null,parent_name:"Former account holder"/);
+assert.match(family, /\.eq\("family_id",familyId\)\.eq\("last_updated_by_parent_id",Number\(parent\.id\)\)/);
 \n// Family management must use the authenticated account identity for ownership.
 assert.match(family, /\.eq\("owner_parent_id",\s*Number\(parent\.id\)\)/);
 assert.match(family, /savedRecord\.owner_parent_id\s*=\s*Number\(parent\.id\)/);
