@@ -225,8 +225,6 @@ function renderEvents(){
  }
  const needed=cards.filter(c=>c.dataset.responseState==="needed").length;
  const responded=cards.filter(c=>c.dataset.responseState==="responded").length;
- const summary=el("home-summary");if(!summary){showMessage("The parent calendar summary has not loaded correctly. Please refresh the page.",true);return;}
- summary.innerHTML='<div class="summary-item"><strong>'+cards.length+'</strong><span>Events</span></div><div class="summary-item"><strong>'+needed+'</strong><span>Need response</span></div><div class="summary-item"><strong>'+responded+'</strong><span>Responses recorded</span></div>';
  applyEventFilter();
  setParentTab("home");
 }
