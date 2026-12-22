@@ -82,3 +82,42 @@ Deno.test("an edit token cannot acquire a lock when the lock RPC denies it", asy
   );
   assertEquals(response.status, 409);
 });
+
+
+Deno.test("a closed fixture cannot be amended", async () => {
+  const closedSubmission = {
+    ...submissions[0],
+    match_fixtures: { status: "closed", response_deadline: null },
+  };
+  const { db } = fakeDatabase([closedSubmission], availability);
+  const response = await handleRequest(
+    new Request("https://test.invalid", {
+      method: "POST",
+      body: JSON.stringify({
+        action: "update",
+        edit_token: tokenA,
+        lock_token: "L".repeat(40),
+        children: [{ id: 1, availability: "unavailable" }],
+      }),
+    }),
+    { createClient: (() => db) as any, getEnv: () => "test" },
+  );
+  assertEquals(response.status, 410);
+});
+
+Deno.test("an update without a valid edit lock is rejected", async () => {
+  const { db } = fakeDatabase(submissions, availability);
+  const response = await handleRequest(
+    new Request("https://test.invalid", {
+      method: "POST",
+      body: JSON.stringify({
+        action: "update",
+        edit_token: tokenA,
+        lock_token: "X".repeat(40),
+        children: [{ id: 1, availability: "unavailable" }],
+      }),
+    }),
+    { createClient: (() => db) as any, getEnv: () => "test" },
+  );
+  assertEquals(response.status, 409);
+});
