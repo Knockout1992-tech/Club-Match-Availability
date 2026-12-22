@@ -41,3 +41,8 @@ assert.ok(app.includes('makeSection("Previous announcements",previous,false'));
 assert.ok(app.includes('const previous=parentAnnouncements.filter(item=>item.status==="published"&&'));
 assert.ok(css.includes(".communication-section-heading"));
 assert.ok(css.includes(".communication-section[open] .communication-section-chevron"));
+
+assert.ok(app.includes('<strong>Account pending verification</strong>'));
+assert.ok(app.includes('<span>Account verified</span>'));
+assert.ok(!app.includes("Parent account verified"));
+assert.ok(!app.includes("Your parent account is awaiting approval"));
