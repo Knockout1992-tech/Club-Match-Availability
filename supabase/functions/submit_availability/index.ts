@@ -1,3 +1,4 @@
+import { validateSavedChildSelections } from "../parent_home/saved_children.ts";
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -302,16 +303,8 @@ Deno.serve(async (req) => {
         .select("id,owner_parent_id,family_id,child_name,age_group_id,school_year,active")
         .in("id", savedChildIds);
       if (savedRecordsError) return response({ error: "Unable to verify saved child details" }, 500);
-      for (const child of children.filter((item: any) => item.saved_child_id !== undefined && item.saved_child_id !== null)) {
-        const saved = (savedRecords ?? []).find((item: any) => Number(item.id) === Number(child.saved_child_id));
-        const belongsToParent = saved && Number(saved.owner_parent_id) === parentAccountId;
-        const belongsToFamily = saved && familyId !== null && Number(saved.family_id) === Number(familyId);
-        if (!saved || saved.active !== true || (!belongsToParent && !belongsToFamily) ||
-            normalise(saved.child_name) !== normalise(child.child_name) ||
-            Number(saved.age_group_id) !== Number(child.age_group_id) ||
-            normalise(saved.school_year || "") !== normalise(child.school_year || "")) {
-          return response({ error: "A saved child could not be verified. Refresh Manage Children and try again." }, 400);
-        }
+      if (!validateSavedChildSelections(children, savedRecords ?? [], parentAccountId, familyId)) {
+        return response({ error: "A saved child could not be verified. Refresh Manage Children and try again." }, 400);
       }
     }
 
