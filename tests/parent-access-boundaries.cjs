@@ -60,5 +60,19 @@ assert.match(family, /if\(inviteRevokeError\)throw new Error\("Unable to revoke 
 assert.match(family, /\.eq\("owner_parent_id",\s*Number\(parent\.id\)\)/);
 assert.match(family, /savedRecord\.owner_parent_id\s*=\s*Number\(parent\.id\)/);
 
+// The database edit RPC is the final authority for saved-child identity during edits.
+// Keep both existing-row and newly-added-row ownership/family checks covered.
+const editMigration = read("supabase/migrations/20261220130100_validate_saved_child_identity_on_parent_updates.sql");
+assert.match(editMigration, /where id = v_child_id and submission_id = v_submission\.id/);
+assert.match(editMigration, /v_saved\.owner_parent_id = v_submission\.last_updated_by_parent_id/);
+assert.match(editMigration, /v_saved\.family_id = v_submission\.family_id/);
+assert.match(editMigration, /v_saved\.active = true/);
+assert.match(editMigration, /v_saved\.age_group_id <> v_existing\.age_group_id/);
+assert.match(editMigration, /v_saved\.age_group_id <> v_age_group_id/);
+assert.match(editMigration, /v_existing\.saved_child_id <> v_saved_child_id/);
+assert.match(editMigration, /v_submission\.edit_lock_token_hash is distinct from p_lock_token_hash/);
+assert.match(editMigration, /v_submission\.edit_lock_expires_at <= now\(\)/);
+assert.match(editMigration, /set search_path to ''/);
+
 console.log("Parent access source-contract checks passed (family ownership assertion aligned to parent.id).");
 console.log("Scope: source guardrails only; this is not a live database, RLS, or end-to-end isolation test.");
