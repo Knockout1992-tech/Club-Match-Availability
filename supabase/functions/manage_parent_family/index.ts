@@ -25,7 +25,7 @@ async function authenticateParent(db:any,name:string,pin:string){
   if(error)throw new Error("Unable to verify parent access");
   if(!account){
     await writeSecurityAudit(db,"parent_pin_verification","failed","warning",null,{reason:"account_not_found"});
-    return {ok:false,status:401,error:"Parent account not found. Please register first."};
+    return {ok:false,status:401,error:"Account not found. Please register first."};
   }
   if(account.locked_until&&new Date(account.locked_until).getTime()>Date.now()){
     await writeSecurityAudit(db,"parent_pin_verification","blocked","warning",Number(account.id),{reason:"account_locked"});
@@ -50,7 +50,7 @@ async function verifyParentPinAtomically(supabase: any, account: any, pin: strin
   const reason = result.reason;
   if (reason === "parent_rejected") {
     await writeSecurityAudit(supabase, "parent_access_rejected_login", "denied", "warning", Number(account.id), { reason });
-    return { ok: false, status: 403, error: "This parent account has been declined by the club. Please contact the club administrator if you believe this is incorrect." };
+    return { ok: false, status: 403, error: "Your account registration has been declined by the club. Please contact the club administrator if you believe this is incorrect." };
   }
   if (reason === "parent_review_required") {
     await writeSecurityAudit(supabase, "parent_access_review_required", "blocked", "warning", Number(account.id), { reason });
@@ -134,7 +134,7 @@ Deno.serve(async(req)=>{
  if(req.method!=="POST")return response({error:"Method not allowed"},405);
  try{
   const body=await req.json();const name=typeof body?.parent_name==="string"?body.parent_name.trim():"";const pin=typeof body?.parent_pin==="string"?body.parent_pin.trim():"";
-  if(!name||name.length>100||!/^\d{6}$/.test(pin))return response({error:"Please enter your parent name and 6-digit PIN."},400);
+  if(!name||name.length>100||!/^\d{6}$/.test(pin))return response({error:"Please enter your name and 6-digit PIN."},400);
   const url=Deno.env.get("SUPABASE_URL"),key=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");if(!url||!key)return response({error:"Service unavailable"},500);
   const db=createClient(url,key,{auth:{autoRefreshToken:false,persistSession:false}});
   const auth=await authenticateParent(db,name,pin);if(!auth.ok)return response({error:auth.error},auth.status);
@@ -405,18 +405,18 @@ Deno.serve(async(req)=>{
     }
     if(!acceptResult?.ok){
      const reason=acceptResult?.reason;
-     if(reason==="parent_rejected")return response({error:"This parent account has been declined by the club and cannot join a family."},403);
-     if(reason==="parent_review_required")return response({error:"This parent registration is awaiting club review and cannot join a family yet."},403);
-     if(reason==="account_disabled")return response({error:"This parent account is no longer active."},403);
+     if(reason==="parent_rejected")return response({error:"Your account registration has been declined by the club and cannot join family sharing."},403);
+     if(reason==="parent_review_required")return response({error:"Your account registration is awaiting club review and cannot join family sharing yet."},403);
+     if(reason==="account_disabled")return response({error:"Your account is no longer active."},403);
      await writeSecurityAudit(db,"parent_family_invitation_validation",
       reason==="already_linked_to_different_family"?"denied":"failed","warning",Number(parent.id),{reason:reason||"invitation_unavailable"});
      if(reason==="already_linked_to_different_family"){
-      return response({error:"This parent account is already linked to another family. Please unlink it first."},409);
+      return response({error:"Your account is already linked to another family. Please unlink it first."},409);
      }
      if(reason==="invalid_request"||reason==="parent_not_found"){
       return response({error:"This invitation link is invalid."},400);
      }
-     return response({error:"This invitation has expired, already been used or was cancelled. Ask the parent to send a new invitation."},410);
+     return response({error:"This invitation has expired, already been used or was cancelled. Ask the account holder to send a new invitation."},410);
     }
     familyId=Number(acceptResult.family_id);
     const {data:allMembers,error:allMembersError}=await db.from("match_parent_family_members").select("parent_access_id").eq("family_id",familyId);
