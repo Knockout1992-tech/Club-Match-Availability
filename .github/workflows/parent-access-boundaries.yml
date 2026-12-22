@@ -1,0 +1,32 @@
+name: Parent Access Boundary Checks
+
+on:
+  push:
+    branches:
+      - test/parent-access-boundaries
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  parent-access-source-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check Parent Portal JavaScript
+        run: node --check app.js
+      - name: Check parent access boundaries
+        run: node tests/parent-access-boundaries.cjs
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check parent portal Edge Functions
+        run: |
+          set -euo pipefail
+          for file in supabase/functions/*/index.ts; do
+            echo "Checking $file"
+            deno check --no-lock "$file"
+          done
