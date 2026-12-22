@@ -22,10 +22,10 @@ async function authenticateParent(db:any,name:string,pin:string){
   const {data:account,error}=await db.from("match_parent_access")
     .select("id,parent_name,pin_salt,pin_hash,failed_attempts,locked_until")
     .eq("normalised_name",normalised).maybeSingle();
-  if(error)throw new Error("Unable to verify parent access");
+  if(error)throw new Error("Unable to verify account access");
   if(!account){
     await writeSecurityAudit(db,"parent_pin_verification","failed","warning",null,{reason:"account_not_found"});
-    return {ok:false,status:401,error:"Parent account not found. Please register first."};
+    return {ok:false,status:401,error:"Account not found. Please register first."};
   }
   if(account.locked_until&&new Date(account.locked_until).getTime()>Date.now()){
     await writeSecurityAudit(db,"parent_pin_verification","blocked","warning",Number(account.id),{reason:"account_locked"});
@@ -42,7 +42,7 @@ async function verifyParentPinAtomically(supabase: any, account: any, pin: strin
   });
   if (error || !result || typeof result.reason === "undefined" && result.ok !== true) {
     console.error("Parent PIN verification failed:", error?.message);
-    throw new Error("Unable to verify parent access");
+    throw new Error("Unable to verify account access");
   }
   if (result.ok === true) {
     return { ok: true, account: { ...account, verification_status: result.verification_status ?? account.verification_status ?? "pending" } };
@@ -50,7 +50,7 @@ async function verifyParentPinAtomically(supabase: any, account: any, pin: strin
   const reason = result.reason;
   if (reason === "parent_rejected") {
     await writeSecurityAudit(supabase, "parent_access_rejected_login", "denied", "warning", Number(account.id), { reason });
-    return { ok: false, status: 403, error: "This parent account has been declined by the club. Please contact the club administrator if you believe this is incorrect." };
+    return { ok: false, status: 403, error: "Your account registration has been declined by the club. Please contact the club administrator if you believe this is incorrect." };
   }
   if (reason === "parent_review_required") {
     await writeSecurityAudit(supabase, "parent_access_review_required", "blocked", "warning", Number(account.id), { reason });
@@ -82,7 +82,7 @@ async function markParentActivity(db:any,parentId:number){
   for(const member of members??[])ids.push(Number(member.parent_access_id));
  }
  const {error:updateError}=await db.from("match_parent_access").update({last_activity_at:new Date().toISOString()}).in("id",[...new Set(ids)]);
- if(updateError)throw new Error("Unable to update parent activity");
+ if(updateError)throw new Error("Unable to update account activity");
 }
 async function familyFor(db:any,parentId:number){
  const {data,error}=await db.from("match_parent_family_members").select("family_id").eq("parent_access_id",parentId).maybeSingle();
@@ -90,7 +90,7 @@ async function familyFor(db:any,parentId:number){
 }
 async function mergeFamilySubmissions(db:any,familyId:number,parentIds:number[]){
  const {data:parents,error:parentError}=await db.from("match_parent_access").select("id,parent_name").in("id",parentIds);
- if(parentError)throw new Error("Unable to inspect linked parent accounts");
+ if(parentError)throw new Error("Unable to inspect linked family accounts");
  const names=new Set((parents??[]).map((x:any)=>normalise(x.parent_name)));
  const {data:allRows,error:rowsError}=await db.from("match_submissions").select("id,fixture_id,parent_name,family_id,updated_at");
  if(rowsError)throw new Error("Unable to inspect existing responses");
@@ -102,9 +102,9 @@ async function mergeFamilySubmissions(db:any,familyId:number,parentIds:number[])
   const canonical=list[0];
   for(const other of list.slice(1)){
    const {data:source,error:childErr}=await db.from("match_availability").select("*").eq("submission_id",other.id);
-   if(childErr)throw new Error("Unable to combine linked parent responses");
+   if(childErr)throw new Error("Unable to combine linked family responses");
    const {data:target,error:targetErr}=await db.from("match_availability").select("*").eq("submission_id",canonical.id);
-   if(targetErr)throw new Error("Unable to combine linked parent responses");
+   if(targetErr)throw new Error("Unable to combine linked family responses");
    const key=(x:any)=>[normalise(x.child_name),Number(x.age_group_id),normalise(x.school_year||"")].join("|");
    const existing=new Map((target??[]).map((x:any)=>[key(x),x]));
    for(const child of source??[]){
@@ -118,12 +118,12 @@ async function mergeFamilySubmissions(db:any,familyId:number,parentIds:number[])
      if(deleteChildError)throw new Error("Unable to remove duplicate child response");
     }else{
      const {error:moveErr}=await db.from("match_availability").update({submission_id:canonical.id}).eq("id",child.id);
-     if(moveErr)throw new Error("Unable to combine linked parent responses");
+     if(moveErr)throw new Error("Unable to combine linked family responses");
      existing.set(key(child),child);
     }
    }
    const {error:deleteErr}=await db.from("match_submissions").delete().eq("id",other.id);
-   if(deleteErr)throw new Error("Unable to finish combining linked parent responses");
+   if(deleteErr)throw new Error("Unable to finish combining linked family responses");
   }
   const {error:familyErr}=await db.from("match_submissions").update({family_id:familyId}).eq("id",canonical.id);
   if(familyErr)throw new Error("Unable to enable shared fixture responses");
@@ -134,7 +134,7 @@ Deno.serve(async(req)=>{
  if(req.method!=="POST")return response({error:"Method not allowed"},405);
  try{
   const body=await req.json();const name=typeof body?.parent_name==="string"?body.parent_name.trim():"";const pin=typeof body?.parent_pin==="string"?body.parent_pin.trim():"";
-  if(!name||name.length>100||!/^\d{6}$/.test(pin))return response({error:"Please enter your parent name and 6-digit PIN."},400);
+  if(!name||name.length>100||!/^\d{6}$/.test(pin))return response({error:"Please enter your name and 6-digit PIN."},400);
   const url=Deno.env.get("SUPABASE_URL"),key=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");if(!url||!key)return response({error:"Service unavailable"},500);
   const db=createClient(url,key,{auth:{autoRefreshToken:false,persistSession:false}});
   const auth=await authenticateParent(db,name,pin);if(!auth.ok)return response({error:auth.error},auth.status);
@@ -215,12 +215,12 @@ Deno.serve(async(req)=>{
    if(familyId){
     const {data,error}=await db.from("match_submissions").select("id")
      .eq("family_id",familyId).eq("last_updated_by_parent_id",Number(parent.id));
-    if(error)throw new Error("Unable to locate this parent's historical responses");
+    if(error)throw new Error("Unable to locate your historical responses");
     ownSubmissions=data??[];
    }else{
     const {data,error}=await db.from("match_submissions").select("id")
      .eq("last_updated_by_parent_id",Number(parent.id)).is("family_id",null);
-    if(error)throw new Error("Unable to locate this parent's historical responses");
+    if(error)throw new Error("Unable to locate your historical responses");
     ownSubmissions=data??[];
    }
    const ownSubmissionIds=ownSubmissions.map((item:any)=>Number(item.id))
@@ -255,7 +255,7 @@ Deno.serve(async(req)=>{
     affectedSubmissions=data??[];
    }else{
     const {data,error}=await db.from("match_submissions").select("id,last_updated_by_parent_id").eq("parent_name",parentName).is("family_id",null);
-    if(error)throw new Error("Unable to locate historical parent responses");
+    if(error)throw new Error("Unable to locate historical responses");
     affectedSubmissions=data??[];
    }
    const submissionIds=affectedSubmissions.map((item:any)=>Number(item.id));
@@ -280,7 +280,7 @@ Deno.serve(async(req)=>{
     if(error)throw new Error("Unable to anonymise historical manual child names");
    }
    const {error:childrenDeleteError}=await db.from("match_parent_saved_children").delete().eq("owner_parent_id",parentId);
-   if(childrenDeleteError)throw new Error("Unable to remove children added by this parent");
+   if(childrenDeleteError)throw new Error("Unable to remove children you added");
 
    let remainingMembers:any[]=[];
    if(familyId){
@@ -301,21 +301,21 @@ Deno.serve(async(req)=>{
     }
     const {error:memberDeleteError}=await db.from("match_parent_family_members").delete()
      .eq("family_id",familyId).eq("parent_access_id",parentId);
-    if(memberDeleteError)throw new Error("Unable to remove this parent's family access");
+    if(memberDeleteError)throw new Error("Unable to remove your family access");
     if(remainingMembers.length===1){
      const {data:remainingParent,error:remainingError}=await db.from("match_parent_access")
       .select("parent_name").eq("id",Number(remainingMembers[0].parent_access_id)).single();
-     if(remainingError)throw new Error("Unable to preserve the remaining parent's account");
+     if(remainingError)throw new Error("Unable to preserve the remaining family member's account");
      const {error:submissionUpdateError}=await db.from("match_submissions").update({
       family_id:null,parent_name:remainingParent.parent_name,parent_contact:null,last_updated_by_parent_id:null
      }).eq("family_id",familyId);
      if(submissionUpdateError)throw new Error("Unable to preserve shared availability history");
      const {error:childFamilyError}=await db.from("match_parent_saved_children").update({family_id:null})
       .eq("family_id",familyId);
-     if(childFamilyError)throw new Error("Unable to preserve the remaining parent's saved children");
+     if(childFamilyError)throw new Error("Unable to preserve the remaining family member's saved children");
     }else if(remainingMembers.length===0){
      const {error:submissionUpdateError}=await db.from("match_submissions").update({
-      family_id:null,parent_name:"Former parent",parent_contact:null,last_updated_by_parent_id:null
+      family_id:null,parent_name:"Former account holder",parent_contact:null,last_updated_by_parent_id:null
      }).eq("family_id",familyId);
      if(submissionUpdateError)throw new Error("Unable to anonymise historical family responses");
      const {error:childFamilyError}=await db.from("match_parent_saved_children").update({family_id:null})
@@ -327,7 +327,7 @@ Deno.serve(async(req)=>{
      if(submissionUpdateError)throw new Error("Unable to anonymise historical response attribution");
     }
     const {error:invitesDeleteError}=await db.from("match_parent_family_invitations").delete().eq("invited_by_parent_id",parentId);
-    if(invitesDeleteError)throw new Error("Unable to revoke invitations created by this parent");
+    if(invitesDeleteError)throw new Error("Unable to revoke invitations you created");
     const {error:invitesAcceptedError}=await db.from("match_parent_family_invitations").update({accepted_by_parent_id:null}).eq("accepted_by_parent_id",parentId);
     if(invitesAcceptedError)throw new Error("Unable to anonymise invitation history");
     const {error:legacyInvitesDeleteError}=await db.from("match_parent_family_invites").delete().eq("invited_by_parent_id",parentId);
@@ -336,31 +336,31 @@ Deno.serve(async(req)=>{
     if(legacyInvitesAcceptedError)throw new Error("Unable to anonymise legacy invitation history");
    }else{
     const {error:submissionUpdateError}=await db.from("match_submissions").update({
-     parent_name:"Former parent",parent_contact:null,last_updated_by_parent_id:null
+     parent_name:"Former account holder",parent_contact:null,last_updated_by_parent_id:null
     }).in("id",submissionIds);
-    if(submissionUpdateError)throw new Error("Unable to anonymise historical parent details");
+    if(submissionUpdateError)throw new Error("Unable to anonymise historical account details");
    }
 
    await db.from("parent_calendar_subscriptions").delete().eq("parent_access_id",parentId);
    await db.from("match_parent_verification_history").update({
-    parent_access_id:null,parent_name_snapshot:"Former parent"
+    parent_access_id:null,parent_name_snapshot:"Former account holder"
    }).eq("parent_access_id",parentId);
    await db.from("match_parent_registration_reviews").update({
     linked_parent_access_id:null,original_parent_access_id:null,later_parent_access_id:null,
-    submitted_parent_name:"Former parent"
+    submitted_parent_name:"Former account holder"
    }).or("linked_parent_access_id.eq."+parentId+",original_parent_access_id.eq."+parentId+",later_parent_access_id.eq."+parentId);
 
    const randomSalt=crypto.getRandomValues(new Uint8Array(16));
    const saltBase64=btoa(String.fromCharCode(...randomSalt));
    const randomPin=Array.from(crypto.getRandomValues(new Uint8Array(4))).map(v=>String(v%10)).join("");
-   const anonymisedName="Deleted parent "+parentId;
+   const anonymisedName="Deleted account holder "+parentId;
    const {error:accountError}=await db.from("match_parent_access").update({
     parent_name:anonymisedName,normalised_name:normalise(anonymisedName),
     pin_salt:saltBase64,pin_hash:await derivePinHash(randomPin,saltBase64),
     failed_attempts:0,locked_until:null,disabled_at:new Date().toISOString(),
     family_id:null,verification_note:null,rejection_reason:null,updated_at:new Date().toISOString()
    }).eq("id",parentId);
-   if(accountError)throw new Error("Unable to securely close the parent account");
+   if(accountError)throw new Error("Unable to securely close your account");
    await writeSecurityAudit(db,"parent_account_deleted","success","warning",parentId,{
     saved_children_removed:(ownedChildren??[]).length,family_id:familyId,remaining_family_members:remainingMembers.length
    });
@@ -369,7 +369,7 @@ Deno.serve(async(req)=>{
   if(action==="status"){
    if(!familyId)return response({success:true,family:null,members:[],invitations:[]});
    const {data:members,error:memberErr}=await db.from("match_parent_family_members").select("parent_access_id,joined_at,linked_parent:match_parent_access!match_parent_family_members_parent_access_id_fkey(parent_name)").eq("family_id",familyId).order("joined_at");
-   if(memberErr)throw new Error("Unable to load linked parents");
+   if(memberErr)throw new Error("Unable to load linked family members");
    const {data:invites,error:inviteErr}=await db.from("match_parent_family_invitations").select("id,invited_by_parent_id,expires_at,created_at").eq("family_id",familyId).is("accepted_at",null).is("revoked_at",null).gt("expires_at",new Date().toISOString()).order("created_at",{ascending:false});
    if(inviteErr)throw new Error("Unable to load invitations");
    return response({success:true,family:{id:familyId},members:(members??[]).map((m:any)=>({parent_name:m.linked_parent?.parent_name,joined_at:m.joined_at,is_you:Number(m.parent_access_id)===Number(parent.id)})),invitations:invites??[]});
@@ -405,22 +405,22 @@ Deno.serve(async(req)=>{
     }
     if(!acceptResult?.ok){
      const reason=acceptResult?.reason;
-     if(reason==="parent_rejected")return response({error:"This parent account has been declined by the club and cannot join a family."},403);
-     if(reason==="parent_review_required")return response({error:"This parent registration is awaiting club review and cannot join a family yet."},403);
-     if(reason==="account_disabled")return response({error:"This parent account is no longer active."},403);
+     if(reason==="parent_rejected")return response({error:"Your account registration has been declined by the club and cannot join family sharing."},403);
+     if(reason==="parent_review_required")return response({error:"Your account registration is awaiting club review and cannot join family sharing yet."},403);
+     if(reason==="account_disabled")return response({error:"Your account is no longer active."},403);
      await writeSecurityAudit(db,"parent_family_invitation_validation",
       reason==="already_linked_to_different_family"?"denied":"failed","warning",Number(parent.id),{reason:reason||"invitation_unavailable"});
      if(reason==="already_linked_to_different_family"){
-      return response({error:"This parent account is already linked to another family. Please unlink it first."},409);
+      return response({error:"Your account is already linked to another family. Please unlink it first."},409);
      }
      if(reason==="invalid_request"||reason==="parent_not_found"){
       return response({error:"This invitation link is invalid."},400);
      }
-     return response({error:"This invitation has expired, already been used or was cancelled. Ask the parent to send a new invitation."},410);
+     return response({error:"This invitation has expired, already been used or was cancelled. Ask the account holder to send a new invitation."},410);
     }
     familyId=Number(acceptResult.family_id);
     const {data:allMembers,error:allMembersError}=await db.from("match_parent_family_members").select("parent_access_id").eq("family_id",familyId);
-    if(allMembersError)throw new Error("Unable to load linked parents");
+    if(allMembersError)throw new Error("Unable to load linked family members");
     await mergeFamilySubmissions(db,familyId,(allMembers??[]).map((m:any)=>Number(m.parent_access_id)));
     await markParentActivity(db,Number(parent.id));
     await writeSecurityAudit(db,"parent_family_invitation_accepted","success","info",Number(parent.id),{family_id:familyId});
@@ -442,7 +442,7 @@ Deno.serve(async(req)=>{
     const {error:subErr}=await db.from("match_submissions").update({family_id:null}).eq("family_id",familyId);if(subErr)throw new Error("Unable to separate shared responses");
    }else if(remaining.length===1){
     const {data:owner,error:ownerErr}=await db.from("match_parent_access").select("parent_name").eq("id",remaining[0].parent_access_id).single();
-    if(ownerErr)throw new Error("Unable to preserve remaining parent responses");
+    if(ownerErr)throw new Error("Unable to preserve the remaining family responses");
     const {error:subErr}=await db.from("match_submissions").update({family_id:null,parent_name:owner.parent_name}).eq("family_id",familyId);if(subErr)throw new Error("Unable to separate shared responses");
    }
    const {error:delErr}=await db.from("match_parent_family_members").delete().eq("family_id",familyId).eq("parent_access_id",parent.id);

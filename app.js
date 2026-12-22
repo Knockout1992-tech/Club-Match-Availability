@@ -87,7 +87,7 @@ async function loadHome(name,pin=parentPin){
     }
    }catch(inviteError){
     // Invitation links are single-use. If an old link is reopened, continue with normal sign-in.
-    console.info("Invitation link is no longer available; continuing to Parent Home.");
+    console.info("Invitation link is no longer available; continuing to the Club Portal.");
    }
   }
   parentFixtures=Array.isArray(r.fixtures)?r.fixtures:[];
@@ -98,7 +98,7 @@ async function loadHome(name,pin=parentPin){
   const approval=el("parent-approval-notice");
   const status=String(r.parent_verification_status||"pending").toLowerCase();
   const pending=status!=="verified"&&status!=="approved";
-  const approvalMessage=pending?'<strong>Club approval pending</strong><span>Your parent account is awaiting approval by the club. You can still use the Parent Portal and submit availability as normal.</span>':'<span>Parent account verified</span>';
+  const approvalMessage=pending?'<strong>Account pending verification</strong><span>Your account is awaiting approval by the club. You can still use the Club Portal and submit availability as normal.</span>':'<span>Account verified</span>';
   if(approval){approval.hidden=false;approval.classList.toggle("is-approved",!pending);approval.innerHTML=approvalMessage;}
   const savedGroupSelect=el("saved-child-group");
   if(savedGroupSelect)savedGroupSelect.innerHTML='<option value="">Select age group</option>'+activeAgeGroups.map(g=>'<option value="'+Number(g.id)+'">'+esc(g.display_name||g.age_group)+'</option>').join("");
@@ -121,7 +121,7 @@ async function loadHome(name,pin=parentPin){
 function renderEvents(){
  hide();events.hidden=false;
  el("welcome-heading").textContent="Welcome back";
- const eventsList=el("events-list");if(!eventsList){showMessage("The parent calendar has not loaded correctly. Please refresh the page.",true);return;}eventsList.innerHTML="";
+ const eventsList=el("events-list");if(!eventsList){showMessage("The event calendar has not loaded correctly. Please refresh the page.",true);return;}eventsList.innerHTML="";
  el("events-empty").hidden=true;
  const calendar=window.parentCalendarEvents||[];
  const fixtureById=new Map((parentFixtures||[]).map(f=>[Number(f.id),f]));
@@ -232,9 +232,15 @@ function communicationDate(value){
  const d=new Date(value);
  return Number.isNaN(d.getTime())?"":d.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});
 }
-function updateCommunicationUnreadCount(){
+function getCurrentParentAnnouncements(){
  const now=Date.now();
- const active=parentAnnouncements.filter(item=>item.status==="published"&&item.expires_at&&new Date(item.expires_at).getTime()>now).sort((a,b)=>new Date(b.published_at||0)-new Date(a.published_at||0)).slice(0,2);
+ return parentAnnouncements
+  .filter(item=>item.status==="published"&&(!item.published_at||new Date(item.published_at).getTime()<=now)&&item.expires_at&&new Date(item.expires_at).getTime()>now)
+  .sort((a,b)=>new Date(b.published_at||0)-new Date(a.published_at||0))
+  .slice(0,2);
+}
+function updateCommunicationUnreadCount(){
+ const active=getCurrentParentAnnouncements();
  const count=active.filter(item=>!item.read_at).length;
  const badge=el("communication-unread-count");
  if(!badge)return;
@@ -256,7 +262,7 @@ function communicationCard(item,isPrevious=false){
   return '<a class="communication-pdf" href="'+esc(file.url)+'" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">PDF</span><strong>Open PDF attachment</strong><small>View document</small></a>';
  }).join("")+'</div>':"";
  const message=item.body&&String(item.body).trim()?'<p class="communication-message">'+esc(item.body)+'</p>':"";
- const state=isPrevious||item.status==="archived"||(item.expires_at&&new Date(item.expires_at).getTime()<=Date.now())?"Previous announcement":"Club announcement";
+ const state=isPrevious||(item.expires_at&&new Date(item.expires_at).getTime()<=Date.now())?"Previous announcement":"Club announcement";
  article.innerHTML='<button type="button" class="communication-summary" aria-expanded="false"><span class="communication-summary-copy"><span class="communication-meta">'+esc(state)+' · '+esc(communicationDate(item.published_at))+'</span><strong>'+esc(item.title)+'</strong><span class="communication-flags">'+newBadge+priorityBadge+pinnedBadge+'</span></span><span class="communication-chevron" aria-hidden="true">⌄</span></button><div class="communication-details" hidden>'+attachments+message+'</div>';
  const button=article.querySelector(".communication-summary");
  button.addEventListener("click",async()=>{
@@ -272,28 +278,33 @@ function communicationCard(item,isPrevious=false){
 function renderClubAnnouncements(){
  const homeHost=el("home-announcements-list"),allHost=el("communications-announcements-list");
  if(!homeHost||!allHost)return;
- const now=Date.now();
- const published=parentAnnouncements.filter(item=>item.status==="published");
- const unexpired=published.filter(item=>item.expires_at&&new Date(item.expires_at).getTime()>now).sort((a,b)=>new Date(b.published_at||0)-new Date(a.published_at||0));
- const current=unexpired.slice(0,2);
+ const current=getCurrentParentAnnouncements();
  const currentIds=new Set(current.map(item=>String(item.id)));
- const previous=parentAnnouncements.filter(item=>item.status==="archived"||(item.status==="published"&&!currentIds.has(String(item.id))));
- const sorted=items=>[...items].sort((a,b)=>Number(b.pinned===true)-Number(a.pinned===true)||Number(b.priority==="important")-Number(a.priority==="important")||new Date(b.published_at||0)-new Date(a.published_at||0));
+ const previous=parentAnnouncements.filter(item=>item.status==="published"&&(!item.published_at||new Date(item.published_at).getTime()<=Date.now())&&!currentIds.has(String(item.id)));
+ const sorted=items=>[...items].sort((a,b)=>new Date(b.published_at||0)-new Date(a.published_at||0));
  homeHost.innerHTML="";
  const homeItems=sorted(current);
  if(homeItems.length)homeItems.forEach(item=>homeHost.appendChild(communicationCard(item)));
  else homeHost.innerHTML='<div class="communication-empty">There are no new club announcements at the moment.</div>';
  allHost.innerHTML="";
- const activeItems=sorted(current),previousItems=sorted(previous);
- if(activeItems.length){
-  const heading=document.createElement("h2");heading.className="communication-list-heading";heading.textContent="Current announcements";allHost.appendChild(heading);
-  activeItems.forEach(item=>allHost.appendChild(communicationCard(item)));
- }
- if(previousItems.length){
-  const heading=document.createElement("h2");heading.className="communication-list-heading communication-previous-heading";heading.textContent="Previous announcements";allHost.appendChild(heading);
-  previousItems.forEach(item=>allHost.appendChild(communicationCard(item,true)));
- }
- if(!activeItems.length&&!previousItems.length)allHost.innerHTML='<div class="communication-empty">There are no club announcements yet.</div>';
+ const makeSection=(title,items,open,className)=>{
+  const section=document.createElement("details");
+  section.className="communication-section "+className;
+  section.open=open;
+  const heading=document.createElement("summary");
+  heading.className="communication-section-heading";
+  const label=document.createElement("strong");label.textContent=title;
+  const count=document.createElement("span");count.textContent=String(items.length);
+  const chevron=document.createElement("span");chevron.className="communication-section-chevron";chevron.setAttribute("aria-hidden","true");chevron.textContent="⌄";
+  heading.append(label,count,chevron);
+  const list=document.createElement("div");list.className="communication-section-list";
+  if(items.length)sorted(items).forEach(item=>list.appendChild(communicationCard(item,title==="Previous announcements")));
+  else{const empty=document.createElement("div");empty.className="communication-empty";empty.textContent=title==="Current announcements"?"There are no current club announcements.":"There are no previous club announcements.";list.appendChild(empty);}
+  section.append(heading,list);
+  return section;
+ };
+ allHost.appendChild(makeSection("Current announcements",current,true,"is-current"));
+ allHost.appendChild(makeSection("Previous announcements",previous,false,"is-previous"));
  updateCommunicationUnreadCount();
 }
 async function markClubAnnouncementRead(id,article){
@@ -500,7 +511,7 @@ async function refreshFamilyPanel(){
   const members=el("family-members"),invites=el("family-invitations"),leave=el("family-leave-button"),invite=el("family-invite-button");
   if(!members||!invites||!leave||!invite)return;
   if(!r.family){
-   members.innerHTML='<p>No other parents are linked yet. Create an invitation to share your fixture list and responses.</p>';
+   members.innerHTML='<p>No other family members are linked yet. Create an invitation to share your fixture list and responses.</p>';
    invites.innerHTML="";leave.hidden=true;invite.textContent="Invite someone";
   }else{
    members.innerHTML=(r.members||[]).map(m=>'<div class="family-member"><div><span class="family-member-name">'+esc(m.parent_name)+'</span>'+(m.is_you?'<span class="family-member-you">(you)</span>':'')+'</div></div>').join("");
@@ -514,8 +525,8 @@ async function refreshFamilyPanel(){
 el("delete-parent-account-button")?.addEventListener("click",()=>{
  const button=el("delete-parent-account-button"),feedback=el("delete-parent-account-feedback");
  showActionModal({
-  eyebrow:"ACCOUNT CONTROL",title:"Delete parent account",
-  message:"This permanently closes your parent login and removes your family access and the saved children you added. The other parent's account and independently added children remain. Historical availability is retained with identifying details anonymised.",
+  eyebrow:"ACCOUNT CONTROL",title:"Delete account",
+  message:"This permanently closes your account and removes your family access and the saved children you added. Another family member's account and the children they added remain. Historical availability is retained with identifying details anonymised.",
   confirmLabel:"Delete my account",danger:true,requireText:"DELETE",
   inputLabel:'Type DELETE to confirm',
   onConfirm:async()=>{
@@ -525,15 +536,15 @@ el("delete-parent-account-button")?.addEventListener("click",()=>{
     parentName="";parentPin="";currentParentId=null;savedChildren=[];parentFixtures=[];
     el("action-modal-eyebrow").textContent="ACCOUNT CLOSED";
     el("action-modal-title").textContent="Your account has been deleted";
-    el("action-modal-message").textContent="Your parent account has been permanently deleted. You can now close this page.";
+    el("action-modal-message").textContent="Your account has been permanently deleted. You can now close this page.";
     el("action-modal-confirm").textContent="Close";
     el("action-modal-cancel").hidden=true;
     el("action-modal-input-wrap").hidden=true;
     actionModalCallback=()=>window.location.replace(location.pathname);
    }catch(error){
     closeActionModal();
-    feedback.textContent=error.message||"Unable to delete your parent account.";feedback.hidden=false;feedback.classList.add("error-message");
-    button.disabled=false;button.textContent="Delete parent account";
+    feedback.textContent=error.message||"Unable to delete your account.";feedback.hidden=false;feedback.classList.add("error-message");
+    button.disabled=false;button.textContent="Delete account";
    }
   }
  });
@@ -549,7 +560,7 @@ el("family-invite-button")?.addEventListener("click",async()=>{
  finally{b.disabled=false;b.textContent="Invite someone";}
 });
 el("family-leave-button")?.addEventListener("click",async()=>{
- if(!confirm("Leave family sharing? You will no longer see the other parent's shared responses."))return;
+ if(!confirm("Leave family sharing? You will no longer see the other family member's shared responses."))return;
  try{await post(URLS.family,{action:"unlink"});el("family-invite-result").hidden=true;await refreshFamilyPanel();showFamilyFeedback("You have left family sharing.");}
  catch(e){showFamilyFeedback(e.message||"Unable to leave family sharing.",true);}
 });
@@ -611,15 +622,15 @@ function startLockHeartbeat(){
 }
 async function editResponse(f,s){
  clearFormFeedback();
- if(s.edit_locked){showMessage("This response is currently being edited by a parent. Please try again shortly.",true);return;}
- if(!s.edit_token){showMessage("Your private edit link needs refreshing. Please return to Parent Home and select your name again.",true);return;}
+ if(s.edit_locked){showMessage("This response is currently being edited by another account holder. Please try again shortly.",true);return;}
+ if(!s.edit_token){showMessage("Your private edit link needs refreshing. Please return to the Club Portal and select your name again.",true);return;}
  const lockToken=makeLockToken();
  try{await post(URLS.manage,{action:"lock",edit_token:s.edit_token,lock_token:lockToken});}
  catch(e){
   const message=e.message||"Unable to open this response.";
   if(!/currently being edited/i.test(message)){
    await loadHome(parentName);
-   showMessage("This response has changed since Parent Home was loaded. Your event list has been refreshed. Please check the response status and try again.",true);
+   showMessage("This response has changed since your event list was loaded. Your event list has been refreshed. Please check the response status and try again.",true);
   }else showMessage(message,true);
   return;
  }
@@ -642,7 +653,7 @@ el("saved-children-toggle")?.addEventListener("click",()=>{const panel=el("saved
 el("saved-child-add-toggle")?.addEventListener("click",()=>{el("saved-child-add-form").hidden=false;el("saved-child-add-toggle").hidden=true;el("saved-child-name").focus();});
 el("saved-child-cancel")?.addEventListener("click",()=>{el("saved-child-add-form").hidden=true;el("saved-child-add-toggle").hidden=false;});
 
-async function returnToEvents(){successModal.hidden=true;await releaseParentLock();mode="new";activeSubmission=null;activeFixture=null;fixtureToken=null;home.classList.remove("fixture-entry");const heading=home.querySelector(".sign-in-card h2");if(heading)heading.textContent="Parent sign in";const intro=home.querySelector(".sign-in-card > p:not(.eyebrow):not(.form-feedback)");if(intro)intro.textContent="View upcoming events and let us know when your child is available.";history.replaceState(null,"",location.pathname);const returnTab=availabilityReturnTab;await loadHome(parentName,parentPin);if(["home","fixtures","account"].includes(returnTab))setParentTab(returnTab);}
+async function returnToEvents(){successModal.hidden=true;await releaseParentLock();mode="new";activeSubmission=null;activeFixture=null;fixtureToken=null;home.classList.remove("fixture-entry");const heading=home.querySelector(".sign-in-card h2");if(heading)heading.textContent="Sign in";const intro=home.querySelector(".sign-in-card > p:not(.eyebrow):not(.form-feedback)");if(intro)intro.textContent="View upcoming events and let us know when your child is available.";history.replaceState(null,"",location.pathname);const returnTab=availabilityReturnTab;await loadHome(parentName,parentPin);if(["home","fixtures","account"].includes(returnTab))setParentTab(returnTab);}
 el("home-button").addEventListener("click",returnToEvents);
 el("cancel-form").addEventListener("click",returnToEvents);
 el("success-ok").addEventListener("click",returnToEvents);
@@ -655,7 +666,7 @@ document.addEventListener("visibilitychange",()=>{
  });
 });
 window.addEventListener("pagehide",()=>{if(activeLockToken&&activeSubmission?.edit_token){const token=activeLockToken;activeLockToken=null;stopLockHeartbeat();fetch(URLS.manage,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"unlock",edit_token:activeSubmission.edit_token,lock_token:token}),keepalive:true}).catch(()=>{});}});
-async function start(){if(!fixtureToken){home.classList.remove("fixture-entry");showHome();return;}try{const r=await post(URLS.fixture,{token:fixtureToken});groups=r.age_groups||[];activeFixture={...r.fixture,fixture_token:fixtureToken,age_groups:groups};home.classList.add("fixture-entry");hide();showFixture(r);formBox.hidden=true;home.hidden=false;el("lookup-parent-name").value=parentName;el("lookup-parent-pin").value="";const heading=home.querySelector(".sign-in-card h2");if(heading)heading.textContent="Sign in to respond";const intro=home.querySelector(".sign-in-card > p:not(.eyebrow):not(.form-feedback)");if(intro)intro.textContent="Enter your parent or guardian details to submit or update availability for this fixture.";}catch(e){showMessage(e.message||"Unable to load this fixture.",true);}}
+async function start(){if(!fixtureToken){home.classList.remove("fixture-entry");showHome();return;}try{const r=await post(URLS.fixture,{token:fixtureToken});groups=r.age_groups||[];activeFixture={...r.fixture,fixture_token:fixtureToken,age_groups:groups};home.classList.add("fixture-entry");hide();showFixture(r);formBox.hidden=true;home.hidden=false;el("lookup-parent-name").value=parentName;el("lookup-parent-pin").value="";const heading=home.querySelector(".sign-in-card h2");if(heading)heading.textContent="Sign in to respond";const intro=home.querySelector(".sign-in-card > p:not(.eyebrow):not(.form-feedback)");if(intro)intro.textContent="Enter your account name and PIN to submit or update availability for this fixture.";}catch(e){showMessage(e.message||"Unable to load this fixture.",true);}}
 async function refreshCalendarSubscription(){
  const button=el("calendar-subscribe-button");
  if(!button||!parentName||!parentPin)return;

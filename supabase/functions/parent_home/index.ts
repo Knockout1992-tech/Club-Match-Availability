@@ -104,21 +104,21 @@ async function checkRejectedParentMatch(supabase: any, parentName: string, paren
   const normalisedName = normalise(parentName);
   const { data: clearance, error: clearanceError } = await supabase.from("match_parent_registration_name_clearances")
     .select("id").eq("normalised_name", normalisedName).gt("expires_at", new Date().toISOString()).is("consumed_at", null).limit(1).maybeSingle();
-  if (clearanceError) throw new Error("Unable to verify parent registration");
+  if (clearanceError) throw new Error("Unable to verify account registration");
   if (clearance) return null;
 
   let reviewedAt: string | null = null;
   if (parentAccessId !== null) {
     const { data: existing, error: existingError } = await supabase.from("match_parent_access")
       .select("id,rejected_name_reviewed_at").eq("id", parentAccessId).maybeSingle();
-    if (existingError || !existing) throw new Error("Unable to apply parent review");
+    if (existingError || !existing) throw new Error("Unable to apply account review");
     reviewedAt = existing.rejected_name_reviewed_at ?? null;
   }
 
   const { data: entries, error } = await supabase.from("match_parent_rejected_register")
     .select("id,parent_name,reason,created_at").eq("active", true)
     .order("created_at", { ascending: false });
-  if (error) throw new Error("Unable to verify parent registration");
+  if (error) throw new Error("Unable to verify account registration");
   const matches = (entries ?? [])
     .filter((entry: any) => !reviewedAt || new Date(entry.created_at).getTime() > new Date(reviewedAt).getTime())
     .map((entry: any) => ({ ...entry, match_type: possibleNameMatch(parentName, entry.parent_name) }))
@@ -129,7 +129,7 @@ async function checkRejectedParentMatch(supabase: any, parentName: string, paren
   if (parentAccessId !== null) {
     const { data: existing, error: existingError } = await supabase.from("match_parent_access")
       .select("id,review_blocked_at").eq("id", parentAccessId).maybeSingle();
-    if (existingError || !existing) throw new Error("Unable to apply parent review");
+    if (existingError || !existing) throw new Error("Unable to apply account review");
     if (!existing.review_blocked_at) {
       const now = new Date().toISOString();
       const { error: updateError } = await supabase.from("match_parent_access").update({
@@ -137,7 +137,7 @@ async function checkRejectedParentMatch(supabase: any, parentName: string, paren
         review_block_reason: "Possible match against the rejected-parent register; Admin review required.",
         review_register_id: registerEntry.id,
       }).eq("id", parentAccessId);
-      if (updateError) throw new Error("Unable to apply parent review");
+      if (updateError) throw new Error("Unable to apply account review");
       const { error: historyError } = await supabase.from("match_parent_verification_history").insert({
         parent_access_id: parentAccessId, action: "rejected_register_match",
         previous_status: "pending", new_status: "pending",
@@ -145,12 +145,12 @@ async function checkRejectedParentMatch(supabase: any, parentName: string, paren
         rejected_register_id: registerEntry.id,
         details: { matched_register_entry_id: registerEntry.id, match_type: registerEntry.match_type },
       });
-      if (historyError) throw new Error("Unable to record parent review history");
+      if (historyError) throw new Error("Unable to record account review history");
       const { error: reviewError } = await supabase.from("match_parent_registration_reviews").insert({
         submitted_parent_name: parentName.trim(), rejected_register_id: registerEntry.id,
         status: "pending", linked_parent_access_id: parentAccessId,
       });
-      if (reviewError) throw new Error("Unable to record parent registration review");
+      if (reviewError) throw new Error("Unable to record account registration review");
     }
   }
   return registerEntry;
@@ -161,7 +161,7 @@ async function authenticateParent(supabase: any, parentName: string, pin: string
   let { data: account, error } = await supabase.from("match_parent_access")
     .select("id,parent_name,pin_salt,pin_hash,failed_attempts,locked_until,verification_status,review_blocked_at")
     .eq("normalised_name", normalisedName).maybeSingle();
-  if (error) throw new Error("Unable to verify parent access");
+  if (error) throw new Error("Unable to verify account access");
 
   if (!account && allowCreate) {
     const possibleMatch = await checkRejectedParentMatch(supabase, parentName, null);
@@ -173,7 +173,7 @@ async function authenticateParent(supabase: any, parentName: string, pin: string
           status: "pending",
         })
         .select("id").single();
-      if (reviewError && reviewError.code !== "23505") throw new Error("Unable to record parent registration review");
+      if (reviewError && reviewError.code !== "23505") throw new Error("Unable to record account registration review");
       await writeSecurityAudit(supabase, "parent_registration_review_blocked", "blocked", "warning", null, {
         rejected_register_id: possibleMatch.id,
         review_id: review?.id ?? null,
@@ -211,13 +211,13 @@ async function authenticateParent(supabase: any, parentName: string, pin: string
     const retry = await supabase.from("match_parent_access")
       .select("id,parent_name,pin_salt,pin_hash,failed_attempts,locked_until,verification_status,review_blocked_at")
       .eq("normalised_name", normalisedName).maybeSingle();
-    if (retry.error || !retry.data) throw new Error("Unable to create parent access. Please try again.");
+    if (retry.error || !retry.data) throw new Error("Unable to create your account. Please try again.");
     account = retry.data;
   }
 
   if (!account) {
     await writeSecurityAudit(supabase, "parent_pin_verification", "failed", "warning", null, { reason: "account_not_found" });
-    return { ok: false, status: 401, error: "Parent account not found. Please return to Parent Home and register first." };
+    return { ok: false, status: 401, error: "Account not found. Please return to the Club Portal and register first." };
   }
   if (account.locked_until && new Date(account.locked_until).getTime() > Date.now()) {
     await writeSecurityAudit(supabase, "parent_pin_verification", "blocked", "warning", Number(account.id), { reason: "account_locked" });
@@ -248,7 +248,7 @@ async function verifyParentPinAtomically(supabase: any, account: any, pin: strin
   });
   if (error || !result || typeof result.reason === "undefined" && result.ok !== true) {
     console.error("Parent PIN verification failed:", error?.message);
-    throw new Error("Unable to verify parent access");
+    throw new Error("Unable to verify account access");
   }
   if (result.ok === true) {
     return { ok: true, account: { ...account, verification_status: result.verification_status ?? account.verification_status ?? "pending" } };
@@ -256,7 +256,7 @@ async function verifyParentPinAtomically(supabase: any, account: any, pin: strin
   const reason = result.reason;
   if (reason === "parent_rejected") {
     await writeSecurityAudit(supabase, "parent_access_rejected_login", "denied", "warning", Number(account.id), { reason });
-    return { ok: false, status: 403, error: "This parent account has been declined by the club. Please contact the club administrator if you believe this is incorrect." };
+    return { ok: false, status: 403, error: "Your account registration has been declined by the club. Please contact the club administrator if you believe this is incorrect." };
   }
   if (reason === "parent_review_required") {
     await writeSecurityAudit(supabase, "parent_access_review_required", "blocked", "warning", Number(account.id), { reason });
@@ -524,7 +524,7 @@ Deno.serve(async (req) => {
 
     const parentName = typeof body?.parent_name === "string" ? body.parent_name.trim() : "";
     const parentPin = typeof body?.parent_pin === "string" ? body.parent_pin.trim() : "";
-    if (!parentName || parentName.length > 100) return response({ error: "Please enter your parent / guardian name" }, 400);
+    if (!parentName || parentName.length > 100) return response({ error: "Please enter your name" }, 400);
     if (!/^\d{6}$/.test(parentPin)) return response({ error: "Please enter your 6-digit PIN" }, 400);
 
     const url = Deno.env.get("SUPABASE_URL");
@@ -534,7 +534,7 @@ Deno.serve(async (req) => {
 
     const parentAccess = await authenticateParent(supabase, parentName, parentPin, true);
     if (!parentAccess.ok) return response({ error: parentAccess.error }, parentAccess.status);
-    if (!("account" in parentAccess)) return response({ error: "Unable to verify parent access" }, 401);
+    if (!("account" in parentAccess)) return response({ error: "Unable to verify account access" }, 401);
     const parentAccountId = Number(parentAccess.account.id);
 
     if (body?.action === "mark_announcement_read") {
@@ -878,6 +878,6 @@ Deno.serve(async (req) => {
     });
   } catch (error) {
     console.error("Unexpected parent_home error:", error);
-    return response({ error: "Unable to load parent home page" }, 400);
+    return response({ error: "Unable to load the Club Portal" }, 400);
   }
 });
