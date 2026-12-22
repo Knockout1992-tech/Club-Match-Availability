@@ -14,6 +14,20 @@ permissions:
 jobs:
   parent-access-source-contract:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: parent_access_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d parent_access_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - uses: actions/checkout@v4
       - name: Check Parent Portal JavaScript
@@ -27,6 +41,10 @@ jobs:
         run: deno test --no-lock tests/parent-submission-isolation.test.ts
       - name: Run Parent Home saved-child visibility tests
         run: deno test --no-lock tests/parent-home-saved-children.test.ts
+      - name: Run Parent Home isolated PostgreSQL visibility test
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/parent_access_test
+        run: deno test --no-lock tests/parent-home-saved-children.postgres.test.ts
       - name: Type-check parent portal Edge Functions
         run: |
           set -euo pipefail
