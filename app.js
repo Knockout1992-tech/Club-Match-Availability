@@ -98,7 +98,7 @@ async function loadHome(name,pin=parentPin){
   const approval=el("parent-approval-notice");
   const status=String(r.parent_verification_status||"pending").toLowerCase();
   const pending=status!=="verified"&&status!=="approved";
-  const approvalMessage=pending?'<strong>Club approval pending</strong><span>Your parent account is awaiting approval by the club. You can still use the Parent Portal and submit availability as normal.</span>':'<span>Parent account verified</span>';
+  const approvalMessage=pending?'<strong>Account pending verification</strong><span>Your account is awaiting approval by the club. You can still use the Parent Portal and submit availability as normal.</span>':'<span>Account verified</span>';
   if(approval){approval.hidden=false;approval.classList.toggle("is-approved",!pending);approval.innerHTML=approvalMessage;}
   const savedGroupSelect=el("saved-child-group");
   if(savedGroupSelect)savedGroupSelect.innerHTML='<option value="">Select age group</option>'+activeAgeGroups.map(g=>'<option value="'+Number(g.id)+'">'+esc(g.display_name||g.age_group)+'</option>').join("");
