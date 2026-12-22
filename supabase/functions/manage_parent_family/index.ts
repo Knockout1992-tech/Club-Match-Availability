@@ -459,16 +459,17 @@ Deno.serve(async(req)=>{
    const {error:childSharingError}=await childSharingQuery;
    if(childSharingError)throw new Error("Unable to remove saved-child family sharing");
 
-   const {error:delErr}=await db.from("match_parent_family_members").delete().eq("family_id",familyId).eq("parent_access_id",parent.id);
-   if(delErr)throw new Error("Unable to remove family access");
-   // Revoke invitations created by the departing parent. If the family is
-   // dissolved, revoke every outstanding invitation for that family.
+   // Revoke invitations before removing membership so a failed revocation
+   // cannot leave a live invitation behind after the parent has been unlinked.
    let inviteRevokeQuery=db.from("match_parent_family_invitations")
     .update({revoked_at:new Date().toISOString()})
     .eq("family_id",familyId).is("accepted_at",null).is("revoked_at",null);
    if(remaining.length>1)inviteRevokeQuery=inviteRevokeQuery.eq("invited_by_parent_id",Number(parent.id));
    const {error:inviteRevokeError}=await inviteRevokeQuery;
    if(inviteRevokeError)throw new Error("Unable to revoke outstanding family invitations");
+
+   const {error:delErr}=await db.from("match_parent_family_members").delete().eq("family_id",familyId).eq("parent_access_id",parent.id);
+   if(delErr)throw new Error("Unable to remove family access");
    await markParentActivity(db,Number(parent.id));
    await writeSecurityAudit(db,"parent_family_unlinked","success","warning",Number(parent.id),{family_id:Number(familyId)});
    return response({success:true});
