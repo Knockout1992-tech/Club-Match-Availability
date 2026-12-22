@@ -19,7 +19,7 @@ function fakeDatabase(submissions: any[], availability: any[]) {
         async maybeSingle() { return ({
           data: submissions.find(row => row.edit_token_hash === this.filter?.value) ?? null,
           error: null,
-        }),
+        }); },
         insert: async () => ({ error: null }),
         then(resolve: any, reject: any) {
           const rows = availability.filter(row =>
