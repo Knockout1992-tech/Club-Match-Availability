@@ -5,14 +5,17 @@ const path = require("node:path");
 const root = path.resolve(__dirname, "..");
 const read = file => fs.readFileSync(path.join(root, file), "utf8");
 const home = read("supabase/functions/parent_home/index.ts");
+const savedChildren = read("supabase/functions/parent_home/saved_children.ts");
 const submit = read("supabase/functions/submit_availability/index.ts");
 const manage = read("supabase/functions/manage_submission/handler.ts");
 const family = read("supabase/functions/manage_parent_family/index.ts");
 
 // Parent Home: saved children are scoped to the signed-in account,
 // with a separate family-scoped path for explicitly shared children.
-assert.match(home, /\.eq\("owner_parent_id",\s*parentAccountId\)/);
-assert.match(home, /\.eq\("family_id",\s*familyId\)/);
+assert.match(home, /loadParentSavedChildren\(supabase,\s*parentAccountId,\s*familyId\)/);
+assert.match(savedChildren, /\.eq\("owner_parent_id",\s*parentAccountId\)/);
+assert.match(savedChildren, /\.eq\("family_id",\s*familyId\)/);
+assert.match(savedChildren, /\.eq\("active",\s*true\)/);
 assert.match(home, /const ownSubmissions = submissions\.filter\(/);
 assert.match(home, /Number\(s\.family_id\) === Number\(familyId\)/);
 assert.match(home, /normalise\(s\.parent_name\) === normalise\(parentName\)/);
