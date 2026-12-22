@@ -32,3 +32,7 @@ assert.ok(!app.includes("esc(file.file_name)"));
 assert.ok(css.includes(".communication-attachments img{display:block;width:100%;height:auto;max-height:none;object-fit:contain"));
 
 console.log("Parent Portal communications contract checks passed: home preview, full history, deep links, unread state and private attachments.");
+
+assert.ok(app.includes("const current=unexpired.slice(0,2)"));
+assert.ok(app.includes("const activeItems=sorted(current),previousItems=sorted(previous)"));
+assert.ok(app.includes("const count=active.filter(item=>!item.read_at).length"));
