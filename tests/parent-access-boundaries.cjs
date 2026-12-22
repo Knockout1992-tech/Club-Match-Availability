@@ -26,10 +26,11 @@ assert.match(home, /for \(const submission of ownSubmissions\)/);
 // New submissions: saved-child IDs must resolve to active records owned by
 // this account or its authorised family, and submitted details must match.
 assert.match(submit, /\.in\("id",\s*savedChildIds\)/);
-assert.match(submit, /Number\(saved\.owner_parent_id\) === parentAccountId/);
-assert.match(submit, /Number\(saved\.family_id\) === Number\(familyId\)/);
-assert.match(submit, /saved\.active !== true/);
-assert.match(submit, /normalise\(saved\.child_name\) !== normalise\(child\.child_name\)/);
+assert.match(submit, /validateSavedChildSelections\(children, savedRecords \?\? \[\], parentAccountId, familyId\)/);
+assert.match(savedChildren, /Number\(saved\.owner_parent_id\) === parentAccountId/);
+assert.match(savedChildren, /Number\(saved\.family_id\) === Number\(familyId\)/);
+assert.match(savedChildren, /saved\.active !== true/);
+assert.match(savedChildren, /normaliseSavedChildValue\(saved\.child_name\) !== normaliseSavedChildValue\(child\.child_name\)/);
 assert.match(submit, /\.eq\("public_token_hash",\s*fixtureHash\)/);
 
 // Edit links: the supplied secret is hashed and used to locate exactly one
