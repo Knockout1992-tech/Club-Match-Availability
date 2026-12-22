@@ -341,14 +341,17 @@ Deno.serve(async(req)=>{
     if(submissionUpdateError)throw new Error("Unable to anonymise historical account details");
    }
 
-   await db.from("parent_calendar_subscriptions").delete().eq("parent_access_id",parentId);
-   await db.from("match_parent_verification_history").update({
+   const {error:calendarDeleteError}=await db.from("parent_calendar_subscriptions").delete().eq("parent_access_id",parentId);
+   if(calendarDeleteError)throw new Error("Unable to revoke calendar subscriptions");
+   const {error:verificationHistoryError}=await db.from("match_parent_verification_history").update({
     parent_access_id:null,parent_name_snapshot:"Former account holder"
    }).eq("parent_access_id",parentId);
-   await db.from("match_parent_registration_reviews").update({
+   if(verificationHistoryError)throw new Error("Unable to anonymise verification history");
+   const {error:registrationReviewError}=await db.from("match_parent_registration_reviews").update({
     linked_parent_access_id:null,original_parent_access_id:null,later_parent_access_id:null,
     submitted_parent_name:"Former account holder"
    }).or("linked_parent_access_id.eq."+parentId+",original_parent_access_id.eq."+parentId+",later_parent_access_id.eq."+parentId);
+   if(registrationReviewError)throw new Error("Unable to anonymise registration review history");
 
    const randomSalt=crypto.getRandomValues(new Uint8Array(16));
    const saltBase64=btoa(String.fromCharCode(...randomSalt));
