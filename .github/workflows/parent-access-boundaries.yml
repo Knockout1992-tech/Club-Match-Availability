@@ -23,7 +23,7 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - name: Type-check parent portal Edge Functions
+      - name: Run isolated fake-parent submission tests\n        run: deno test --no-lock tests/parent-submission-isolation.test.ts\n      - name: Type-check parent portal Edge Functions
         run: |
           set -euo pipefail
           for file in supabase/functions/*/index.ts; do
