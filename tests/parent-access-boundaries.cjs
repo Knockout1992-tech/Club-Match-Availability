@@ -18,7 +18,9 @@ assert.match(savedChildren, /\.eq\("family_id",\s*familyId\)/);
 assert.match(savedChildren, /\.eq\("active",\s*true\)/);
 assert.match(home, /const ownSubmissions = submissions\.filter\(/);
 assert.match(home, /Number\(s\.family_id\) === Number\(familyId\)/);
-assert.match(home, /normalise\(s\.parent_name\) === normalise\(parentName\)/);
+assert.match(home, /last_updated_by_parent_id/);
+assert.match(home, /Number\(s\.last_updated_by_parent_id\) === parentAccountId/);
+assert.doesNotMatch(home, /normalise\(s\.parent_name\) === normalise\(parentName\)/);
 assert.match(home, /for \(const submission of ownSubmissions\)/);
 
 // New submissions: saved-child IDs must resolve to active records owned by
@@ -39,7 +41,11 @@ assert.match(manage, /p_edit_token_hash:\s*tokenHash/);
 assert.match(manage, /p_lock_token_hash:\s*await hashToken\(lockToken\)/);
 assert.match(manage, /"parent_update_submission_availability"/);
 
-// Family management must use the authenticated account identity for ownership.
+
+// Legacy submissions must never be assigned to a family by display-name matching.
+assert.match(family, /\.select\("id,fixture_id,parent_name,family_id,updated_at"\)\.eq\("family_id",familyId\)/);
+assert.doesNotMatch(family, /names\.has\(normalise\(s\.parent_name\)\)/);
+\n// Family management must use the authenticated account identity for ownership.
 assert.match(family, /\.eq\("owner_parent_id",\s*Number\(parent\.id\)\)/);
 assert.match(family, /savedRecord\.owner_parent_id\s*=\s*Number\(parent\.id\)/);
 
