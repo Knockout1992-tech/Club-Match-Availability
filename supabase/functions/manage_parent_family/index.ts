@@ -254,7 +254,7 @@ Deno.serve(async(req)=>{
     if(error)throw new Error("Unable to locate shared historical responses");
     affectedSubmissions=data??[];
    }else{
-    const {data,error}=await db.from("match_submissions").select("id,last_updated_by_parent_id").eq("parent_name",parentName).is("family_id",null);
+    const {data,error}=await db.from("match_submissions").select("id,last_updated_by_parent_id").eq("last_updated_by_parent_id",parentId).is("family_id",null);
     if(error)throw new Error("Unable to locate historical responses");
     affectedSubmissions=data??[];
    }
@@ -307,7 +307,7 @@ Deno.serve(async(req)=>{
       .select("parent_name").eq("id",Number(remainingMembers[0].parent_access_id)).single();
      if(remainingError)throw new Error("Unable to preserve the remaining family member's account");
      const {error:submissionUpdateError}=await db.from("match_submissions").update({
-      family_id:null,parent_name:remainingParent.parent_name,parent_contact:null,last_updated_by_parent_id:null
+      family_id:null,parent_name:remainingParent.parent_name,parent_contact:null,last_updated_by_parent_id:Number(remainingMembers[0].parent_access_id)
      }).eq("family_id",familyId);
      if(submissionUpdateError)throw new Error("Unable to preserve shared availability history");
      const {error:childFamilyError}=await db.from("match_parent_saved_children").update({family_id:null})
@@ -437,11 +437,20 @@ Deno.serve(async(req)=>{
    if(error)throw new Error("Unable to load family members");
    const remaining=(members??[]).filter((m:any)=>Number(m.parent_access_id)!==Number(parent.id));
    if(remaining.length===0){
-    const {error:subErr}=await db.from("match_submissions").update({family_id:null}).eq("family_id",familyId);if(subErr)throw new Error("Unable to separate shared responses");
+    const {error:subErr}=await db.from("match_submissions").update({
+     family_id:null,last_updated_by_parent_id:null,parent_name:"Former account holder"
+    }).eq("family_id",familyId);if(subErr)throw new Error("Unable to separate shared responses");
    }else if(remaining.length===1){
     const {data:owner,error:ownerErr}=await db.from("match_parent_access").select("parent_name").eq("id",remaining[0].parent_access_id).single();
     if(ownerErr)throw new Error("Unable to preserve the remaining family responses");
-    const {error:subErr}=await db.from("match_submissions").update({family_id:null,parent_name:owner.parent_name}).eq("family_id",familyId);if(subErr)throw new Error("Unable to separate shared responses");
+    const {error:subErr}=await db.from("match_submissions").update({
+     family_id:null,parent_name:owner.parent_name,last_updated_by_parent_id:Number(remaining[0].parent_access_id)
+    }).eq("family_id",familyId);if(subErr)throw new Error("Unable to separate shared responses");
+   }else{
+    // Remaining family members retain access through family_id; remove the departing parent's private fallback.
+    const {error:subErr}=await db.from("match_submissions").update({last_updated_by_parent_id:null})
+     .eq("family_id",familyId).eq("last_updated_by_parent_id",Number(parent.id));
+    if(subErr)throw new Error("Unable to separate departing parent access");
    }
    const {error:delErr}=await db.from("match_parent_family_members").delete().eq("family_id",familyId).eq("parent_access_id",parent.id);
    if(delErr)throw new Error("Unable to remove family access");
