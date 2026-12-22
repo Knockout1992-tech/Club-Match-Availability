@@ -6,7 +6,7 @@ const root = path.resolve(__dirname, "..");
 const read = file => fs.readFileSync(path.join(root, file), "utf8");
 const home = read("supabase/functions/parent_home/index.ts");
 const submit = read("supabase/functions/submit_availability/index.ts");
-const manage = read("supabase/functions/manage_submission/index.ts");
+const manage = read("supabase/functions/manage_submission/handler.ts");
 const family = read("supabase/functions/manage_parent_family/index.ts");
 
 // Parent Home: saved children are scoped to the signed-in account,
