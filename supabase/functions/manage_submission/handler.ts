@@ -36,7 +36,7 @@ export async function handleRequest(
   } = {},
 ) {
   const makeClient = dependencies.createClient ?? createClient;
-  const getEnv = dependencies.getEnv ?? ((name: string) => getEnv(name));
+  const getEnv = dependencies.getEnv ?? ((name: string) => Deno.env.get(name));
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
