@@ -49,6 +49,10 @@ assert.match(family, /\.eq\("last_updated_by_parent_id",parentId\)\.is\("family_
 assert.match(family, /last_updated_by_parent_id:Number\(remainingMembers\[0\]\.parent_access_id\)/);
 assert.match(family, /last_updated_by_parent_id:null,parent_name:"Former account holder"/);
 assert.match(family, /\.eq\("family_id",familyId\)\.eq\("last_updated_by_parent_id",Number\(parent\.id\)\)/);
+// Unlinking must revoke saved-child sharing as well as submission sharing.
+assert.match(family, /let childSharingQuery=db\.from\("match_parent_saved_children"\)\.update\(\{family_id:null\}\)\.eq\("family_id",familyId\)/);
+assert.match(family, /if\(remaining\.length>1\)childSharingQuery=childSharingQuery\.eq\("owner_parent_id",Number\(parent\.id\)\)/);
+assert.match(family, /Unable to remove saved-child family sharing/);
 // Family management must use the authenticated account identity for ownership.
 assert.match(family, /\.eq\("owner_parent_id",\s*Number\(parent\.id\)\)/);
 assert.match(family, /savedRecord\.owner_parent_id\s*=\s*Number\(parent\.id\)/);
