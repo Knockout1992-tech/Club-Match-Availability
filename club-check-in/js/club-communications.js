@@ -251,6 +251,10 @@ async function saveClubCommunication(status) {
         const pinned = document.getElementById("clubCommunicationPinned")?.checked === true;
         const publishedAt = publishedValue ? new Date(publishedValue).toISOString() : new Date().toISOString();
         const expiresAt = expiresValue ? new Date(expiresValue).toISOString() : null;
+        if (status === "published" && (!Number.isFinite(new Date(expiresAt).getTime()) || new Date(expiresAt).getTime() <= Date.now() || new Date(expiresAt).getTime() <= new Date(publishedAt).getTime())) {
+            if (feedback) feedback.textContent = "Display until must be a future date after the publication date.";
+            return;
+        }
         const result = await clubCommunicationCall("save", {
             announcement_id: editingClubCommunicationId,
             title, body: message, status: stagingStatus,
@@ -331,6 +335,13 @@ async function publishClubCommunication(id) {
     clubCommunicationDiagnostic("info", "Button/action: Publish announcement", { communicationId: id });
     const item = clubCommunications.find(x => String(x.id) === String(id));
     if (!item) return;
+    if (!item.expires_at) {
+        showClubCommunicationEditor(id);
+        const feedback = document.getElementById("clubCommunicationFeedback");
+        if (feedback) feedback.textContent = "Choose a Display until date before publishing.";
+        document.getElementById("clubCommunicationExpiresAt")?.focus();
+        return;
+    }
     try {
         await clubCommunicationCall("save", {
             announcement_id: id, title: item.title, body: item.body, status: "published",
