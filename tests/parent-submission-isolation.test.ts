@@ -1,0 +1,84 @@
+import { assertEquals } from "jsr:@std/assert@1";
+import { handleRequest } from "../supabase/functions/manage_submission/handler.ts";
+
+async function sha256(value: string): Promise<string> {
+  const bytes = new TextEncoder().encode(value);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest)).map(x => x.toString(16).padStart(2, "0")).join("");
+}
+
+function fakeDatabase(submissions: any[], availability: any[]) {
+  const calls: any[] = [];
+  const db = {
+    from(table: string) {
+      return {
+        select() { return this; },
+        eq(column: string, value: unknown) { calls.push({ table, column, value }); this.filter = { column, value }; return this; },
+        not() { return this; },
+        order() { return this; },
+        maybeSingle: async () => ({
+          data: submissions.find(row => row.edit_token_hash === this.filter?.value) ?? null,
+          error: null,
+        }),
+        insert: async () => ({ error: null }),
+        then(resolve: any, reject: any) {
+          const rows = availability.filter(row =>
+            row.submission_id === this.filter?.value
+          );
+          return Promise.resolve({ data: rows, error: null }).then(resolve, reject);
+        },
+        filter: null as any,
+      };
+    },
+    rpc: async (_name: string, _args: unknown) => ({ data: false, error: null }),
+  };
+  return { db, calls };
+}
+
+const tokenA = "A".repeat(40);
+const tokenB = "B".repeat(40);
+
+const submissions = [
+  { id: 101, edit_token_hash: await sha256(tokenA), parent_name: "Parent A", parent_contact: "a@example.test", family_id: null, last_updated_by_parent_id: null, match_fixtures: { status: "open", response_deadline: null } },
+  { id: 202, edit_token_hash: await sha256(tokenB), parent_name: "Parent B", parent_contact: "b@example.test", family_id: null, last_updated_by_parent_id: null, match_fixtures: { status: "open", response_deadline: null } },
+];
+const availability = [
+  { id: 1, submission_id: 101, child_name: "Child A", availability: "available" },
+  { id: 2, submission_id: 202, child_name: "Child B", availability: "unavailable" },
+];
+
+Deno.test("each edit token loads only its own submission children", async () => {
+  for (const [token, expectedId, forbiddenName] of [
+    [tokenA, 101, "Child B"],
+    [tokenB, 202, "Child A"],
+  ] as const) {
+    const { db, calls } = fakeDatabase(submissions, availability);
+    const response = await handleRequest(
+      new Request("https://test.invalid", { method: "POST", body: JSON.stringify({ action: "load", edit_token: token }) }),
+      { createClient: (() => db) as any, getEnv: () => "test" },
+    );
+    const payload = await response.json();
+    assertEquals(response.status, 200);
+    assertEquals(payload.submission.id, expectedId);
+    assertEquals(payload.submission.children.some((child: any) => child.child_name === forbiddenName), false);
+    assertEquals(calls.some(call => call.table === "match_availability" && call.column === "submission_id" && call.value === expectedId), true);
+  }
+});
+
+Deno.test("an unknown edit token cannot load a submission", async () => {
+  const { db } = fakeDatabase(submissions, availability);
+  const response = await handleRequest(
+    new Request("https://test.invalid", { method: "POST", body: JSON.stringify({ action: "load", edit_token: "X".repeat(40) }) }),
+    { createClient: (() => db) as any, getEnv: () => "test" },
+  );
+  assertEquals(response.status, 404);
+});
+
+Deno.test("an edit token cannot acquire a lock when the lock RPC denies it", async () => {
+  const { db } = fakeDatabase(submissions, availability);
+  const response = await handleRequest(
+    new Request("https://test.invalid", { method: "POST", body: JSON.stringify({ action: "lock", edit_token: tokenA, lock_token: "L".repeat(40) }) }),
+    { createClient: (() => db) as any, getEnv: () => "test" },
+  );
+  assertEquals(response.status, 409);
+});
