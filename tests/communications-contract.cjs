@@ -81,5 +81,5 @@ assert.ok(!policy.includes("Parent Portal"));
 assert.ok(!policy.includes("Parent or carer's name"));
 assert.ok(!policy.includes("parents and carers"));
 assert.ok(newMembers.includes("Back to the Club Portal"));
-// RFU GMS instructions retain parent/guardian terminology where describing the RFU's own account requirement.
-assert.ok(newMembers.includes("A parent or guardian must create their own adult RFU GMS account"));
+assert.ok(newMembers.includes("An adult authorised to manage the child's RFU registration must create their own adult RFU GMS account"));
+assert.ok(!newMembers.includes("parent or guardian"));
