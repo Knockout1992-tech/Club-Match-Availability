@@ -1,0 +1,44 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const root = path.resolve(__dirname, "..");
+const read = file => fs.readFileSync(path.join(root, file), "utf8");
+const home = read("supabase/functions/parent_home/index.ts");
+const submit = read("supabase/functions/submit_availability/index.ts");
+const manage = read("supabase/functions/manage_submission/index.ts");
+const family = read("supabase/functions/manage_parent_family/index.ts");
+
+// Parent Home: saved children are scoped to the signed-in account,
+// with a separate family-scoped path for explicitly shared children.
+assert.match(home, /\.eq\("owner_parent_id",\s*parentAccountId\)/);
+assert.match(home, /\.eq\("family_id",\s*familyId\)/);
+assert.match(home, /const ownSubmissions = submissions\.filter\(/);
+assert.match(home, /Number\(s\.family_id\) === Number\(familyId\)/);
+assert.match(home, /normalise\(s\.parent_name\) === normalise\(parentName\)/);
+assert.match(home, /for \(const submission of ownSubmissions\)/);
+
+// New submissions: saved-child IDs must resolve to active records owned by
+// this account or its authorised family, and submitted details must match.
+assert.match(submit, /\.in\("id",\s*savedChildIds\)/);
+assert.match(submit, /Number\(saved\.owner_parent_id\) === parentAccountId/);
+assert.match(submit, /Number\(saved\.family_id\) === Number\(familyId\)/);
+assert.match(submit, /saved\.active !== true/);
+assert.match(submit, /normalise\(saved\.child_name\) !== normalise\(child\.child_name\)/);
+assert.match(submit, /\.eq\("public_token_hash",\s*fixtureHash\)/);
+
+// Edit links: the supplied secret is hashed and used to locate exactly one
+// submission; child rows are then restricted to that submission ID.
+assert.match(manage, /\.eq\("edit_token_hash",\s*tokenHash\)/);
+assert.match(manage, /if \(!submission\)/);
+assert.match(manage, /\.eq\("submission_id",\s*submission\.id\)/);
+assert.match(manage, /p_edit_token_hash:\s*tokenHash/);
+assert.match(manage, /p_lock_token_hash:\s*await hashToken\(lockToken\)/);
+assert.match(manage, /"parent_update_submission_availability"/);
+
+// Family management must use the authenticated account identity for ownership.
+assert.match(family, /\.eq\("owner_parent_id",\s*parentAccessId\)/);
+assert.match(family, /owner_parent_id:\s*parentAccessId/);
+
+console.log("Parent access source-contract checks passed.");
+console.log("Scope: source guardrails only; this is not a live database, RLS, or end-to-end isolation test.");
