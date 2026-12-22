@@ -74,5 +74,22 @@ assert.match(editMigration, /v_submission\.edit_lock_token_hash is distinct from
 assert.match(editMigration, /v_submission\.edit_lock_expires_at <= now\(\)/);
 assert.match(editMigration, /set search_path to ''/);
 
+// Caller-supplied identity fields must never determine ownership or family scope.
+assert.match(submit, /const parentAccountId = Number\(parentAccess\.account\?\.id\)/);
+assert.match(submit, /\.eq\("parent_access_id",\s*parentAccountId\)/);
+assert.doesNotMatch(submit, /body\?\.(parent_access_id|family_id|owner_parent_id)/);
+assert.match(home, /const parentAccountId = Number\(parentAccess\.account\.id\)/);
+assert.match(home, /\.eq\("parent_access_id",\s*parentAccountId\)/);
+assert.doesNotMatch(home, /body\?\.(parent_access_id|family_id|owner_parent_id)/);
+assert.match(family, /const parent=auth\.account/);
+assert.match(family, /familyFor\(db,Number\(parent\.id\)\)/);
+assert.doesNotMatch(family, /body\?\.(parent_access_id|family_id|owner_parent_id)/);
+
+// Database edit authority is bound to both the submission token and active lock.
+assert.match(editMigration, /where edit_token_hash = p_edit_token_hash for update/);
+assert.match(editMigration, /v_submission\.edit_lock_token_hash is distinct from p_lock_token_hash/);
+assert.match(editMigration, /v_submission\.edit_lock_expires_at <= now\(\)/);
+assert.match(editMigration, /set search_path to ''/);
+
 console.log("Parent access source-contract checks passed (family ownership assertion aligned to parent.id).");
 console.log("Scope: source guardrails only; this is not a live database, RLS, or end-to-end isolation test.");
