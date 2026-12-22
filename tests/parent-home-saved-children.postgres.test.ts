@@ -51,7 +51,7 @@ Deno.test("Parent Home ownership and family visibility are enforced by PostgreSQ
             const sql = `SELECT id, child_name, age_group_id, school_year, owner_parent_id, family_id
               FROM match_parent_saved_children WHERE ${where} ORDER BY "${orderBy}" ASC`;
             return client.query(sql, filters.map(filter => filter.value))
-              .then(result => ({ data: result.rows, error: null }))
+              .then((result: { rows: Array<Record<string, unknown>> }) => ({ data: result.rows, error: null }))
               .then(resolve, reject);
           },
         };
