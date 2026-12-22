@@ -33,6 +33,11 @@ assert.ok(css.includes(".communication-attachments img{display:block;width:100%;
 
 console.log("Parent Portal communications contract checks passed: home preview, full history, deep links, unread state and private attachments.");
 
-assert.ok(app.includes("const current=unexpired.slice(0,2)"));
-assert.ok(app.includes("const activeItems=sorted(current),previousItems=sorted(previous)"));
-assert.ok(app.includes("const count=active.filter(item=>!item.read_at).length"));
+assert.ok(app.includes("function getCurrentParentAnnouncements()"));
+assert.ok(app.includes(".slice(0,2)"));
+assert.ok(app.includes('section.className="communication-section "+className'));
+assert.ok(app.includes('makeSection("Current announcements",current,true'));
+assert.ok(app.includes('makeSection("Previous announcements",previous,false'));
+assert.ok(app.includes('item.status==="published"&&!currentIds.has(String(item.id))'));
+assert.ok(css.includes(".communication-section-heading"));
+assert.ok(css.includes(".communication-section[open] .communication-section-chevron"));
