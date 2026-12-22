@@ -37,8 +37,8 @@ assert.match(manage, /p_lock_token_hash:\s*await hashToken\(lockToken\)/);
 assert.match(manage, /"parent_update_submission_availability"/);
 
 // Family management must use the authenticated account identity for ownership.
-assert.match(family, /\.eq\("owner_parent_id",\s*parentAccessId\)/);
-assert.match(family, /owner_parent_id:\s*parentAccessId/);
+assert.match(family, /\.eq\("owner_parent_id",\s*Number\(parent\.id\)\)/);
+assert.match(family, /savedRecord\.owner_parent_id\s*=\s*Number\(parent\.id\)/);
 
 console.log("Parent access source-contract checks passed.");
 console.log("Scope: source guardrails only; this is not a live database, RLS, or end-to-end isolation test.");
