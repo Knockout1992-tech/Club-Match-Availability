@@ -40,5 +40,5 @@ assert.match(manage, /"parent_update_submission_availability"/);
 assert.match(family, /\.eq\("owner_parent_id",\s*Number\(parent\.id\)\)/);
 assert.match(family, /savedRecord\.owner_parent_id\s*=\s*Number\(parent\.id\)/);
 
-console.log("Parent access source-contract checks passed.");
+console.log("Parent access source-contract checks passed (family ownership assertion aligned to parent.id).");
 console.log("Scope: source guardrails only; this is not a live database, RLS, or end-to-end isolation test.");
