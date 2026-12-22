@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { loadParentSavedChildren } from "./saved_children.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -561,28 +562,15 @@ Deno.serve(async (req) => {
     if (familyMembershipError) return response({ error: "Unable to load family access" }, 500);
     const familyId = familyMembership?.family_id ?? null;
 
-    const { data: ownedSavedChildren, error: ownedSavedChildrenError } = await supabase
-      .from("match_parent_saved_children")
-      .select("id,child_name,age_group_id,school_year,owner_parent_id,family_id")
-      .eq("owner_parent_id", parentAccountId)
-      .eq("active", true)
-      .order("child_name", { ascending: true });
-    if (ownedSavedChildrenError) return response({ error: "Unable to load saved children" }, 500);
-
-    let familySavedChildren: any[] = [];
-    if (familyId) {
-      const { data, error } = await supabase
-        .from("match_parent_saved_children")
-        .select("id,child_name,age_group_id,school_year,owner_parent_id,family_id")
-        .eq("family_id", familyId)
-        .eq("active", true)
-        .order("child_name", { ascending: true });
-      if (error) return response({ error: "Unable to load shared children" }, 500);
-      familySavedChildren = data ?? [];
+    const savedChildrenResult = await loadParentSavedChildren(supabase, parentAccountId, familyId);
+    if (savedChildrenResult.error) {
+      return response({
+        error: savedChildrenResult.scope === "family"
+          ? "Unable to load shared children"
+          : "Unable to load saved children",
+      }, 500);
     }
-    const savedChildren = [...new Map([...(ownedSavedChildren ?? []), ...familySavedChildren]
-      .map((child: any) => [Number(child.id), child])).values()]
-      .sort((a: any, b: any) => a.child_name.localeCompare(b.child_name));
+    const savedChildren = savedChildrenResult.data;
 
     // Always use the currently active club age groups for Parent Home display.
     // This keeps age-group lists and "all age groups" detection in step with Senior settings.
