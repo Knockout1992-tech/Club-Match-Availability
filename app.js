@@ -87,7 +87,7 @@ async function loadHome(name,pin=parentPin){
     }
    }catch(inviteError){
     // Invitation links are single-use. If an old link is reopened, continue with normal sign-in.
-    console.info("Invitation link is no longer available; continuing to Parent Home.");
+    console.info("Invitation link is no longer available; continuing to the Club Portal.");
    }
   }
   parentFixtures=Array.isArray(r.fixtures)?r.fixtures:[];
