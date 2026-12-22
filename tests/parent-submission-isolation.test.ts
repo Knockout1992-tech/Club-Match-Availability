@@ -107,6 +107,14 @@ Deno.test("a closed fixture cannot be amended", async () => {
 
 Deno.test("an update without a valid edit lock is rejected", async () => {
   const { db } = fakeDatabase(submissions, availability);
+  let rpcCalled = false;
+  db.rpc = async (name: string, args: any) => {
+    rpcCalled = true;
+    assertEquals(name, "parent_update_submission_availability");
+    assertEquals(args.p_edit_token_hash, await sha256(tokenA));
+    assertEquals(args.p_lock_token_hash, await sha256("X".repeat(40)));
+    return { data: null, error: { message: "Editing session is no longer locked" } };
+  };
   const response = await handleRequest(
     new Request("https://test.invalid", {
       method: "POST",
@@ -119,5 +127,6 @@ Deno.test("an update without a valid edit lock is rejected", async () => {
     }),
     { createClient: (() => db) as any, getEnv: () => "test" },
   );
+  assertEquals(rpcCalled, true);
   assertEquals(response.status, 409);
 });
