@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="theme-color" content="#000000"><meta name="description" content="Rushden & Higham RUFC Mini Section parent portal for fixtures, events and availability."><link rel="manifest" href="/manifest.webmanifest?v=2"><link rel="apple-touch-icon" href="/club-check-in/icons/icon-192.png"><title>Match Availability | Rushden & Higham RUFC</title><link rel="stylesheet" href="style.css?v=1.5.9"></head>
-<body><header class="site-header"><div class="header-inner"><a class="header-brand" href="/" aria-label="Rushden & Higham RUFC main page"><img src="RHRFC.jpg" alt="Rushden &amp; Higham RUFC crest" class="club-logo"><span class="header-copy"><span class="club-name">RUSHDEN &amp; HIGHAM RUFC</span><span class="header-subtitle">MINI SECTION · PARENT PORTAL</span></span></a><button type="button" class="header-logout" id="change-name" hidden><span aria-hidden="true">↪</span> Log out</button></div></header>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="theme-color" content="#000000"><meta name="description" content="Rushden & Higham RUFC Mini Section Club Portal for fixtures, events and availability."><link rel="manifest" href="/manifest.webmanifest?v=2"><link rel="apple-touch-icon" href="/club-check-in/icons/icon-192.png"><title>Match Availability | Rushden & Higham RUFC</title><link rel="stylesheet" href="style.css?v=1.5.9"></head>
+<body><header class="site-header"><div class="header-inner"><a class="header-brand" href="/" aria-label="Rushden & Higham RUFC main page"><img src="RHRFC.jpg" alt="Rushden &amp; Higham RUFC crest" class="club-logo"><span class="header-copy"><span class="club-name">RUSHDEN &amp; HIGHAM RUFC</span><span class="header-subtitle">MINI SECTION · CLUB PORTAL</span></span></a><button type="button" class="header-logout" id="change-name" hidden><span aria-hidden="true">↪</span> Log out</button></div></header>
 <main class="container">
 <section id="loading" class="panel"><p>Loading...</p></section>
 <section id="parent-home" class="landing-page" hidden>
@@ -13,12 +13,12 @@
   </div>
   <div class="landing-options">
     <section class="landing-card sign-in-card">
-      <div class="landing-card-top"><p class="eyebrow">FOR PARENTS &amp; GUARDIANS</p></div>
-      <h2>Parent sign in</h2>
+      <div class="landing-card-top"><p class="eyebrow">FOR FAMILIES</p></div>
+      <h2>Sign in</h2>
       <p>View upcoming events and let us know when your child is available.</p>
       <p id="login-feedback" class="form-feedback" role="alert" aria-live="polite" hidden></p>
       <form id="parent-lookup-form">
-        <div class="form-group"><label for="lookup-parent-name">Parent / Guardian name</label><input type="text" id="lookup-parent-name" maxlength="100" autocomplete="name" required></div>
+        <div class="form-group"><label for="lookup-parent-name">Your full name</label><input type="text" id="lookup-parent-name" maxlength="100" autocomplete="name" required></div>
         <div class="form-group"><label for="lookup-parent-pin">6-digit PIN</label><input type="password" id="lookup-parent-pin" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="off" required></div>
         <button type="submit" id="lookup-button">Sign in <span aria-hidden="true">→</span></button>
       </form>
@@ -35,7 +35,7 @@
     <div class="pwa-install-copy">
       <p class="eyebrow">QUICK ACCESS</p>
       <h2>Add to your home screen</h2>
-      <p>Keep the Parent Portal just a tap away.</p>
+      <p>Keep the Club Portal just a tap away.</p>
     </div>
     <button type="button" id="pwa-install-button">Add to Home Screen</button>
     <p class="pwa-install-help" id="pwa-install-help" hidden></p>
@@ -67,7 +67,7 @@
     <section class="welcome-strip page-heading"><div><h1>Account &amp; sharing</h1><p>Manage who can access your family's rugby schedule.</p></div><div class="welcome-mark" aria-hidden="true">👤</div></section>
     <section class="account-card calendar-subscription-panel" id="calendar-subscription-panel" aria-labelledby="calendar-subscription-heading"><div><p class="eyebrow">STAY IN THE LOOP</p><h2 id="calendar-subscription-heading">Club calendar</h2><p>Keep fixtures and events in your personal calendar.</p></div><button type="button" id="calendar-subscribe-button">Add to Calendar</button><div id="calendar-subscription-link" class="family-invite-result" hidden></div><p id="calendar-subscription-status" class="family-feedback" role="status" aria-live="polite" hidden></p></section>
     <section class="account-card saved-children-card">
-      <div class="account-card-heading"><div><p class="eyebrow">YOUR FAMILY</p><h2>Children</h2><p>Manage children you added. Children shared by another parent remain available for fixture responses but can only be edited or removed by the parent who added them.</p></div></div>
+      <div class="account-card-heading"><div><p class="eyebrow">YOUR FAMILY</p><h2>Children</h2><p>Manage children you added. Children shared by another account holder remain available for fixture responses but can only be edited or removed by the person who added them.</p></div></div>
       <button type="button" class="secondary-button" id="saved-children-toggle" aria-expanded="false" aria-controls="saved-children-panel">Manage children <span aria-hidden="true">＋</span></button>
       <div id="saved-children-panel" class="saved-children-panel" hidden>
         <div id="saved-children-list" class="saved-children-list"><p>Loading children…</p></div>
@@ -81,16 +81,16 @@
         <p id="saved-child-feedback" class="family-feedback" role="status" aria-live="polite" hidden></p>
       </div>
     </section>
-    <section class="account-card family-access-card"><div class="account-card-heading"><div><p class="eyebrow">SHARED PARENT ACCESS</p><h2>Family sharing</h2><p>Let another parent or carer manage the same children and responses.</p></div></div><button type="button" class="secondary-button" id="share-access-toggle" aria-expanded="false" aria-controls="family-panel">Manage family access <span aria-hidden="true">＋</span></button></section>
+    <section class="account-card family-access-card"><div class="account-card-heading"><div><p class="eyebrow">SHARED FAMILY ACCESS</p><h2>Family sharing</h2><p>Let another authorised family member manage the same children and responses.</p></div></div><button type="button" class="secondary-button" id="share-access-toggle" aria-expanded="false" aria-controls="family-panel">Manage family access <span aria-hidden="true">＋</span></button></section>
     <section class="panel family-panel" id="family-panel" aria-labelledby="family-heading" hidden><div id="family-members" class="family-members"><p>Loading linked people…</p></div><div id="family-invitations" class="family-invitations"></div><div class="family-actions"><button type="button" id="family-invite-button">Invite someone</button><button type="button" class="secondary-button" id="family-leave-button" hidden>Leave shared access</button></div><p id="family-feedback" class="family-feedback" role="status" aria-live="polite" hidden></p><div id="family-invite-result" class="family-invite-result" hidden></div></section>
     <section class="account-card account-danger-zone" aria-labelledby="delete-account-heading">
-      <div><p class="eyebrow">ACCOUNT CONTROL</p><h2 id="delete-account-heading">Delete parent account</h2>
-      <p>Permanently remove your parent login, saved children you added, family access and personal calendar subscription. Historical availability records are retained with identifying parent and child names anonymised.</p></div>
-      <button type="button" id="delete-parent-account-button" class="danger-account-button">Delete parent account</button>
+      <div><p class="eyebrow">ACCOUNT CONTROL</p><h2 id="delete-account-heading">Delete account</h2>
+      <p>Permanently remove your sign-in details, saved children you added, family access and personal calendar subscription. Historical availability records are retained with identifying account-holder and child names anonymised.</p></div>
+      <button type="button" id="delete-parent-account-button" class="danger-account-button">Delete account</button>
       <p id="delete-parent-account-feedback" class="family-feedback" role="status" aria-live="polite" hidden></p>
     </section>
   </div>
-  <nav class="bottom-nav" id="parent-bottom-nav" aria-label="Parent portal navigation">
+  <nav class="bottom-nav" id="parent-bottom-nav" aria-label="Club portal navigation">
     <button type="button" class="bottom-nav-item active" data-parent-tab="home" aria-current="page"><span class="nav-icon">⌂</span><span>Home</span></button>
     <button type="button" class="bottom-nav-item" data-parent-tab="communications"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M4 5.5h16v11H9l-5 3v-14z"></path><path d="M8 9.5h8M8 13h5"></path></svg></span><span>Updates</span><span id="communication-unread-count" class="nav-unread-count" hidden></span></button>
     <button type="button" class="bottom-nav-item" data-parent-tab="fixtures"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><rect x="3.5" y="5" width="17" height="16" rx="2"></rect><path d="M7.5 3v4M16.5 3v4M3.5 9.5h17"></path></svg></span><span>Fixtures</span></button>
@@ -108,7 +108,7 @@
       <div id="availability-event-summary" class="availability-event-summary" hidden></div>
       <p id="form-feedback" class="form-feedback" role="alert" aria-live="polite" hidden></p>
       <form id="submission-form">
-        <div class="form-group" id="parent-name-group"><label for="parent-name">Parent / Guardian name</label><input type="text" id="parent-name" required maxlength="100"></div>
+        <div class="form-group" id="parent-name-group"><label for="parent-name">Your full name</label><input type="text" id="parent-name" required maxlength="100"></div>
         <div id="saved-child-availability" class="saved-child-availability" hidden><p class="saved-child-prompt">Who are you responding for?</p><div id="saved-child-options" class="saved-child-options"></div></div>
         <div id="children"></div>
         <div class="availability-form-actions">
