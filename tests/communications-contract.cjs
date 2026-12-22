@@ -26,4 +26,9 @@ assert.ok(home.includes("club_announcements"));
 assert.ok(home.includes('createSignedUrl(attachment.storage_path, 60 * 60)'));
 assert.ok(home.includes("announcements,"));
 
+assert.ok(app.includes('aria-label="Open announcement image"'));
+assert.ok(app.includes('const message=item.body&&String(item.body).trim()?'));
+assert.ok(!app.includes("esc(file.file_name)"));
+assert.ok(css.includes(".communication-attachments img{display:block;width:100%;height:auto;max-height:none;object-fit:contain"));
+
 console.log("Parent Portal communications contract checks passed: home preview, full history, deep links, unread state and private attachments.");

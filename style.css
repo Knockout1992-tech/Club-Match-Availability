@@ -1512,3 +1512,10 @@ body.modal-open{overflow:hidden}
  .communication-details{padding:0 12px 13px}
 }
 @media(prefers-reduced-motion:reduce){.communication-chevron{transition:none}}
+
+/* Club communications: full-width, undistorted announcement attachments. */
+.communication-attachments{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;margin:13px 0 0}
+.communication-attachments>a{display:flex;width:100%;max-width:100%;flex-direction:column;align-items:center;gap:0;color:#46564a;text-decoration:none;font-size:10px;overflow-wrap:anywhere}
+.communication-attachments img{display:block;width:100%;height:auto;max-height:none;object-fit:contain;border:1px solid #e0e5e0;border-radius:10px;background:#f5f7f5}
+.communication-attachments .communication-pdf{min-height:76px;justify-content:center;padding:14px;border:1px solid #e0e5e0;border-radius:10px;background:#f7f9f7}
+.communication-message{margin:13px 0 0}
