@@ -16,7 +16,7 @@ function fakeDatabase(submissions: any[], availability: any[]) {
         eq(column: string, value: unknown) { calls.push({ table, column, value }); this.filter = { column, value }; return this; },
         not() { return this; },
         order() { return this; },
-        maybeSingle: async () => ({
+        async maybeSingle() { return ({
           data: submissions.find(row => row.edit_token_hash === this.filter?.value) ?? null,
           error: null,
         }),
