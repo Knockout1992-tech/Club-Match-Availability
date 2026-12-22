@@ -38,6 +38,6 @@ assert.ok(app.includes(".slice(0,2)"));
 assert.ok(app.includes('section.className="communication-section "+className'));
 assert.ok(app.includes('makeSection("Current announcements",current,true'));
 assert.ok(app.includes('makeSection("Previous announcements",previous,false'));
-assert.ok(app.includes('item.status==="published"&&!currentIds.has(String(item.id))'));
+assert.ok(app.includes('const previous=parentAnnouncements.filter(item=>item.status==="published"&&'));
 assert.ok(css.includes(".communication-section-heading"));
 assert.ok(css.includes(".communication-section[open] .communication-section-chevron"));
