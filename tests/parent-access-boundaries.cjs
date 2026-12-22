@@ -49,7 +49,7 @@ assert.match(family, /\.eq\("last_updated_by_parent_id",parentId\)\.is\("family_
 assert.match(family, /last_updated_by_parent_id:Number\(remainingMembers\[0\]\.parent_access_id\)/);
 assert.match(family, /last_updated_by_parent_id:null,parent_name:"Former account holder"/);
 assert.match(family, /\.eq\("family_id",familyId\)\.eq\("last_updated_by_parent_id",Number\(parent\.id\)\)/);
-\n// Family management must use the authenticated account identity for ownership.
+// Family management must use the authenticated account identity for ownership.
 assert.match(family, /\.eq\("owner_parent_id",\s*Number\(parent\.id\)\)/);
 assert.match(family, /savedRecord\.owner_parent_id\s*=\s*Number\(parent\.id\)/);
 
