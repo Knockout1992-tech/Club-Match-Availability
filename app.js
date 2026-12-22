@@ -223,8 +223,6 @@ function renderEvents(){
    preview.innerHTML='<div class="empty-next-up">No upcoming events just yet. Check back soon!</div>';
   }
  }
- const needed=cards.filter(c=>c.dataset.responseState==="needed").length;
- const responded=cards.filter(c=>c.dataset.responseState==="responded").length;
  applyEventFilter();
  setParentTab("home");
 }
