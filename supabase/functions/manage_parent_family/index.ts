@@ -452,6 +452,13 @@ Deno.serve(async(req)=>{
      .eq("family_id",familyId).eq("last_updated_by_parent_id",Number(parent.id));
     if(subErr)throw new Error("Unable to separate departing parent access");
    }
+   // Unlinking must also stop sharing saved children created by the departing parent.
+   // When one member remains, the family is dissolved and all saved children become private.
+   let childSharingQuery=db.from("match_parent_saved_children").update({family_id:null}).eq("family_id",familyId);
+   if(remaining.length>1)childSharingQuery=childSharingQuery.eq("owner_parent_id",Number(parent.id));
+   const {error:childSharingError}=await childSharingQuery;
+   if(childSharingError)throw new Error("Unable to remove saved-child family sharing");
+
    const {error:delErr}=await db.from("match_parent_family_members").delete().eq("family_id",familyId).eq("parent_access_id",parent.id);
    if(delErr)throw new Error("Unable to remove family access");
    await db.from("match_parent_family_invitations").update({revoked_at:new Date().toISOString()}).eq("family_id",familyId).is("accepted_at",null).is("revoked_at",null);
