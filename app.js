@@ -280,7 +280,7 @@ function renderClubAnnouncements(){
  if(!homeHost||!allHost)return;
  const current=getCurrentParentAnnouncements();
  const currentIds=new Set(current.map(item=>String(item.id)));
- const previous=parentAnnouncements.filter(item=>item.status==="published"&&!currentIds.has(String(item.id)));
+ const previous=parentAnnouncements.filter(item=>item.status==="published"&&(!item.published_at||new Date(item.published_at).getTime()<=Date.now())&&!currentIds.has(String(item.id)));
  const sorted=items=>[...items].sort((a,b)=>new Date(b.published_at||0)-new Date(a.published_at||0));
  homeHost.innerHTML="";
  const homeItems=sorted(current);
