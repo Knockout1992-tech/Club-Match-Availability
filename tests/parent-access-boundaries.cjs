@@ -54,6 +54,8 @@ assert.match(family, /\.eq\("family_id",familyId\)\.eq\("last_updated_by_parent_
 assert.match(family, /let childSharingQuery=db\.from\("match_parent_saved_children"\)\.update\(\{family_id:null\}\)\.eq\("family_id",familyId\)/);
 assert.match(family, /if\(remaining\.length>1\)childSharingQuery=childSharingQuery\.eq\("owner_parent_id",Number\(parent\.id\)\)/);
 assert.match(family, /Unable to remove saved-child family sharing/);
+assert.match(family, /if\(remaining\.length>1\)inviteRevokeQuery=inviteRevokeQuery\.eq\("invited_by_parent_id",Number\(parent\.id\)\)/);
+assert.match(family, /if\(inviteRevokeError\)throw new Error\("Unable to revoke outstanding family invitations"\)/);
 // Family management must use the authenticated account identity for ownership.
 assert.match(family, /\.eq\("owner_parent_id",\s*Number\(parent\.id\)\)/);
 assert.match(family, /savedRecord\.owner_parent_id\s*=\s*Number\(parent\.id\)/);
