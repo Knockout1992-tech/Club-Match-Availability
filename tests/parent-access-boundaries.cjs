@@ -96,6 +96,13 @@ assert.match(editMigration, /set search_path to ''/);
 assert.match(calendar, /const \{ error: revokeError \} = await client\.from\("parent_calendar_subscriptions"\)\.update/);
 assert.match(calendar, /if \(revokeError\) throw new Error\("Unable to replace the existing calendar subscription\."\)/);
 assert.ok(calendar.indexOf("if (revokeError)") < calendar.indexOf("const raw = token()"));
+ 
+// Account deletion must not succeed while a calendar token or linked identity history remains.
+assert.match(family, /const \{error:calendarDeleteError\}=await db\.from\("parent_calendar_subscriptions"\)\.delete\(\)\.eq\("parent_access_id",parentId\)/);
+assert.match(family, /if\(calendarDeleteError\)throw new Error\("Unable to revoke calendar subscriptions"\)/);
+assert.match(family, /if\(verificationHistoryError\)throw new Error\("Unable to anonymise verification history"\)/);
+assert.match(family, /if\(registrationReviewError\)throw new Error\("Unable to anonymise registration review history"\)/);
+
 
 console.log("Parent access source-contract checks passed.");
 console.log("Scope: source guardrails only; this is not a live database, RLS, or end-to-end isolation test.");
