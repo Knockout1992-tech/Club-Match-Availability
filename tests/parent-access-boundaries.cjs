@@ -9,6 +9,7 @@ const savedChildren = read("supabase/functions/parent_home/saved_children.ts");
 const submit = read("supabase/functions/submit_availability/index.ts");
 const manage = read("supabase/functions/manage_submission/handler.ts");
 const family = read("supabase/functions/manage_parent_family/index.ts");
+const calendar = read("supabase/functions/parent_calendar/index.ts");
 
 // Parent Home: saved children are scoped to the signed-in account,
 // with a separate family-scoped path for explicitly shared children.
@@ -91,5 +92,10 @@ assert.match(editMigration, /v_submission\.edit_lock_token_hash is distinct from
 assert.match(editMigration, /v_submission\.edit_lock_expires_at <= now\(\)/);
 assert.match(editMigration, /set search_path to ''/);
 
-console.log("Parent access source-contract checks passed (family ownership assertion aligned to parent.id).");
+// Calendar subscription rotation must fail closed if revocation fails; otherwise an old feed token remains live.
+assert.match(calendar, /const \{ error: revokeError \} = await client\.from\("parent_calendar_subscriptions"\)\.update/);
+assert.match(calendar, /if \(revokeError\) throw new Error\("Unable to replace the existing calendar subscription\."\)/);
+assert.ok(calendar.indexOf("if (revokeError)") < calendar.indexOf("const raw = token()"));
+
+console.log("Parent access source-contract checks passed.");
 console.log("Scope: source guardrails only; this is not a live database, RLS, or end-to-end isolation test.");
