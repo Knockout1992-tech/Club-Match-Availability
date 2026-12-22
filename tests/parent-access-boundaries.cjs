@@ -66,7 +66,7 @@ const editMigration = read("supabase/migrations/20261220130100_validate_saved_ch
 assert.match(editMigration, /where id = v_child_id and submission_id = v_submission\.id/);
 assert.match(editMigration, /v_saved\.owner_parent_id = v_submission\.last_updated_by_parent_id/);
 assert.match(editMigration, /v_saved\.family_id = v_submission\.family_id/);
-assert.match(editMigration, /v_saved\.active = true/);
+assert.match(editMigration, /where id = v_saved_child_id and active = true/);
 assert.match(editMigration, /v_saved\.age_group_id <> v_existing\.age_group_id/);
 assert.match(editMigration, /v_saved\.age_group_id <> v_age_group_id/);
 assert.match(editMigration, /v_existing\.saved_child_id <> v_saved_child_id/);
