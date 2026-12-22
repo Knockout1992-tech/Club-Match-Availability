@@ -44,7 +44,7 @@ jobs:
       - name: Run Parent Home isolated PostgreSQL visibility test
         env:
           DATABASE_URL: postgres://postgres:postgres@localhost:5432/parent_access_test
-        run: deno test --no-lock --allow-env=DATABASE_URL,PGBINARY tests/parent-home-saved-children.postgres.test.ts
+        run: deno test --no-lock --allow-env tests/parent-home-saved-children.postgres.test.ts
       - name: Type-check parent portal Edge Functions
         run: |
           set -euo pipefail
