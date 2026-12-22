@@ -1513,3 +1513,17 @@ body.modal-open{overflow:hidden}
 .communication-attachments img{display:block;width:100%;height:auto;max-height:none;object-fit:contain;border:1px solid #e0e5e0;border-radius:10px;background:#f5f7f5}
 .communication-attachments .communication-pdf{min-height:76px;justify-content:center;padding:14px;border:1px solid #e0e5e0;border-radius:10px;background:#f7f9f7}
 .communication-message{margin:13px 0 0}
+
+/* Parent Portal Club Communications: collapsible Current and Previous groups. */
+.communication-section{display:block;margin:18px 0 12px;border:1px solid #e2e7e2;border-radius:13px;background:#fff;overflow:hidden}
+.communication-section-heading{display:flex;align-items:center;gap:10px;padding:13px 14px;list-style:none;cursor:pointer;color:#303b35}
+.communication-section-heading::-webkit-details-marker{display:none}
+.communication-section-heading strong{flex:1;font-size:14px;font-weight:850}
+.communication-section-heading>span:nth-child(2){display:flex;align-items:center;justify-content:center;min-width:23px;height:23px;padding:0 6px;border-radius:20px;background:#edf0ed;color:#526052;font-size:10px;font-weight:850}
+.communication-section-chevron{color:#687568;font-size:18px;transition:transform .15s ease}
+.communication-section[open] .communication-section-chevron{transform:rotate(180deg)}
+.communication-section-list{padding:0 10px 2px}
+.communication-section.is-previous{border-color:#e5e8e5}
+.communication-section.is-previous>.communication-section-heading{border-top:1px solid #e7eae7;background:#fafbfa}
+.communication-section .communication-empty{margin:0 0 10px;padding:14px;border-radius:9px;background:#f7f9f7;color:#718071;font-size:12px;text-align:center}
+@media(max-width:520px){.communication-section-heading{padding:12px}.communication-section-list{padding:0 7px 2px}}
