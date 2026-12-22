@@ -57,5 +57,5 @@ export function validateSavedChildSelections(
 }
 
 function normaliseSavedChildValue(value: string): string {
-  return value.trim().toLowerCase().replace(/\\s+/g, " ");
+  return value.trim().toLowerCase().replace(/\s+/g, " ");
 }
