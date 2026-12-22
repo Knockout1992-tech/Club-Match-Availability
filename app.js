@@ -232,9 +232,15 @@ function communicationDate(value){
  const d=new Date(value);
  return Number.isNaN(d.getTime())?"":d.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});
 }
-function updateCommunicationUnreadCount(){
+function getCurrentParentAnnouncements(){
  const now=Date.now();
- const active=parentAnnouncements.filter(item=>item.status==="published"&&item.expires_at&&new Date(item.expires_at).getTime()>now).sort((a,b)=>new Date(b.published_at||0)-new Date(a.published_at||0)).slice(0,2);
+ return parentAnnouncements
+  .filter(item=>item.status==="published"&&(!item.published_at||new Date(item.published_at).getTime()<=now)&&item.expires_at&&new Date(item.expires_at).getTime()>now)
+  .sort((a,b)=>new Date(b.published_at||0)-new Date(a.published_at||0))
+  .slice(0,2);
+}
+function updateCommunicationUnreadCount(){
+ const active=getCurrentParentAnnouncements();
  const count=active.filter(item=>!item.read_at).length;
  const badge=el("communication-unread-count");
  if(!badge)return;
@@ -256,7 +262,7 @@ function communicationCard(item,isPrevious=false){
   return '<a class="communication-pdf" href="'+esc(file.url)+'" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">PDF</span><strong>Open PDF attachment</strong><small>View document</small></a>';
  }).join("")+'</div>':"";
  const message=item.body&&String(item.body).trim()?'<p class="communication-message">'+esc(item.body)+'</p>':"";
- const state=isPrevious||item.status==="archived"||(item.expires_at&&new Date(item.expires_at).getTime()<=Date.now())?"Previous announcement":"Club announcement";
+ const state=isPrevious||(item.expires_at&&new Date(item.expires_at).getTime()<=Date.now())?"Previous announcement":"Club announcement";
  article.innerHTML='<button type="button" class="communication-summary" aria-expanded="false"><span class="communication-summary-copy"><span class="communication-meta">'+esc(state)+' · '+esc(communicationDate(item.published_at))+'</span><strong>'+esc(item.title)+'</strong><span class="communication-flags">'+newBadge+priorityBadge+pinnedBadge+'</span></span><span class="communication-chevron" aria-hidden="true">⌄</span></button><div class="communication-details" hidden>'+attachments+message+'</div>';
  const button=article.querySelector(".communication-summary");
  button.addEventListener("click",async()=>{
@@ -272,28 +278,33 @@ function communicationCard(item,isPrevious=false){
 function renderClubAnnouncements(){
  const homeHost=el("home-announcements-list"),allHost=el("communications-announcements-list");
  if(!homeHost||!allHost)return;
- const now=Date.now();
- const published=parentAnnouncements.filter(item=>item.status==="published");
- const unexpired=published.filter(item=>item.expires_at&&new Date(item.expires_at).getTime()>now).sort((a,b)=>new Date(b.published_at||0)-new Date(a.published_at||0));
- const current=unexpired.slice(0,2);
+ const current=getCurrentParentAnnouncements();
  const currentIds=new Set(current.map(item=>String(item.id)));
- const previous=parentAnnouncements.filter(item=>item.status==="archived"||(item.status==="published"&&!currentIds.has(String(item.id))));
- const sorted=items=>[...items].sort((a,b)=>Number(b.pinned===true)-Number(a.pinned===true)||Number(b.priority==="important")-Number(a.priority==="important")||new Date(b.published_at||0)-new Date(a.published_at||0));
+ const previous=parentAnnouncements.filter(item=>item.status==="published"&&!currentIds.has(String(item.id)));
+ const sorted=items=>[...items].sort((a,b)=>new Date(b.published_at||0)-new Date(a.published_at||0));
  homeHost.innerHTML="";
  const homeItems=sorted(current);
  if(homeItems.length)homeItems.forEach(item=>homeHost.appendChild(communicationCard(item)));
  else homeHost.innerHTML='<div class="communication-empty">There are no new club announcements at the moment.</div>';
  allHost.innerHTML="";
- const activeItems=sorted(current),previousItems=sorted(previous);
- if(activeItems.length){
-  const heading=document.createElement("h2");heading.className="communication-list-heading";heading.textContent="Current announcements";allHost.appendChild(heading);
-  activeItems.forEach(item=>allHost.appendChild(communicationCard(item)));
- }
- if(previousItems.length){
-  const heading=document.createElement("h2");heading.className="communication-list-heading communication-previous-heading";heading.textContent="Previous announcements";allHost.appendChild(heading);
-  previousItems.forEach(item=>allHost.appendChild(communicationCard(item,true)));
- }
- if(!activeItems.length&&!previousItems.length)allHost.innerHTML='<div class="communication-empty">There are no club announcements yet.</div>';
+ const makeSection=(title,items,open,className)=>{
+  const section=document.createElement("details");
+  section.className="communication-section "+className;
+  section.open=open;
+  const heading=document.createElement("summary");
+  heading.className="communication-section-heading";
+  const label=document.createElement("strong");label.textContent=title;
+  const count=document.createElement("span");count.textContent=String(items.length);
+  const chevron=document.createElement("span");chevron.className="communication-section-chevron";chevron.setAttribute("aria-hidden","true");chevron.textContent="⌄";
+  heading.append(label,count,chevron);
+  const list=document.createElement("div");list.className="communication-section-list";
+  if(items.length)sorted(items).forEach(item=>list.appendChild(communicationCard(item,title==="Previous announcements")));
+  else{const empty=document.createElement("div");empty.className="communication-empty";empty.textContent=title==="Current announcements"?"There are no current club announcements.":"There are no previous club announcements.";list.appendChild(empty);}
+  section.append(heading,list);
+  return section;
+ };
+ allHost.appendChild(makeSection("Current announcements",current,true,"is-current"));
+ allHost.appendChild(makeSection("Previous announcements",previous,false,"is-previous"));
  updateCommunicationUnreadCount();
 }
 async function markClubAnnouncementRead(id,article){
