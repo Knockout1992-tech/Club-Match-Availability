@@ -217,7 +217,7 @@ async function authenticateParent(supabase: any, parentName: string, pin: string
 
   if (!account) {
     await writeSecurityAudit(supabase, "parent_pin_verification", "failed", "warning", null, { reason: "account_not_found" });
-    return { ok: false, status: 401, error: "Parent account not found. Please return to Parent Home and register first." };
+    return { ok: false, status: 401, error: "Account not found. Please return to the Club Portal and register first." };
   }
   if (account.locked_until && new Date(account.locked_until).getTime() > Date.now()) {
     await writeSecurityAudit(supabase, "parent_pin_verification", "blocked", "warning", Number(account.id), { reason: "account_locked" });
@@ -256,7 +256,7 @@ async function verifyParentPinAtomically(supabase: any, account: any, pin: strin
   const reason = result.reason;
   if (reason === "parent_rejected") {
     await writeSecurityAudit(supabase, "parent_access_rejected_login", "denied", "warning", Number(account.id), { reason });
-    return { ok: false, status: 403, error: "This parent account has been declined by the club. Please contact the club administrator if you believe this is incorrect." };
+    return { ok: false, status: 403, error: "Your account registration has been declined by the club. Please contact the club administrator if you believe this is incorrect." };
   }
   if (reason === "parent_review_required") {
     await writeSecurityAudit(supabase, "parent_access_review_required", "blocked", "warning", Number(account.id), { reason });
@@ -524,7 +524,7 @@ Deno.serve(async (req) => {
 
     const parentName = typeof body?.parent_name === "string" ? body.parent_name.trim() : "";
     const parentPin = typeof body?.parent_pin === "string" ? body.parent_pin.trim() : "";
-    if (!parentName || parentName.length > 100) return response({ error: "Please enter your parent / guardian name" }, 400);
+    if (!parentName || parentName.length > 100) return response({ error: "Please enter your name" }, 400);
     if (!/^\d{6}$/.test(parentPin)) return response({ error: "Please enter your 6-digit PIN" }, 400);
 
     const url = Deno.env.get("SUPABASE_URL");
