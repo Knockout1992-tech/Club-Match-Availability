@@ -9,6 +9,11 @@ const html = read("index.html");
 const css = read("style.css");
 const worker = read("sw.js");
 const home = read("supabase/functions/parent_home/index.ts");
+const submit = read("supabase/functions/submit_availability/index.ts");
+const family = read("supabase/functions/manage_parent_family/index.ts");
+const calendar = read("supabase/functions/parent_calendar/index.ts");
+const policy = read("policies/index.html");
+const newMembers = read("new-members/index.html");
 
 assert.ok(html.includes('data-parent-tab="communications"'));
 assert.ok(html.includes('id="home-announcements-list"'));
@@ -46,3 +51,35 @@ assert.ok(app.includes('<strong>Account pending verification</strong>'));
 assert.ok(app.includes('<span>Account verified</span>'));
 assert.ok(!app.includes("Parent account verified"));
 assert.ok(!app.includes("Your parent account is awaiting approval"));
+
+
+// Inclusive, role-neutral Club Portal wording. Internal database/API identifiers remain unchanged.
+assert.ok(html.includes("<h2>Sign in</h2>"));
+assert.ok(html.includes(">Your full name</label>"));
+assert.ok(html.includes("MINI SECTION · CLUB PORTAL"));
+for (const text of ["Parent sign in", "Parent Portal", "Parent / Guardian name", "SHARED PARENT ACCESS", "Delete parent account"]) {
+  assert.ok(!html.includes(text), "Visible page copy must not include: " + text);
+}
+for (const text of ["Parent sign in", "Parent Home", "Parent Portal", "parent account", "other parent's", "being edited by a parent", "No other parents are linked"]) {
+  assert.ok(!app.includes(text), "Visible application copy must not include: " + text);
+}
+for (const source of [home, submit, family, calendar]) {
+  for (const text of [
+    "Parent account not found",
+    "This parent account",
+    "Please enter your parent",
+    "linked parent has already",
+    "Ask the parent to send",
+    "Unable to verify parent access"
+  ]) {
+    assert.ok(!source.includes(text), "User-facing service response must not include: " + text);
+  }
+}
+assert.ok(policy.includes("Mini Section Club Portal"));
+assert.ok(policy.includes("Club Portal accounts"));
+assert.ok(!policy.includes("Parent Portal"));
+assert.ok(!policy.includes("Parent or carer's name"));
+assert.ok(!policy.includes("parents and carers"));
+assert.ok(newMembers.includes("Back to the Club Portal"));
+// RFU GMS instructions retain parent/guardian terminology where describing the RFU's own account requirement.
+assert.ok(newMembers.includes("A parent or guardian must create their own adult RFU GMS account"));
