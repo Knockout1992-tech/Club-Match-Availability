@@ -29,3 +29,33 @@ export async function loadParentSavedChildren(
 
   return { data: savedChildren, error: null, scope: null };
 }
+
+
+export function validateSavedChildSelections(
+  children: any[],
+  savedRecords: any[],
+  parentAccountId: number,
+  familyId: number | null,
+): boolean {
+  for (const child of children.filter((item: any) =>
+    item.saved_child_id !== undefined && item.saved_child_id !== null
+  )) {
+    const saved = savedRecords.find((item: any) =>
+      Number(item.id) === Number(child.saved_child_id)
+    );
+    const belongsToParent = saved && Number(saved.owner_parent_id) === parentAccountId;
+    const belongsToFamily = saved && familyId !== null &&
+      Number(saved.family_id) === Number(familyId);
+    if (!saved || saved.active !== true || (!belongsToParent && !belongsToFamily) ||
+        normaliseSavedChildValue(saved.child_name) !== normaliseSavedChildValue(child.child_name) ||
+        Number(saved.age_group_id) !== Number(child.age_group_id) ||
+        normaliseSavedChildValue(saved.school_year || "") !== normaliseSavedChildValue(child.school_year || "")) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function normaliseSavedChildValue(value: string): string {
+  return value.trim().toLowerCase().replace(/\\s+/g, " ");
+}
