@@ -622,7 +622,7 @@ Deno.serve(async (req) => {
       const { data, error } = await supabase
         .from("match_submissions")
         .select(`
-          id, fixture_id, parent_name, family_id, submitted_at, updated_at, edit_lock_expires_at,
+          id, fixture_id, parent_name, family_id, last_updated_by_parent_id, submitted_at, updated_at, edit_lock_expires_at,
           match_availability ( id, child_name, age_group_id, school_year, availability )
         `)
         .in("fixture_id", ids);
@@ -643,10 +643,12 @@ Deno.serve(async (req) => {
         .filter((submission: any) => submission.match_availability.length > 0);
     }
 
+    // Current submissions are attributed to the authenticated parent ID.
+    // Legacy rows without an owner ID are deliberately not claimed by name alone.
     const ownSubmissions = submissions.filter((s: any) =>
       familyId
         ? Number(s.family_id) === Number(familyId)
-        : normalise(s.parent_name) === normalise(parentName)
+        : Number(s.last_updated_by_parent_id) === parentAccountId
     );
 
     // Reissue a private edit token only for this deliberate name lookup.
