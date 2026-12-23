@@ -54,7 +54,9 @@ assert.doesNotMatch(manage, /return response\(\{ error: "Invalid request" \}, 40
 
 
 // Legacy submissions must never be assigned to a family by display-name matching.
-assert.match(family, /\.select\("id,fixture_id,parent_name,family_id,updated_at"\)\.eq\("family_id",familyId\)/);
+assert.match(family, /async function mergeFamilySubmissions\(db:any,familyId:number,joiningParentId:number\)/);
+assert.match(family, /\.or\(\x60family_id\.eq\.\$\{familyId\},and\(family_id\.is\.null,last_updated_by_parent_id\.eq\.\$\{joiningParentId\}\)\x60\)/);
+assert.match(family, /mergeFamilySubmissions\(db,familyId,Number\(parent\.id\)\)/);
 assert.doesNotMatch(family, /names\.has\(normalise\(s\.parent_name\)\)/);
 assert.match(family, /\.eq\("last_updated_by_parent_id",parentId\)\.is\("family_id",null\)/);
 // Unexpected database/service failures are server errors, not client validation errors;
