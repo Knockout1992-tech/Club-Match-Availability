@@ -22,7 +22,7 @@ async function authenticateParent(db:any,name:string,pin:string){
   const {data:account,error}=await db.from("match_parent_access")
     .select("id,parent_name,pin_salt,pin_hash,failed_attempts,locked_until")
     .eq("normalised_name",normalised).maybeSingle();
-  if(error)throw new Error("Unable to verify account access");
+  if(error){console.error("Parent account lookup failed:",error);throw new Error("Unable to verify account access");}
   if(!account){
     await writeSecurityAudit(db,"parent_pin_verification","failed","warning",null,{reason:"account_not_found"});
     return {ok:false,status:401,error:"Account not found. Please register first."};
