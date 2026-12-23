@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 const baseUrl = "https://muxxlewtqhpckhoqeinn.supabase.co/functions/v1/parent_home";
 const apiKey = process.env.SUPABASE_ANON_KEY;
 const parents = [
-  { label: "Parent A", name: process.env.PARENT_A_NAME, pin: process.env.PARENT_A_PIN, ownChildId: 8, foreignChildId: 9 },
-  { label: "Parent B", name: process.env.PARENT_B_NAME, pin: process.env.PARENT_B_PIN, ownChildId: 9, foreignChildId: 8 },
+  { label: "Parent A", name: process.env.PARENT_A_NAME?.trim(), pin: process.env.PARENT_A_PIN?.trim(), ownChildId: 8, foreignChildId: 9 },
+  { label: "Parent B", name: process.env.PARENT_B_NAME?.trim(), pin: process.env.PARENT_B_PIN?.trim(), ownChildId: 9, foreignChildId: 8 },
 ];
 
 assert.ok(apiKey, "Missing SUPABASE_ANON_KEY");
