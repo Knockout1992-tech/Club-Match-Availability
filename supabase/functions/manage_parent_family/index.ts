@@ -88,6 +88,16 @@ async function familyFor(db:any,parentId:number){
  const {data,error}=await db.from("match_parent_family_members").select("family_id").eq("parent_access_id",parentId).maybeSingle();
  if(error)throw new Error("Unable to load family membership");return data?.family_id??null;
 }
+export async function getAccountDeletionSubmissions(db:any,parentId:number,familyId:number|null){
+  let query=db.from("match_submissions").select("id,last_updated_by_parent_id");
+  query=familyId!==null
+    ?query.eq("family_id",familyId)
+    :query.eq("last_updated_by_parent_id",parentId).is("family_id",null);
+  const {data,error}=await query;
+  if(error)throw new Error("Unable to locate historical responses");
+  return data??[];
+}
+
 export async function mergeFamilySubmissions(db:any,familyId:number,joiningParentId:number){
   // Include existing family responses and only the joining parent's own private
   // responses. A matching display name is never proof of family ownership.
@@ -250,16 +260,7 @@ export function createManageParentFamilyHandler(createClientFactory: typeof crea
    const {data:ownedChildren,error:ownedError}=await db.from("match_parent_saved_children")
     .select("id,child_name,age_group_id").eq("owner_parent_id",parentId);
    if(ownedError)throw new Error("Unable to prepare your saved children for deletion");
-   let affectedSubmissions:any[]=[];
-   if(familyId){
-    const {data,error}=await db.from("match_submissions").select("id,last_updated_by_parent_id").eq("family_id",familyId);
-    if(error)throw new Error("Unable to locate shared historical responses");
-    affectedSubmissions=data??[];
-   }else{
-    const {data,error}=await db.from("match_submissions").select("id,last_updated_by_parent_id").eq("last_updated_by_parent_id",parentId).is("family_id",null);
-    if(error)throw new Error("Unable to locate historical responses");
-    affectedSubmissions=data??[];
-   }
+   const affectedSubmissions=await getAccountDeletionSubmissions(db,parentId,familyId);
    const submissionIds=affectedSubmissions.map((item:any)=>Number(item.id));
    const ownedChildIds=(ownedChildren??[]).map((child:any)=>Number(child.id)).filter((id:number)=>Number.isInteger(id)&&id>0);
    if(ownedChildIds.length){
