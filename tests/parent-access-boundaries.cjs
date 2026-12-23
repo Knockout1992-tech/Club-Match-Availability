@@ -145,5 +145,34 @@ assert.match(family, /if\(verificationHistoryError\)throw new Error\("Unable to 
 assert.match(family, /if\(registrationReviewError\)throw new Error\("Unable to anonymise registration review history"\)/);
 
 
+
+
+// Family merge failure-path guardrails. Every read/write in the merge loop must
+// be checked before the next dependent operation; a failed merge must propagate
+// to the handler's generic 500 response rather than report invitation success.
+const mergeStart = family.indexOf("async function mergeFamilySubmissions(");
+const mergeEnd = family.indexOf("\nDeno.serve(", mergeStart);
+assert.ok(mergeStart >= 0 && mergeEnd > mergeStart, "family merge helper must remain independently identifiable");
+const mergeHelper = family.slice(mergeStart, mergeEnd);
+for (const errorName of [
+  "rowsError", "childErr", "targetErr", "updateErr",
+  "deleteChildError", "moveErr", "deleteErr", "familyErr"
+]) {
+  assert.match(mergeHelper, new RegExp("if\\s*\\(" + errorName + "\\)\\s*throw new Error"));
+}
+assert.match(mergeHelper, /Unable to inspect existing family responses/);
+assert.match(mergeHelper, /Unable to combine linked family responses/);
+assert.match(mergeHelper, /Unable to reconcile duplicate child response/);
+assert.match(mergeHelper, /Unable to remove duplicate child response/);
+assert.match(mergeHelper, /Unable to finish combining linked family responses/);
+assert.match(mergeHelper, /Unable to enable shared fixture responses/);
+const acceptInviteStart = family.indexOf('if(action==="accept_invite")');
+const acceptInviteEnd = family.indexOf('if(action==="revoke_invite")', acceptInviteStart);
+const acceptInvite = family.slice(acceptInviteStart, acceptInviteEnd);
+assert.ok(acceptInviteStart >= 0 && acceptInviteEnd > acceptInviteStart);
+assert.ok(acceptInvite.indexOf("await mergeFamilySubmissions") < acceptInvite.indexOf("return response({success:true,accepted:true})"),
+  "invitation acceptance must not report success before family merge completes");
+assert.match(acceptInvite, /await mergeFamilySubmissions\(db,familyId,Number\(parent\.id\)\)/);
+
 console.log("Parent access source-contract checks passed.");
 console.log("Scope: source guardrails only; this is not a live database, RLS, or end-to-end isolation test.");
