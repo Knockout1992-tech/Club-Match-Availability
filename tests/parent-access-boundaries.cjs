@@ -160,7 +160,7 @@ assert.ok(deleteAccount.indexOf("memberDeleteError") < deleteAccount.indexOf("ca
 // be checked before the next dependent operation; a failed merge must propagate
 // to the handler's generic 500 response rather than report invitation success.
 const mergeStart = family.indexOf("async function mergeFamilySubmissions(");
-const mergeEnd = family.indexOf("\nDeno.serve(", mergeStart);
+const mergeEnd = family.indexOf("\nexport function createManageParentFamilyHandler", mergeStart);
 assert.ok(mergeStart >= 0 && mergeEnd > mergeStart, "family merge helper must remain independently identifiable");
 const mergeHelper = family.slice(mergeStart, mergeEnd);
 for (const errorName of [
