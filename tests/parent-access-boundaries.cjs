@@ -96,6 +96,14 @@ assert.match(editMigration, /set search_path to ''/);
 assert.match(calendar, /const \{ error: revokeError \} = await client\.from\("parent_calendar_subscriptions"\)\.update/);
 assert.match(calendar, /if \(revokeError\) throw new Error\("Unable to replace the existing calendar subscription\."\)/);
 assert.ok(calendar.indexOf("if (revokeError)") < calendar.indexOf("const raw = token()"));
+
+// Registration clearance consumption and verification history are required writes.
+// A failed or raced clearance consume must not be silently treated as successful.
+assert.match(home, /if \(clearanceError\) throw new Error\("Unable to verify registration clearance"\)/);
+assert.match(home, /if \(consumeError \|\| !consumed\) throw new Error\("Unable to consume registration clearance"\)/);
+assert.match(home, /if \(reviewedError\) throw new Error\("Unable to record registration clearance"\)/);
+assert.match(home, /if \(historyError\) throw new Error\("Unable to record registration history"\)/);
+
  
 // Account deletion must not succeed while a calendar token or linked identity history remains.
 assert.match(family, /const \{error:calendarDeleteError\}=await db\.from\("parent_calendar_subscriptions"\)\.delete\(\)\.eq\("parent_access_id",parentId\)/);
