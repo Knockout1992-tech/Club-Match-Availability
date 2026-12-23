@@ -1,6 +1,8 @@
 create role anon nologin;
 create role authenticated nologin;
 create role service_role nologin bypassrls;
+create role authenticator login password 'authenticator-test-password' noinherit;
+grant anon, authenticated, service_role to authenticator;
 grant usage on schema public to anon, authenticated, service_role;
 
 create table public.match_parent_access (
@@ -20,7 +22,7 @@ create table public.match_parent_families (
 );
 create table public.match_parent_family_members (
   family_id bigint not null references public.match_parent_families(id),
-  parent_access_id bigint primary key references public.match_parent_access(id),
+  parent_access_id bigint primary key,
   joined_at timestamptz not null default now(),
   constraint match_parent_family_members_parent_access_id_fkey
     foreign key (parent_access_id) references public.match_parent_access(id)
