@@ -18,6 +18,9 @@ const fixtures = [{
 const submissions = [
   { id: 501, fixture_id: 55, parent_name: "Parent One", family_id: null, last_updated_by_parent_id: 101, submitted_at: "2026-01-01", updated_at: "2026-01-01", edit_lock_expires_at: null, match_availability: [{ id: 1, child_name: "Child One", age_group_id: 1, school_year: "5", availability: "yes" }] },
   { id: 502, fixture_id: 55, parent_name: "Parent Two", family_id: null, last_updated_by_parent_id: 202, submitted_at: "2026-01-02", updated_at: "2026-01-02", edit_lock_expires_at: null, match_availability: [{ id: 2, child_name: "Child Two", age_group_id: 1, school_year: "6", availability: "no" }] },
+  // Simulate a historical/edited display-name collision: ownership remains parent 202.
+  // A name-only Parent Home lookup would expose this private child to Parent One.
+  { id: 503, fixture_id: 55, parent_name: "Parent One", family_id: null, last_updated_by_parent_id: 202, submitted_at: "2026-01-03", updated_at: "2026-01-03", edit_lock_expires_at: null, match_availability: [{ id: 3, child_name: "Child Two Same Name", age_group_id: 1, school_year: "7", availability: "yes" }] },
 ];
 
 function fakeClient() {
@@ -91,8 +94,11 @@ Deno.test("Parent Home request path returns only the authenticated parent's priv
   if (twoBody.parent_access_id !== 202 || twoChildren.length !== 1 || twoChildren[0].child_name !== "Child Two") {
     throw new Error("Parent Two was shown another parent's private submission");
   }
-  if (JSON.stringify(oneBody).includes("Child Two") || JSON.stringify(twoBody).includes("Child One")) {
-    throw new Error("Cross-parent child response data leaked through Parent Home");
+  if (JSON.stringify(oneBody).includes("Child Two") || JSON.stringify(oneBody).includes("Child Two Same Name") || JSON.stringify(twoBody).includes("Child One")) {
+    throw new Error("Cross-parent child response data leaked through Parent Home, including a same-display-name historical row");
+  }
+  if (!JSON.stringify(twoBody).includes("Child Two Same Name")) {
+    throw new Error("The owning parent could not retrieve their own historical response after a display-name collision");
   }
 });
 
