@@ -1,9 +1,6 @@
 name: Parent Access Boundary Checks
 
 on:
-  push:
-    branches:
-      - test/parent-access-boundaries
   pull_request:
     branches:
       - main
