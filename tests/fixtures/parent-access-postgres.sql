@@ -64,8 +64,8 @@ grant execute on function public.verify_parent_pin_attempt(bigint,text) to servi
 
 insert into public.match_parent_access(id,parent_name,normalised_name,pin_salt,pin_hash)
 values
- (101,'Parent One','parent one','MDEyMzQ1Njc4OWFiY2RlZg==','PLACEHOLDER_HASH_ONE'),
- (202,'Parent Two','parent two','MDEyMzQ1Njc4OWFiY2RlZg==','PLACEHOLDER_HASH_TWO');
+ (101,'Parent One','parent one','MDEyMzQ1Njc4OWFiY2RlZg==','0ab30096b0aaff88e02ebc3392619cc86ee6ecf846afe2356df46633e6560d19'),
+ (202,'Parent Two','parent two','MDEyMzQ1Njc4OWFiY2RlZg==','8bb58866ecb90d7dfcb933dd5e443f66f4526ed47452bdd0533548b9dd27f890');
 insert into public.match_parent_families(id,created_by_parent_id) values (1001,101),(2002,202);
 insert into public.match_parent_family_members(family_id,parent_access_id,joined_at)
 values (1001,101,'2026-01-01T00:00:00Z'),(2002,202,'2026-01-02T00:00:00Z');
