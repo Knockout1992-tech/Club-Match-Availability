@@ -478,5 +478,5 @@ Deno.serve(async(req)=>{
    return response({success:true});
   }
   return response({error:"Unknown family action"},400);
- }catch(error){console.error("manage_parent_family:",error);return response({error:error instanceof Error?error.message:"Unable to manage family sharing"},400);}
+ }catch(error){console.error("manage_parent_family:",error);return response({error:"Unable to complete the family account request. Please try again."},500);}
 });
