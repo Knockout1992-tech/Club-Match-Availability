@@ -114,7 +114,7 @@ Deno.test("Family merge candidate selection includes only the joining parent's p
       [500, 10],
     );
 
-    assertEquals(result.rows.map(row => Number(row.id)), [2001, 2003],
+    assertEquals(result.rows.map((row: { id: string | number }) => Number(row.id)), [2001, 2003],
       "Only current family submissions and the joining parent's own private submissions may be merged.");
   } finally {
     await client.end();
