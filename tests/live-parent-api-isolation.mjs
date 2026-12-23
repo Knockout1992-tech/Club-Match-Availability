@@ -10,7 +10,7 @@ const parents = [
 assert.ok(apiKey, "Missing SUPABASE_ANON_KEY");
 for (const parent of parents) {
   assert.ok(parent.name && parent.pin, `Missing credentials for ${parent.label}`);
-  assert.match(parent.pin, /^\d{6}$/, `${parent.label} PIN must be six digits`);
+  assert.match(parent.pin, /^\\d{6}$/, `${parent.label} PIN must be six digits`);
 }
 
 async function readParentHome(parent) {
@@ -26,13 +26,15 @@ async function readParentHome(parent) {
   const body = await response.json().catch(() => ({}));
   assert.equal(response.status, 200, `${parent.label} Parent Home returned HTTP ${response.status}; authentication or endpoint failed`);
   assert.ok(body && Array.isArray(body.saved_children), `${parent.label} response did not contain saved_children`);
-  return body.saved_children;
+  return body;
 }
 
 for (const parent of parents) {
-  const children = await readParentHome(parent);
+  const body = await readParentHome(parent);
+  const children = body.saved_children;
   const ids = children.map(child => Number(child.id));
-  assert.ok(ids.includes(parent.ownChildId), `${parent.label} cannot see its own synthetic test child`);
+  console.log(`DIAGNOSTIC: ${parent.label}; API parent_name=${JSON.stringify(body.parent_name)}; expected name=${JSON.stringify(parent.name)}; saved child IDs=${JSON.stringify(ids)}; saved child names=${JSON.stringify(children.map(child => child.child_name))}`);
+  assert.ok(ids.includes(parent.ownChildId), `${parent.label} cannot see its own synthetic test child; API returned IDs: ${JSON.stringify(ids)}`);
   assert.ok(!ids.includes(parent.foreignChildId), `${parent.label} API response exposed the other parent's synthetic child`);
   console.log(`PASS: ${parent.label} authenticated; own child returned; other parent's child absent (returned ${ids.length} saved child record(s)).`);
 }
