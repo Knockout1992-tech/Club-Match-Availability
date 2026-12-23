@@ -221,13 +221,23 @@ export async function handleRequest(
       },
     );
 
-    if (updateError || !Number.isInteger(updatedCount)) {
-      console.error("Atomic parent response update failed:", updateError?.message);
+    if (updateError) {
+      console.error("Atomic parent response update failed:", updateError.message);
+      if (updateError.message?.toLowerCase().includes("no longer locked")) {
+        return response({
+          error: "Your editing session has expired. Please reopen your response and try again.",
+        }, 409);
+      }
       return response({
-        error: updateError?.message?.toLowerCase().includes("no longer locked")
-          ? "Your editing session has expired. Please reopen your response and try again."
-          : "Unable to update your response. Please try again.",
-      }, 409);
+        error: "Unable to update your response. Please try again.",
+      }, 500);
+    }
+
+    if (!Number.isInteger(updatedCount)) {
+      console.error("Atomic parent response update returned an invalid result");
+      return response({
+        error: "Unable to update your response. Please try again.",
+      }, 500);
     }
 
     const activityIds = submission.last_updated_by_parent_id
