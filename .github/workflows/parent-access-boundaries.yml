@@ -42,6 +42,8 @@ jobs:
           deno-version: v2.x
       - name: Run isolated fake-parent submission tests
         run: deno test --no-lock tests/parent-submission-isolation.test.ts
+      - name: Run actual family Edge Function two-parent request isolation tests
+        run: deno test --no-lock supabase/functions/manage_parent_family/index.ts tests/manage-parent-family-request-isolation.test.ts
       - name: Run Parent Home saved-child helper tests
         run: deno test --no-lock tests/parent-home-saved-children.test.ts
       - name: Run PostgreSQL-backed helper test (synthetic rows; no RLS)
