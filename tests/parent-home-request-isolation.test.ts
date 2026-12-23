@@ -46,7 +46,8 @@ function fakeClient() {
         maybeSingle: async () => {
           if (table === "match_parent_access") {
             const name = state.filters.find(x => x[0] === "normalised_name")?.[1];
-            return { data: parents.find(p => p.normalised_name === name) ?? null, error: null };
+            const id = state.filters.find(x => x[0] === "id")?.[1];
+            return { data: parents.find(p => name !== undefined ? p.normalised_name === name : p.id === Number(id)) ?? null, error: null };
           }
           if (table === "match_parent_family_members") return { data: null, error: null };
           return { data: null, error: null };
