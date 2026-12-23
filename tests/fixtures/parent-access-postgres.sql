@@ -218,5 +218,9 @@ values
  (8101,7101,'Child One',1,'5','yes'),
  (8102,7102,'Child Two Same Name',1,'6','no'),
  (8103,7103,'Child Two',1,'6','yes');
+insert into public.match_submissions(id,fixture_id,parent_name,family_id,last_updated_by_parent_id,updated_at,submitted_at)
+values
+ (7201,99,'Parent One',null,101,'2026-01-04T00:00:00Z','2026-01-04T00:00:00Z'),
+ (7202,99,'Parent One',null,303,'2026-01-05T00:00:00Z','2026-01-05T00:00:00Z');
 grant select, insert, update, delete on all tables in schema public to service_role;
 notify pgrst, 'reload schema';
