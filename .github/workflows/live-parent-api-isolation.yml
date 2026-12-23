@@ -2,6 +2,8 @@ name: Live Parent API Isolation Check
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '23 6 * * *'
 
 permissions:
   contents: read
