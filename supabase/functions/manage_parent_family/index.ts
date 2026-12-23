@@ -408,9 +408,12 @@ Deno.serve(async(req)=>{
     // This makes partial merges recoverable without reopening the invitation
     // or granting access to a different family.
     const {data:priorInvite,error:priorInviteError}=await db.from("match_parent_family_invitations")
-     .select("family_id,accepted_at").eq("token_hash",tokenHash).maybeSingle();
+     .select("family_id,accepted_at,accepted_by_parent_id").eq("token_hash",tokenHash).maybeSingle();
     if(priorInviteError)throw new Error("Unable to verify invitation status");
     if(priorInvite?.accepted_at){
+     if(Number(priorInvite.accepted_by_parent_id)!==Number(parent.id)){
+      return response({error:"This invitation has expired, already been used or was cancelled. Ask the account holder to send a new invitation."},410);
+     }
      const acceptedFamilyId=Number(priorInvite.family_id);
      const currentFamilyId=await familyFor(db,Number(parent.id));
      if(!Number.isInteger(acceptedFamilyId)||acceptedFamilyId<1||Number(currentFamilyId)!==acceptedFamilyId){
