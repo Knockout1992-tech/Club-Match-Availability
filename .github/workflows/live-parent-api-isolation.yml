@@ -1,6 +1,11 @@
 name: Live Parent API Isolation Check
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/live-parent-api-isolation.yml"
+      - "tests/live-parent-api-isolation.mjs"
   workflow_dispatch:
   schedule:
     - cron: '23 6 * * *'
