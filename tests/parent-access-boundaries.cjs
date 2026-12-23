@@ -20,6 +20,8 @@ assert.match(savedChildren, /\.eq\("active",\s*true\)/);
 assert.match(home, /const ownSubmissions = submissions\.filter\(/);
 assert.match(home, /Number\(s\.family_id\) === Number\(familyId\)/);
 assert.match(home, /last_updated_by_parent_id/);
+// Unexpected Parent Home failures must be surfaced as server errors.
+assert.match(home, /Unable to load the Club Portal" \}, 500\)/);
 assert.match(home, /Number\(s\.last_updated_by_parent_id\) === parentAccountId/);
 assert.doesNotMatch(home, /normalise\(s\.parent_name\) === normalise\(parentName\)/);
 assert.match(home, /for \(const submission of ownSubmissions\)/);
