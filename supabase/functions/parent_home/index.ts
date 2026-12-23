@@ -537,7 +537,9 @@ export function createParentHomeHandler(createClientFactory: typeof createClient
     if (!url || !key) return response({ error: "Service unavailable" }, 500);
     const supabase = createClientFactory(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
 
-    const parentAccess = await authenticateParent(supabase, parentName, parentPin, true);
+    // Explicitly allow read-only callers (including live isolation tests) to refuse account creation.
+    const allowCreate = body?.allow_create !== false;
+    const parentAccess = await authenticateParent(supabase, parentName, parentPin, allowCreate);
     if (!parentAccess.ok) return response({ error: parentAccess.error }, parentAccess.status);
     if (!("account" in parentAccess)) return response({ error: "Unable to verify account access" }, 401);
     const parentAccountId = Number(parentAccess.account.id);
