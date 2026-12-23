@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { loadParentSavedChildren } from "./saved_children.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -187,23 +188,26 @@ async function authenticateParent(supabase: any, parentName: string, pin: string
       .insert({ parent_name: parentName.trim(), normalised_name: normalisedName, pin_salt: salt, pin_hash: hash })
       .select("id,parent_name,pin_salt,pin_hash,failed_attempts,locked_until,verification_status,review_blocked_at").single();
     if (!createError && created) {
-      const { data: clearance } = await supabase.from("match_parent_registration_name_clearances")
+      const { data: clearance, error: clearanceError } = await supabase.from("match_parent_registration_name_clearances")
         .select("id").eq("normalised_name", normalisedName)
         .gt("expires_at", new Date().toISOString()).is("consumed_at", null).maybeSingle();
+      if (clearanceError) throw new Error("Unable to verify registration clearance");
       if (clearance?.id) {
-        const { data: consumed } = await supabase.from("match_parent_registration_name_clearances")
+        const { data: consumed, error: consumeError } = await supabase.from("match_parent_registration_name_clearances")
           .update({ consumed_at: new Date().toISOString() }).eq("id", clearance.id)
           .is("consumed_at", null).select("id").maybeSingle();
-        if (consumed) {
-          await supabase.from("match_parent_access").update({ rejected_name_reviewed_at: new Date().toISOString() })
-            .eq("id", created.id);
-          created.rejected_name_reviewed_at = new Date().toISOString();
-        }
+        if (consumeError || !consumed) throw new Error("Unable to consume registration clearance");
+        const reviewedAt = new Date().toISOString();
+        const { error: reviewedError } = await supabase.from("match_parent_access")
+          .update({ rejected_name_reviewed_at: reviewedAt }).eq("id", created.id);
+        if (reviewedError) throw new Error("Unable to record registration clearance");
+        created.rejected_name_reviewed_at = reviewedAt;
       }
-      await supabase.from("match_parent_verification_history").insert({
+      const { error: historyError } = await supabase.from("match_parent_verification_history").insert({
         parent_access_id: Number(created.id), action: "registered",
         new_status: "pending", reason: "Self-registration; awaiting club verification.",
       });
+      if (historyError) throw new Error("Unable to record registration history");
       await writeSecurityAudit(supabase, "parent_account_registered", "success", "info", Number(created.id));
       await writeSecurityAudit(supabase, "parent_pin_verification", "success", "info", Number(created.id), { registration: true });
       return { ok: true, created: true, account: created };
@@ -443,7 +447,8 @@ async function syncCurrentSeasonEvents(supabase: any, today: string, selectedAge
   return syncedFixtureLinks;
 }
 
-Deno.serve(async (req) => {
+export function createParentHomeHandler(createClientFactory: typeof createClient = createClient, getEnv: (name: string) => string | undefined = (name) => Deno.env.get(name)) {
+ return async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return response({ error: "Method not allowed" }, 405);
 
@@ -456,10 +461,10 @@ Deno.serve(async (req) => {
       const coachCode = typeof body.coach_code === "string" ? body.coach_code : "";
       const selectedAgeGroups = Array.isArray(body.selected_age_groups) ? body.selected_age_groups : [];
       if (!installationId || (!seniorCode && !coachCode)) return response({ error: "Access is required" }, 401);
-      const url = Deno.env.get("SUPABASE_URL");
-      const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+      const url = getEnv("SUPABASE_URL");
+      const key = getEnv("SUPABASE_SERVICE_ROLE_KEY");
       if (!url || !key) return response({ error: "Service unavailable" }, 500);
-      const adminClient = createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
+      const adminClient = createClientFactory(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
       const { data: personId, error: installationError } = await adminClient.rpc("verify_installation_access", {
         requested_installation_id: installationId
       });
@@ -527,10 +532,10 @@ Deno.serve(async (req) => {
     if (!parentName || parentName.length > 100) return response({ error: "Please enter your name" }, 400);
     if (!/^\d{6}$/.test(parentPin)) return response({ error: "Please enter your 6-digit PIN" }, 400);
 
-    const url = Deno.env.get("SUPABASE_URL");
-    const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    const url = getEnv("SUPABASE_URL");
+    const key = getEnv("SUPABASE_SERVICE_ROLE_KEY");
     if (!url || !key) return response({ error: "Service unavailable" }, 500);
-    const supabase = createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
+    const supabase = createClientFactory(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
 
     const parentAccess = await authenticateParent(supabase, parentName, parentPin, true);
     if (!parentAccess.ok) return response({ error: parentAccess.error }, parentAccess.status);
@@ -561,28 +566,15 @@ Deno.serve(async (req) => {
     if (familyMembershipError) return response({ error: "Unable to load family access" }, 500);
     const familyId = familyMembership?.family_id ?? null;
 
-    const { data: ownedSavedChildren, error: ownedSavedChildrenError } = await supabase
-      .from("match_parent_saved_children")
-      .select("id,child_name,age_group_id,school_year,owner_parent_id,family_id")
-      .eq("owner_parent_id", parentAccountId)
-      .eq("active", true)
-      .order("child_name", { ascending: true });
-    if (ownedSavedChildrenError) return response({ error: "Unable to load saved children" }, 500);
-
-    let familySavedChildren: any[] = [];
-    if (familyId) {
-      const { data, error } = await supabase
-        .from("match_parent_saved_children")
-        .select("id,child_name,age_group_id,school_year,owner_parent_id,family_id")
-        .eq("family_id", familyId)
-        .eq("active", true)
-        .order("child_name", { ascending: true });
-      if (error) return response({ error: "Unable to load shared children" }, 500);
-      familySavedChildren = data ?? [];
+    const savedChildrenResult = await loadParentSavedChildren(supabase, parentAccountId, familyId);
+    if (savedChildrenResult.error) {
+      return response({
+        error: savedChildrenResult.scope === "family"
+          ? "Unable to load shared children"
+          : "Unable to load saved children",
+      }, 500);
     }
-    const savedChildren = [...new Map([...(ownedSavedChildren ?? []), ...familySavedChildren]
-      .map((child: any) => [Number(child.id), child])).values()]
-      .sort((a: any, b: any) => a.child_name.localeCompare(b.child_name));
+    const savedChildren = savedChildrenResult.data;
 
     // Always use the currently active club age groups for Parent Home display.
     // This keeps age-group lists and "all age groups" detection in step with Senior settings.
@@ -634,7 +626,7 @@ Deno.serve(async (req) => {
       const { data, error } = await supabase
         .from("match_submissions")
         .select(`
-          id, fixture_id, parent_name, family_id, submitted_at, updated_at, edit_lock_expires_at,
+          id, fixture_id, parent_name, family_id, last_updated_by_parent_id, submitted_at, updated_at, edit_lock_expires_at,
           match_availability ( id, child_name, age_group_id, school_year, availability )
         `)
         .in("fixture_id", ids);
@@ -655,13 +647,15 @@ Deno.serve(async (req) => {
         .filter((submission: any) => submission.match_availability.length > 0);
     }
 
+    // Current submissions are attributed to the authenticated parent ID.
+    // Legacy rows without an owner ID are deliberately not claimed by name alone.
     const ownSubmissions = submissions.filter((s: any) =>
       familyId
         ? Number(s.family_id) === Number(familyId)
-        : normalise(s.parent_name) === normalise(parentName)
+        : Number(s.last_updated_by_parent_id) === parentAccountId
     );
 
-    // Reissue a private edit token only for this deliberate name lookup.
+    // Reissue a private edit token only for submissions owned by this authenticated parent/family.
     const ownWithTokens = [];
     const refreshOnly = body?.refresh === true;
     for (const submission of ownSubmissions) {
@@ -878,6 +872,9 @@ Deno.serve(async (req) => {
     });
   } catch (error) {
     console.error("Unexpected parent_home error:", error);
-    return response({ error: "Unable to load the Club Portal" }, 400);
+    return response({ error: "Unable to load the Club Portal" }, 500);
   }
-});
+};
+}
+
+if (import.meta.main) Deno.serve(createParentHomeHandler());

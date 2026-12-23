@@ -1,0 +1,109 @@
+name: Parent Access Boundary Checks
+
+on:
+  pull_request:
+    branches:
+      - main
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  parent-access-source-contract:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: parent_access_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d parent_access_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare isolated PostgREST database and synthetic parent accounts
+        run: |
+          set -euo pipefail
+          postgres_container="$(docker ps -q --filter ancestor=postgres:16 | head -n 1)"
+          test -n "$postgres_container"
+          docker exec -i "$postgres_container" psql -v ON_ERROR_STOP=1 -U postgres -d parent_access_test < tests/fixtures/parent-access-postgres.sql
+          docker run --detach --name parent-access-postgrest --network host \
+            -e PGRST_DB_URI=postgres://postgres:postgres@127.0.0.1:5432/parent_access_test \
+            -e PGRST_DB_SCHEMAS=public \
+            -e PGRST_DB_ANON_ROLE=anon \
+            -e PGRST_JWT_SECRET=local-parent-access-test-secret-at-least-32-bytes \
+            postgrest/postgrest:v12.2.3
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:3000/ >/dev/null; then break; fi
+            sleep 2
+          done
+          curl --fail --silent http://127.0.0.1:3000/ >/dev/null
+          cat > /tmp/parent-access-nginx.conf <<'NGINX'
+          events {}
+          http {
+            server {
+              listen 3001;
+              location /rest/v1/ {
+                proxy_pass http://127.0.0.1:3000/;
+                proxy_set_header Host $host;
+                proxy_set_header X-Real-IP $remote_addr;
+              }
+              location / {
+                proxy_pass http://127.0.0.1:3000/;
+              }
+            }
+          }
+          NGINX
+          docker run --detach --name parent-access-supabase-gateway --network host             --volume /tmp/parent-access-nginx.conf:/etc/nginx/nginx.conf:ro nginx:1.27-alpine
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:3001/rest/v1/ >/dev/null; then break; fi
+            sleep 2
+          done
+          curl --fail --silent http://127.0.0.1:3001/rest/v1/ >/dev/null
+      - name: Check Parent Portal JavaScript
+        run: node --check app.js
+      - name: Check parent access boundaries
+        run: node tests/parent-access-boundaries.cjs
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Run isolated fake-parent submission tests
+        run: deno test --no-lock tests/parent-submission-isolation.test.ts
+      - name: Run actual family Edge Function two-parent request isolation tests (isolated unit coverage)
+        run: deno test --no-lock tests/manage-parent-family-request-isolation.test.ts
+      - name: Run family Edge Function against real PostgREST and PostgreSQL
+        env:
+          PARENT_ACCESS_POSTGREST_URL: http://127.0.0.1:3001
+        run: deno test --no-lock --allow-env --allow-net=127.0.0.1:3000,127.0.0.1:3001 tests/manage-parent-family-postgres.integration.test.ts
+      - name: Run actual Parent Home two-parent request isolation tests
+        run: deno test --no-lock tests/parent-home-request-isolation.test.ts
+      - name: Run actual Parent Home against real PostgREST and PostgreSQL
+        env:
+          PARENT_ACCESS_POSTGREST_URL: http://127.0.0.1:3001
+        run: deno test --no-lock --allow-env --allow-net=127.0.0.1:3000,127.0.0.1:3001 tests/parent-home-postgres.integration.test.ts
+      - name: Run Parent Home saved-child helper tests
+        run: deno test --no-lock tests/parent-home-saved-children.test.ts
+      - name: Run PostgreSQL-backed helper test (synthetic rows; no RLS)
+        env:
+          DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/parent_access_test
+        run: deno test --no-lock --allow-env --allow-net=127.0.0.1:5432 tests/parent-home-saved-children.postgres.test.ts
+      - name: Run direct parent-data RLS and grant-denial tests
+        env:
+          DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/parent_access_test
+        run: deno test --no-lock --allow-env --allow-net=127.0.0.1:5432 tests/parent-access-rls-permissions.test.ts
+      - name: Type-check parent portal Edge Functions
+        run: |
+          set -euo pipefail
+          for file in supabase/functions/*/index.ts; do
+            echo "Checking $file"
+            deno check --no-lock "$file"
+          done
