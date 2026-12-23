@@ -131,7 +131,7 @@ assert.match(submit, /return response\(\{ error: "Unable to process submission" 
 // cleanup must be limited to the submission created by this request.
 assert.match(submit, /return response\(\{ error: "Unable to process submission" \}, 500\)/);
 assert.match(submit, /\.delete\(\)[\s\S]*?\.eq\("id", submissionId\)/);
-assert.match(submit, /console\.error\("Submission cleanup failed:",\s*cleanupError\.message\)/);
+assert.match(submit, /console\.error\(\s*"Submission cleanup failed:",\s*cleanupError\.message,?\s*\)/);
 
 // Account deletion must not succeed while a calendar token or linked identity history remains.
 assert.match(family, /const \{error:calendarDeleteError\}=await db\.from\("parent_calendar_subscriptions"\)\.delete\(\)\.eq\("parent_access_id",parentId\)/);
