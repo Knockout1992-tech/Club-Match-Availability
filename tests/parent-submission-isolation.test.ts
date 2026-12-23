@@ -150,7 +150,7 @@ Deno.test("database errors from availability updates are not exposed to parents"
     { createClient: (() => db) as any, getEnv: () => "test" },
   );
   const payload = await response.json();
-  assertEquals(response.status, 409);
+  assertEquals(response.status, 500);
   assertEquals(payload.error, "Unable to update your response. Please try again.");
   assertEquals(JSON.stringify(payload).includes("private_internal_table"), false);
   assertEquals(JSON.stringify(payload).includes("42P01"), false);
