@@ -42,9 +42,9 @@ jobs:
           deno-version: v2.x
       - name: Run isolated fake-parent submission tests
         run: deno test --no-lock tests/parent-submission-isolation.test.ts
-      - name: Run Parent Home saved-child visibility tests
+      - name: Run Parent Home saved-child helper tests
         run: deno test --no-lock tests/parent-home-saved-children.test.ts
-      - name: Run Parent Home isolated PostgreSQL visibility test
+      - name: Run PostgreSQL-backed helper test (synthetic rows; no RLS)
         env:
           DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/parent_access_test
         run: deno test --no-lock --allow-env --allow-net=127.0.0.1:5432 tests/parent-home-saved-children.postgres.test.ts
