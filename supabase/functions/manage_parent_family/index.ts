@@ -130,14 +130,15 @@ async function mergeFamilySubmissions(db:any,familyId:number,joiningParentId:num
    if(familyErr)throw new Error("Unable to enable shared fixture responses");
   }
 }
-Deno.serve(async(req)=>{
+export function createManageParentFamilyHandler(createClientFactory: typeof createClient = createClient, getEnv: (name: string) => string | undefined = (name) => Deno.env.get(name)) {
+ return async (req: Request) => {
  if(req.method==="OPTIONS")return new Response("ok",{headers:corsHeaders});
  if(req.method!=="POST")return response({error:"Method not allowed"},405);
  try{
   const body=await req.json();const name=typeof body?.parent_name==="string"?body.parent_name.trim():"";const pin=typeof body?.parent_pin==="string"?body.parent_pin.trim():"";
   if(!name||name.length>100||!/^\d{6}$/.test(pin))return response({error:"Please enter your name and 6-digit PIN."},400);
-  const url=Deno.env.get("SUPABASE_URL"),key=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");if(!url||!key)return response({error:"Service unavailable"},500);
-  const db=createClient(url,key,{auth:{autoRefreshToken:false,persistSession:false}});
+  const url=getEnv("SUPABASE_URL"),key=getEnv("SUPABASE_SERVICE_ROLE_KEY");if(!url||!key)return response({error:"Service unavailable"},500);
+  const db=createClientFactory(url,key,{auth:{autoRefreshToken:false,persistSession:false}});
   const auth=await authenticateParent(db,name,pin);if(!auth.ok)return response({error:auth.error},auth.status);
   const parent=auth.account;const action=body.action||"status";
   let familyId=await familyFor(db,Number(parent.id));
@@ -505,4 +506,7 @@ Deno.serve(async(req)=>{
   }
   return response({error:"Unknown family action"},400);
  }catch(error){console.error("manage_parent_family:",error);return response({error:"Unable to complete the family account request. Please try again."},500);}
-});
+};
+}
+
+if (import.meta.main) Deno.serve(createManageParentFamilyHandler());
