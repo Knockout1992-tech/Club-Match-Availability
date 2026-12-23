@@ -53,9 +53,14 @@ Deno.test("real PostgREST + PostgreSQL: two parent identities cannot read each o
     handler(request("Parent Two", "222222")),
     handler(request("Parent One", "222222")),
   ]);
-  const [oneBody, twoBody] = await Promise.all([one.json(), two.json()]);
+  const [oneText, twoText, wrongText] = await Promise.all([one.text(), two.text(), wrong.text()]);
+  let oneBody: any, twoBody: any;
+  try { oneBody = JSON.parse(oneText); } catch { oneBody = oneText; }
+  try { twoBody = JSON.parse(twoText); } catch { twoBody = twoText; }
   if (one.status !== 200 || two.status !== 200) {
-    throw new Error("Real database requests failed: " + one.status + " / " + two.status);
+    throw new Error("Real database requests failed: " + one.status + " / " + two.status +
+      "; Parent One: " + JSON.stringify(oneBody) + "; Parent Two: " + JSON.stringify(twoBody) +
+      "; Wrong PIN: " + wrong.status + " " + wrongText);
   }
   if (oneBody.members.length !== 1 || oneBody.members[0].parent_name !== "Parent One") {
     throw new Error("Parent One received another parent's family membership");
