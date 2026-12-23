@@ -88,7 +88,7 @@ async function familyFor(db:any,parentId:number){
  const {data,error}=await db.from("match_parent_family_members").select("family_id").eq("parent_access_id",parentId).maybeSingle();
  if(error)throw new Error("Unable to load family membership");return data?.family_id??null;
 }
-async function mergeFamilySubmissions(db:any,familyId:number,joiningParentId:number){
+export async function mergeFamilySubmissions(db:any,familyId:number,joiningParentId:number){
   // Include existing family responses and only the joining parent's own private
   // responses. A matching display name is never proof of family ownership.
   const {data:allRows,error:rowsError}=await db.from("match_submissions")
