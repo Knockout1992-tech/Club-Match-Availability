@@ -45,6 +45,9 @@ assert.match(manage, /\.eq\("submission_id",\s*submission\.id\)/);
 assert.match(manage, /p_edit_token_hash:\s*tokenHash/);
 assert.match(manage, /p_lock_token_hash:\s*await hashToken\(lockToken\)/);
 assert.match(manage, /"parent_update_submission_availability"/);
+// Database error details from the update RPC must never be returned to parent clients.
+assert.match(manage, /"Unable to update your response\\. Please try again\\."/);
+assert.doesNotMatch(manage, /:\s*updateError\?\.message\s*\|\|/);
 // Unexpected edit/lock service failures must not be misreported as invalid client input.
 assert.match(manage, /return response\(\{ error: "Unable to manage this submission" \}, 500\)/);
 assert.doesNotMatch(manage, /return response\(\{ error: "Invalid request" \}, 400\)/);
