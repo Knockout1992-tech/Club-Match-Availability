@@ -116,7 +116,6 @@ async function loadSystemAdminBoundaryEvidence() {
   "Run direct parent-data RLS and grant-denial tests"
  ];
  try {
-  let fallbackRun=null,fallbackJobs=[];
   let run=null,jobs=[];
   for(const branch of branches){
    const url="https://api.github.com/repos/Knockout1992-tech/Club-Match-Availability/actions/workflows/parent-access-boundaries.yml/runs?branch="+encodeURIComponent(branch)+"&per_page=1";
@@ -128,13 +127,10 @@ async function loadSystemAdminBoundaryEvidence() {
    const jobsResponse=await fetch(candidate.jobs_url+"?per_page=100",{headers:{Accept:"application/vnd.github+json"},cache:"no-store"});
    if(!jobsResponse.ok)throw new Error("GitHub Actions job details unavailable ("+jobsResponse.status+").");
    const jobsPayload=await jobsResponse.json();
-   const candidateJobs=Array.isArray(jobsPayload.jobs)?jobsPayload.jobs:[];
-   const candidateSteps=candidateJobs.flatMap(job=>(job.steps||[]).map(step=>({job,step})));
-   const hasSteps=requiredSteps.every(name=>candidateSteps.some(item=>item.step.name===name));
-   if(!fallbackRun){fallbackRun=candidate;fallbackJobs=candidateJobs;}
-   if(hasSteps){run=candidate;jobs=candidateJobs;break;}
+   run=candidate;
+   jobs=Array.isArray(jobsPayload.jobs)?jobsPayload.jobs:[];
+   break;
   }
-  if(!run){run=fallbackRun;jobs=fallbackJobs;}
   if(!run){
    systemAdminBoundaryEvidence={state:"not-found",summary:"No matching automated parent-access run is available yet.",known_live_code_gap:true};
    return;
