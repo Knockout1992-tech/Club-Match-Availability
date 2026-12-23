@@ -498,10 +498,19 @@ Deno.serve(async (req) => {
         availabilityError.message,
       );
 
-      await supabase
+      const { error: cleanupError } = await supabase
         .from("match_submissions")
         .delete()
         .eq("id", submission.id);
+
+      if (cleanupError) {
+        console.error(
+          "Incomplete submission cleanup failed; retrying:",
+          cleanupError.message,
+        );
+        // Keep submissionId set so the outer catch makes one more cleanup attempt.
+        throw new Error("Unable to clean up incomplete submission");
+      }
 
       submissionId = null;
 
@@ -533,9 +542,11 @@ Deno.serve(async (req) => {
           "Submission cleanup failed:",
           cleanupError.message,
         );
+      } else {
+        submissionId = null;
       }
     }
 
-    return response({ error: "Invalid request" }, 400);
+    return response({ error: "Unable to process submission" }, 500);
   }
 });
