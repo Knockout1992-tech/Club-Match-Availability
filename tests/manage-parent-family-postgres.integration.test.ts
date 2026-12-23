@@ -26,7 +26,7 @@ Deno.test("real PostgREST + PostgreSQL: two parent identities cannot read each o
     headers: { apikey: token, authorization: "Bearer " + token },
   });
   const probeBody = await probe.text();
-  if (!probe.ok) throw new Error("PostgREST parent table probe failed (" + probe.status + "): " + probeBody);
+  if (!probe.ok) throw new Error("PostgREST parent table probe failed (" + probe.status + "): " + probeBody); console.log("Direct PostgREST parent probe:", probeBody);
   const rpcProbe = await fetch(url + "/rpc/verify_parent_pin_attempt", {
     method: "POST",
     headers: { apikey: token, authorization: "Bearer " + token, "content-type": "application/json" },
