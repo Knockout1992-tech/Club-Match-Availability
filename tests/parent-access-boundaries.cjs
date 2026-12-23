@@ -185,6 +185,8 @@ assert.match(acceptInvite, /await mergeFamilySubmissions\(db,familyId,Number\(pa
 assert.match(acceptInvite, /const tokenHash=await hashToken\(token\)/);
 assert.match(acceptInvite, /\.eq\("token_hash",tokenHash\)\.maybeSingle\(\)/);
 assert.match(acceptInvite, /if\(priorInvite\?\.accepted_at\)/);
+assert.match(acceptInvite, /accepted_by_parent_id/);
+assert.match(acceptInvite, /Number\(priorInvite\.accepted_by_parent_id\)!==Number\(parent\.id\)/);
 assert.match(acceptInvite, /Number\(currentFamilyId\)!==acceptedFamilyId/);
 assert.match(acceptInvite, /await mergeFamilySubmissions\(db,acceptedFamilyId,Number\(parent\.id\)\)/);
 assert.match(acceptInvite, /parent_family_merge_recovered/);
