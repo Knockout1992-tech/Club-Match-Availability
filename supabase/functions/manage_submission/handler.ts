@@ -224,9 +224,9 @@ export async function handleRequest(
     if (updateError || !Number.isInteger(updatedCount)) {
       console.error("Atomic parent response update failed:", updateError?.message);
       return response({
-        error: updateError?.message?.includes("no longer locked")
+        error: updateError?.message?.toLowerCase().includes("no longer locked")
           ? "Your editing session has expired. Please reopen your response and try again."
-          : updateError?.message || "Unable to update your response.",
+          : "Unable to update your response. Please try again.",
       }, 409);
     }
 
