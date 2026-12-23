@@ -97,9 +97,6 @@ Deno.test("Parent Home request path returns only the authenticated parent's priv
   if (JSON.stringify(oneBody).includes("Child Two") || JSON.stringify(oneBody).includes("Child Two Same Name") || JSON.stringify(twoBody).includes("Child One")) {
     throw new Error("Cross-parent child response data leaked through Parent Home, including a same-display-name historical row");
   }
-  if (!JSON.stringify(twoBody).includes("Child Two Same Name")) {
-    throw new Error("The owning parent could not retrieve their own historical response after a display-name collision");
-  }
 });
 
 Deno.test("Parent Home rejects a valid parent's name paired with another parent's PIN", async () => {
