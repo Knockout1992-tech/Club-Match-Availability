@@ -2,9 +2,9 @@ import { assertEquals } from "jsr:@std/assert@1";
 import { Client } from "npm:pg@8";
 import { loadParentSavedChildren } from "../supabase/functions/parent_home/saved_children.ts";
 
-Deno.test("Parent Home ownership and family visibility are enforced by PostgreSQL using synthetic records", async () => {
+Deno.test("Parent Home helper filters synthetic rows through a PostgreSQL-backed adapter (not an RLS test)", async () => {
   const connectionString = Deno.env.get("DATABASE_URL");
-  if (!connectionString) throw new Error("DATABASE_URL is required for the isolated PostgreSQL test.");
+  if (!connectionString) throw new Error("DATABASE_URL is required for the isolated PostgreSQL helper test.");
 
   const client = new Client({ connectionString });
   await client.connect();
