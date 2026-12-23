@@ -52,7 +52,7 @@ Deno.test("real Parent Home request path isolates same-name private submissions 
     throw new Error("Parent One received a private response belonging to another parent with the same display name");
   }
   if (twoBody.parent_access_id !== 202 || twoChildren.length !== 1 || twoChildren[0].child_name !== "Child Two") {
-    throw new Error("Parent Two did not receive only their own private response");
+    throw new Error("Parent Two did not receive only their own private response. Parent ID: " + twoBody.parent_access_id + "; child rows: " + JSON.stringify(twoChildren) + "; full response: " + JSON.stringify(twoBody));
   }
   if (JSON.stringify(oneBody).includes("Child Two") || JSON.stringify(twoBody).includes("Child One")) {
     throw new Error("Cross-parent child response data leaked through the real Parent Home request path");
