@@ -108,12 +108,18 @@ function systemAdminBackupEvidenceDetail(evidence) {
 async function loadSystemAdminBoundaryEvidence() {
  systemAdminBoundaryEvidence=null;
  systemAdminBoundaryEvidenceError=null;
- const branches=["main","test/synthetic-access-boundaries"];
+ const branches=["test/parent-access-boundaries","main"];
+ const requiredSteps=[
+  "Run family Edge Function against real PostgREST and PostgreSQL",
+  "Run actual Parent Home against real PostgREST and PostgreSQL",
+  "Run PostgreSQL-backed helper test (synthetic rows; no RLS)",
+  "Run direct parent-data RLS and grant-denial tests"
+ ];
  try {
   let fallbackRun=null,fallbackJobs=[];
   let run=null,jobs=[];
   for(const branch of branches){
-   const url="https://api.github.com/repos/Knockout1992-tech/Club-Check-In/actions/workflows/parent-access-boundary-checks.yml/runs?branch="+encodeURIComponent(branch)+"&per_page=1";
+   const url="https://api.github.com/repos/Knockout1992-tech/Club-Match-Availability/actions/workflows/parent-access-boundaries.yml/runs?branch="+encodeURIComponent(branch)+"&per_page=1";
    const response=await fetch(url,{headers:{Accept:"application/vnd.github+json"},cache:"no-store"});
    if(!response.ok)throw new Error("GitHub Actions status unavailable ("+response.status+").");
    const payload=await response.json();
@@ -123,17 +129,20 @@ async function loadSystemAdminBoundaryEvidence() {
    if(!jobsResponse.ok)throw new Error("GitHub Actions job details unavailable ("+jobsResponse.status+").");
    const jobsPayload=await jobsResponse.json();
    const candidateJobs=Array.isArray(jobsPayload.jobs)?jobsPayload.jobs:[];
-   const hasStep=candidateJobs.some(job=>(job.steps||[]).some(item=>item.name==="Run synthetic parent, child and role access boundary tests"));
+   const candidateSteps=candidateJobs.flatMap(job=>(job.steps||[]).map(step=>({job,step})));
+   const hasSteps=requiredSteps.every(name=>candidateSteps.some(item=>item.step.name===name));
    if(!fallbackRun){fallbackRun=candidate;fallbackJobs=candidateJobs;}
-   if(hasStep){run=candidate;jobs=candidateJobs;break;}
+   if(hasSteps){run=candidate;jobs=candidateJobs;break;}
   }
   if(!run){run=fallbackRun;jobs=fallbackJobs;}
   if(!run){
-   systemAdminBoundaryEvidence={state:"not-found",summary:"No matching automated test run is available yet."};
+   systemAdminBoundaryEvidence={state:"not-found",summary:"No matching automated parent-access run is available yet.",known_live_code_gap:true};
    return;
   }
-  const step=jobs.flatMap(job=>(job.steps||[]).map(item=>({job,step:item})))
-   .find(item=>item.step.name==="Run synthetic parent, child and role access boundary tests");
+  const allSteps=jobs.flatMap(job=>(job.steps||[]).map(step=>({job,step})));
+  const evidenceSteps=requiredSteps.map(name=>allSteps.find(item=>item.step.name===name)||null);
+  const allStepsPassed=evidenceSteps.every(item=>item?.step?.conclusion==="success");
+  const anyStepFailed=evidenceSteps.some(item=>item?.step?.conclusion==="failure");
   systemAdminBoundaryEvidence={
    state:run.status==="completed"?(run.conclusion||"unknown"):run.status,
    workflow_attention:run.status==="completed" && (run.conclusion!=="success" || jobs.some(job=>["failure","cancelled","timed_out","action_required"].includes(String(job.conclusion||"").toLowerCase()))),
@@ -142,14 +151,15 @@ async function loadSystemAdminBoundaryEvidence() {
    branch:run.head_branch,
    started_at:run.run_started_at||run.created_at,
    updated_at:run.updated_at,
-   step_conclusion:step?.step?.conclusion||null,
-   step_status:step?.step?.status||null,
-   step_found:!!step,
-   job_name:step?.job?.name||null,
-   summary:!step?"The latest available workflow does not yet contain the synthetic boundary-test step.":
-    step.step.conclusion==="success"?"Synthetic parent, child and role database checks passed.":
-    step.step.conclusion==="failure"?"Synthetic parent, child and role database checks failed.":
-    "Synthetic parent, child and role database checks are "+(step.step.status||run.status)+"."
+   step_conclusion:allStepsPassed?"success":anyStepFailed?"failure":null,
+   step_status:allStepsPassed?"completed":run.status,
+   step_found:evidenceSteps.every(Boolean),
+   job_name:evidenceSteps[0]?.job?.name||null,
+   known_live_code_gap:true,
+   summary:!evidenceSteps.every(Boolean)?"The latest workflow does not yet contain every required PostgreSQL-backed parent-access check.":
+    allStepsPassed?"Isolated PostgreSQL-backed family and Parent Home request-path checks passed; production deployment remains outstanding.":
+    anyStepFailed?"One or more PostgreSQL-backed parent-access checks failed.":
+    "The PostgreSQL-backed parent-access checks are "+run.status+"."
   };
  } catch(error) {
   systemAdminBoundaryEvidence=null;
@@ -204,7 +214,7 @@ function buildSystemAssuranceOverview() {
   {key:"notifications",title:"Notifications",status:notificationStatus,summary:notificationSummary,detail:!notificationKnown?"The read-only notification health check is unavailable.":notificationQueued+" queued · "+notificationFailed+" failed · "+notificationOverdue+" overdue deliveries · "+notificationEventOverdue+" overdue events. Last check: "+(notificationHealth.checked_at?new Date(notificationHealth.checked_at).toLocaleString("en-GB"):"not recorded")+". Open Notifications for recipient-level investigation."},
   {key:"backup",title:"Backups & recovery",status:backupStatus,summary:backupSummary,detail:systemAdminBackupEvidence?systemAdminBackupEvidenceDetail(systemAdminBackupEvidence):"The protected backup evidence feed is unavailable. The 30-day retention policy alone does not prove recoverability."},
   {key:"release",title:"Production release",status:"not-verified",summary:"The live release is not checked automatically here.",detail:"Source sync and Cloudflare deployment need a joined, verifiable release signal."},
-  {key:"boundaries",title:"Parent, child & role access",status:systemAdminBoundaryEvidence?.workflow_attention||systemAdminBoundaryEvidence?.step_conclusion==="failure"||(!systemAdminBoundaryEvidence?.step_found&&systemAdminBoundaryEvidence?.state==="failure")?"attention":"not-verified",summary:systemAdminBoundaryEvidenceError?"Live test evidence unavailable.":(!systemAdminBoundaryEvidence?.step_found&&systemAdminBoundaryEvidence?.state==="failure"?"The scheduled access workflow failed before the boundary test completed.":systemAdminBoundaryEvidence?.summary)||"No live synthetic boundary-test result is available.",detail:"Manual app check: the app owner confirms parents cannot see other children's names. This confirms visible name privacy only; it does not prove access to other records, authenticated API isolation or production RLS. "+(systemAdminBoundaryEvidence?.run_url?"Latest CI run #"+systemAdminBoundaryEvidence.run_number+" ("+systemAdminBoundaryEvidence.branch+"): "+systemAdminBoundaryEvidence.summary+" "+systemAdminBoundaryEvidence.run_url+". ":"")+(systemAdminBoundaryEvidenceError?"The GitHub Actions evidence feed could not be read. ":"")+"Synthetic database checks only; authenticated parent-to-child application-path isolation and real RLS end-to-end tests remain not verified."}
+  {key:"boundaries",title:"Parent, child & role access",status:systemAdminBoundaryEvidence?.known_live_code_gap||systemAdminBoundaryEvidence?.workflow_attention||systemAdminBoundaryEvidence?.step_conclusion==="failure"||(!systemAdminBoundaryEvidence?.step_found&&systemAdminBoundaryEvidence?.state==="failure")?"attention":"not-verified",summary:systemAdminBoundaryEvidence?.known_live_code_gap?"Known live ownership defects remain in deployed Parent Home v39 and manage_parent_family v23; reviewed fixes are not deployed.":systemAdminBoundaryEvidenceError?"Live test evidence unavailable.":(!systemAdminBoundaryEvidence?.step_found&&systemAdminBoundaryEvidence?.state==="failure"?"The scheduled access workflow failed before the boundary test completed.":systemAdminBoundaryEvidence?.summary)||"No live parent-access test result is available.",detail:"Known live code gap: deployed Parent Home v39 still uses a parent display-name fallback for private submissions; deployed manage_parent_family v23 still uses display-name matching for family merge and private account deletion. PR #37 replaces these with authenticated parent-ID ownership checks. The branch tests use isolated fixtures and do not prove production RLS or deployment. "+(systemAdminBoundaryEvidence?.run_url?"Latest CI run #"+systemAdminBoundaryEvidence.run_number+" ("+systemAdminBoundaryEvidence.branch+"): "+systemAdminBoundaryEvidence.summary+" "+systemAdminBoundaryEvidence.run_url+". ":"")+(systemAdminBoundaryEvidenceError?"The GitHub Actions evidence feed could not be read. ":"")+"Manual app check confirms only visible child-name privacy; it does not prove access to other records or authenticated API isolation."}
  ];
  const totals=checks.reduce((o,x)=>(o[x.status]++,o),{pass:0,attention:0,"not-verified":0});
  const overall=totals.attention?"Attention required":totals["not-verified"]?"Partially verified":"Checks passed";
