@@ -98,6 +98,24 @@ values (8001,7001,'Child One',1,'5','yes'),(8002,7002,'Other Parent Child',1,'6'
 notify pgrst, 'reload schema';
 
 -- Minimal real Parent Home request-path schema. All records are disposable fixtures.
+alter table public.match_parent_access
+  add column rejected_name_reviewed_at timestamptz,
+  add column review_blocked_at timestamptz,
+  add column review_block_reason text,
+  add column review_register_id bigint;
+create table public.match_parent_registration_name_clearances (
+  id bigint primary key,
+  normalised_name text not null,
+  expires_at timestamptz not null,
+  consumed_at timestamptz
+);
+create table public.match_parent_rejected_register (
+  id bigint primary key,
+  parent_name text not null,
+  reason text not null,
+  active boolean not null default true,
+  created_at timestamptz not null default now()
+);
 alter table public.match_submissions
   add column submitted_at timestamptz,
   add column edit_lock_expires_at timestamptz,
