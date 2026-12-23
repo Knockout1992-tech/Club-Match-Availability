@@ -1,0 +1,40 @@
+import assert from "node:assert/strict";
+
+const baseUrl = "https://muxxlewtqhpckhoqeinn.supabase.co/functions/v1/parent_home";
+const apiKey = process.env.SUPABASE_ANON_KEY;
+const parents = [
+  { label: "Parent A", name: process.env.PARENT_A_NAME, pin: process.env.PARENT_A_PIN, ownChildId: 8, foreignChildId: 9 },
+  { label: "Parent B", name: process.env.PARENT_B_NAME, pin: process.env.PARENT_B_PIN, ownChildId: 9, foreignChildId: 8 },
+];
+
+assert.ok(apiKey, "Missing SUPABASE_ANON_KEY");
+for (const parent of parents) {
+  assert.ok(parent.name && parent.pin, `Missing credentials for ${parent.label}`);
+  assert.match(parent.pin, /^\d{6}$/, `${parent.label} PIN must be six digits`);
+}
+
+async function readParentHome(parent) {
+  const response = await fetch(baseUrl, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      apikey: apiKey,
+      authorization: `Bearer ${apiKey}`,
+    },
+    body: JSON.stringify({ parent_name: parent.name, parent_pin: parent.pin }),
+  });
+  const body = await response.json().catch(() => ({}));
+  assert.equal(response.status, 200, `${parent.label} Parent Home returned HTTP ${response.status}; authentication or endpoint failed`);
+  assert.ok(body && Array.isArray(body.saved_children), `${parent.label} response did not contain saved_children`);
+  return body.saved_children;
+}
+
+for (const parent of parents) {
+  const children = await readParentHome(parent);
+  const ids = children.map(child => Number(child.id));
+  assert.ok(ids.includes(parent.ownChildId), `${parent.label} cannot see its own synthetic test child`);
+  assert.ok(!ids.includes(parent.foreignChildId), `${parent.label} API response exposed the other parent's synthetic child`);
+  console.log(`PASS: ${parent.label} authenticated; own child returned; other parent's child absent (returned ${ids.length} saved child record(s)).`);
+}
+
+console.log("PASS: live Parent Home API isolation verified in both directions.");
