@@ -48,6 +48,9 @@ assert.match(manage, /"parent_update_submission_availability"/);
 assert.match(family, /\.select\("id,fixture_id,parent_name,family_id,updated_at"\)\.eq\("family_id",familyId\)/);
 assert.doesNotMatch(family, /names\.has\(normalise\(s\.parent_name\)\)/);
 assert.match(family, /\.eq\("last_updated_by_parent_id",parentId\)\.is\("family_id",null\)/);
+// Unexpected database/service failures are server errors, not client validation errors;
+// internal exception messages must not be returned to parent clients.
+assert.match(family, /return response\(\{error:"Unable to complete the family account request\. Please try again\."\},500\)/);
 assert.match(family, /last_updated_by_parent_id:Number\(remainingMembers\[0\]\.parent_access_id\)/);
 assert.match(family, /last_updated_by_parent_id:null,parent_name:"Former account holder"/);
 assert.match(family, /\.eq\("family_id",familyId\)\.eq\("last_updated_by_parent_id",Number\(parent\.id\)\)/);
