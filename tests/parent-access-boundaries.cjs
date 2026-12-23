@@ -109,6 +109,13 @@ assert.match(submit, /if \(reviewedError\) throw new Error\("Unable to record re
 assert.match(submit, /if \(historyError\) throw new Error\("Unable to record registration history"\)/);
 
  
+// Failed availability inserts must check cleanup and retain the submission ID for one retry.
+assert.match(submit, /const \{ error: cleanupError \} = await supabase[\s\S]*?\.from\("match_submissions"\)[\s\S]*?\.delete\(\)[\s\S]*?\.eq\("id", submission\.id\)/);
+assert.match(submit, /Incomplete submission cleanup failed; retrying:/);
+assert.match(submit, /if \(cleanupError\)[\s\S]*?throw new Error\("Unable to clean up incomplete submission"\)/);
+assert.match(submit, /Submission cleanup failed:/);
+assert.match(submit, /return response\(\{ error: "Unable to process submission" \}, 500\)/);
+
 // Account deletion must not succeed while a calendar token or linked identity history remains.
 assert.match(family, /const \{error:calendarDeleteError\}=await db\.from\("parent_calendar_subscriptions"\)\.delete\(\)\.eq\("parent_access_id",parentId\)/);
 assert.match(family, /if\(calendarDeleteError\)throw new Error\("Unable to revoke calendar subscriptions"\)/);
