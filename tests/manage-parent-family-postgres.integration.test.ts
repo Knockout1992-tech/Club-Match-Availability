@@ -1,4 +1,4 @@
-import { createManageParentFamilyHandler, mergeFamilySubmissions } from "../supabase/functions/manage_parent_family/index.ts";
+import { createManageParentFamilyHandler, getAccountDeletionSubmissions, mergeFamilySubmissions } from "../supabase/functions/manage_parent_family/index.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const secret = "local-parent-access-test-secret-at-least-32-bytes";
@@ -19,6 +19,18 @@ async function serviceRoleJwt() {
   return unsigned + "." + base64Url(String.fromCharCode(...signature));
 }
 
+
+Deno.test("account deletion selects only the authenticated parent's private submissions when names collide", async () => {
+  const url = Deno.env.get("PARENT_ACCESS_POSTGREST_URL");
+  if (!url) throw new Error("PARENT_ACCESS_POSTGREST_URL is required");
+  const token = await serviceRoleJwt();
+  const db = createClient(url, token, { auth: { autoRefreshToken: false, persistSession: false } });
+  const rows = await getAccountDeletionSubmissions(db, 101, null);
+  const ids = rows.map((row: any) => Number(row.id)).sort((a: number,b: number)=>a-b);
+  if (ids.length !== 1 || ids[0] !== 7001) {
+    throw new Error("Account deletion selected another parent's private submission because its display name matched");
+  }
+});
 
 Deno.test("family merge only absorbs the joining parent's private responses, never same-name accounts", async () => {
   const url = Deno.env.get("PARENT_ACCESS_POSTGREST_URL");
