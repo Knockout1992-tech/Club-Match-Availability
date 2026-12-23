@@ -871,6 +871,6 @@ Deno.serve(async (req) => {
     });
   } catch (error) {
     console.error("Unexpected parent_home error:", error);
-    return response({ error: "Unable to load the Club Portal" }, 400);
+    return response({ error: "Unable to load the Club Portal" }, 500);
   }
 });
