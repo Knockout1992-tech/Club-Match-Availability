@@ -655,7 +655,7 @@ export function createParentHomeHandler(createClientFactory: typeof createClient
         : Number(s.last_updated_by_parent_id) === parentAccountId
     );
 
-    // Reissue a private edit token only for this deliberate name lookup.
+    // Reissue a private edit token only for submissions owned by this authenticated parent/family.
     const ownWithTokens = [];
     const refreshOnly = body?.refresh === true;
     for (const submission of ownSubmissions) {
