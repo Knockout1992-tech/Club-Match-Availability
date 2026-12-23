@@ -3,7 +3,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const secret = "local-parent-access-test-secret-at-least-32-bytes";
 function base64Url(value: string) {
-  return btoa(value).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+  return btoa(value).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
 }
 async function serviceRoleJwt() {
   const header = base64Url(JSON.stringify({ alg: "HS256", typ: "JWT" }));
