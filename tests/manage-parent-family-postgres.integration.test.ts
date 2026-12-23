@@ -32,6 +32,18 @@ Deno.test("account deletion selects only the authenticated parent's private subm
   }
 });
 
+Deno.test("family account deletion scope excludes same-name parents outside that family", async () => {
+  const url = Deno.env.get("PARENT_ACCESS_POSTGREST_URL");
+  if (!url) throw new Error("PARENT_ACCESS_POSTGREST_URL is required");
+  const token = await serviceRoleJwt();
+  const db = createClient(url, token, { auth: { autoRefreshToken: false, persistSession: false } });
+  const rows = await getAccountDeletionSubmissions(db, 101, 1001);
+  const ids = rows.map((row: any) => Number(row.id));
+  if (!ids.includes(7301) || ids.includes(7302)) {
+    throw new Error("Family account deletion selected a same-name private submission outside the family; returned IDs: " + JSON.stringify(ids));
+  }
+});
+
 Deno.test("family merge only absorbs the joining parent's private responses, never same-name accounts", async () => {
   const url = Deno.env.get("PARENT_ACCESS_POSTGREST_URL");
   if (!url) throw new Error("PARENT_ACCESS_POSTGREST_URL is required");
