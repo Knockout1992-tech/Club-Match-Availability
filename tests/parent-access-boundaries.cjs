@@ -173,6 +173,15 @@ assert.ok(acceptInviteStart >= 0 && acceptInviteEnd > acceptInviteStart);
 assert.ok(acceptInvite.indexOf("await mergeFamilySubmissions") < acceptInvite.indexOf("return response({success:true,accepted:true})"),
   "invitation acceptance must not report success before family merge completes");
 assert.match(acceptInvite, /await mergeFamilySubmissions\(db,familyId,Number\(parent\.id\)\)/);
+assert.match(acceptInvite, /const tokenHash=await hashToken\(token\)/);
+assert.match(acceptInvite, /\.eq\("token_hash",tokenHash\)\.maybeSingle\(\)/);
+assert.match(acceptInvite, /if\(priorInvite\?\.accepted_at\)/);
+assert.match(acceptInvite, /Number\(currentFamilyId\)!==acceptedFamilyId/);
+assert.match(acceptInvite, /await mergeFamilySubmissions\(db,acceptedFamilyId,Number\(parent\.id\)\)/);
+assert.match(acceptInvite, /parent_family_merge_recovered/);
+assert.ok(acceptInvite.indexOf("priorInvite") < acceptInvite.indexOf('db.rpc("accept_parent_family_invitation"'),
+  "consumed invitations must be checked for a same-member recovery before attempting a second acceptance");
+
 
 console.log("Parent access source-contract checks passed.");
 console.log("Scope: source guardrails only; this is not a live database, RLS, or end-to-end isolation test.");
