@@ -31,15 +31,6 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
-      postgrest:
-        image: postgrest/postgrest:v12.2.3
-        env:
-          PGRST_DB_URI: postgres://postgres:postgres@postgres:5432/parent_access_test
-          PGRST_DB_SCHEMAS: public
-          PGRST_DB_ANON_ROLE: anon
-          PGRST_JWT_SECRET: local-parent-access-test-secret-at-least-32-bytes
-        ports:
-          - 3000:3000
     steps:
       - uses: actions/checkout@v4
       - name: Prepare isolated PostgREST database and synthetic parent accounts
@@ -48,6 +39,12 @@ jobs:
           postgres_container="$(docker ps -q --filter ancestor=postgres:16 | head -n 1)"
           test -n "$postgres_container"
           docker exec -i "$postgres_container" psql -v ON_ERROR_STOP=1 -U postgres -d parent_access_test < tests/fixtures/parent-access-postgres.sql
+          docker run --detach --name parent-access-postgrest --network host \
+            -e PGRST_DB_URI=postgres://postgres:postgres@127.0.0.1:5432/parent_access_test \
+            -e PGRST_DB_SCHEMAS=public \
+            -e PGRST_DB_ANON_ROLE=anon \
+            -e PGRST_JWT_SECRET=local-parent-access-test-secret-at-least-32-bytes \
+            postgrest/postgrest:v12.2.3
           for attempt in $(seq 1 30); do
             if curl --fail --silent http://127.0.0.1:3000/ >/dev/null; then break; fi
             sleep 2
