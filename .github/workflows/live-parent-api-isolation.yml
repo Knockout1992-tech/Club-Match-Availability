@@ -1,0 +1,22 @@
+name: Live Parent API Isolation Check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  live-parent-api-isolation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify live Parent Home API isolates the two verified test accounts
+        env:
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          PARENT_A_NAME: ${{ secrets.PARENT_A_NAME }}
+          PARENT_A_PIN: ${{ secrets.PARENT_A_PIN }}
+          PARENT_B_NAME: ${{ secrets.PARENT_B_NAME }}
+          PARENT_B_PIN: ${{ secrets.PARENT_B_PIN }}
+        run: node tests/live-parent-api-isolation.mjs
