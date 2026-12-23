@@ -89,6 +89,10 @@ jobs:
         run: deno test --no-lock --allow-env --allow-net=127.0.0.1:3000,127.0.0.1:3001 tests/manage-parent-family-postgres.integration.test.ts
       - name: Run actual Parent Home two-parent request isolation tests
         run: deno test --no-lock tests/parent-home-request-isolation.test.ts
+      - name: Run actual Parent Home against real PostgREST and PostgreSQL
+        env:
+          PARENT_ACCESS_POSTGREST_URL: http://127.0.0.1:3001
+        run: deno test --no-lock --allow-env --allow-net=127.0.0.1:3000,127.0.0.1:3001 tests/parent-home-postgres.integration.test.ts
       - name: Run Parent Home saved-child helper tests
         run: deno test --no-lock tests/parent-home-saved-children.test.ts
       - name: Run PostgreSQL-backed helper test (synthetic rows; no RLS)
