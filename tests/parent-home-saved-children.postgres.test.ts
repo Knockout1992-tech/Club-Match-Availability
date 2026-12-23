@@ -75,3 +75,48 @@ Deno.test("Parent Home helper filters synthetic rows through a PostgreSQL-backed
     await client.end();
   }
 });
+
+
+Deno.test("Family merge candidate selection includes only the joining parent's private submissions (synthetic rows; not RLS)", async () => {
+  const connectionString = Deno.env.get("DATABASE_URL");
+  if (!connectionString) throw new Error("DATABASE_URL is required for the isolated PostgreSQL helper test.");
+
+  const client = new Client({ connectionString });
+  await client.connect();
+
+  try {
+    await client.query(`
+      CREATE TEMP TABLE match_submissions (
+        id bigint PRIMARY KEY,
+        fixture_id bigint NOT NULL,
+        parent_name text NOT NULL,
+        family_id bigint,
+        last_updated_by_parent_id bigint
+      )
+    `);
+    await client.query(`
+      INSERT INTO match_submissions
+        (id, fixture_id, parent_name, family_id, last_updated_by_parent_id)
+      VALUES
+        (2001, 77, 'Joining Parent', NULL, 10),
+        (2002, 78, 'Joining Parent', NULL, 20),
+        (2003, 77, 'Existing Family Member', 500, 20),
+        (2004, 77, 'Unrelated Parent', NULL, 30),
+        (2005, 79, 'Former Family Response', 900, 10)
+    `);
+
+    const result = await client.query(
+      `SELECT id, fixture_id, family_id
+       FROM match_submissions
+       WHERE family_id = $1
+          OR (family_id IS NULL AND last_updated_by_parent_id = $2)
+       ORDER BY id`,
+      [500, 10],
+    );
+
+    assertEquals(result.rows.map(row => Number(row.id)), [2001, 2003],
+      "Only current family submissions and the joining parent's own private submissions may be merged.");
+  } finally {
+    await client.end();
+  }
+});
