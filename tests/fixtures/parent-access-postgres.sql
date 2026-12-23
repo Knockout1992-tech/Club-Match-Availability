@@ -212,7 +212,7 @@ insert into public.match_submissions(id,fixture_id,parent_name,family_id,last_up
 values
  (7101,55,'Parent One',null,101,'2026-01-01T00:00:00Z','2026-01-01T00:00:00Z'),
  (7102,55,'Parent One',null,303,'2026-01-02T00:00:00Z','2026-01-02T00:00:00Z'),
- (7103,55,'Parent Two',null,202,'2026-01-03T00:00:00Z','2026-01-03T00:00:00Z');
+ (7103,55,'Parent Two',2002,202,'2026-01-03T00:00:00Z','2026-01-03T00:00:00Z');
 insert into public.match_availability(id,submission_id,child_name,age_group_id,school_year,availability)
 values
  (8101,7101,'Child One',1,'5','yes'),
