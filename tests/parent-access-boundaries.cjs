@@ -10,6 +10,7 @@ const submit = read("supabase/functions/submit_availability/index.ts");
 const manage = read("supabase/functions/manage_submission/handler.ts");
 const family = read("supabase/functions/manage_parent_family/index.ts");
 const calendar = read("supabase/functions/parent_calendar/index.ts");
+const fixture = read("supabase/functions/get_fixture/index.ts");
 
 // Parent Home: saved children are scoped to the signed-in account,
 // with a separate family-scoped path for explicitly shared children.
@@ -102,6 +103,9 @@ assert.match(editMigration, /set search_path to ''/);
 
 // Calendar subscription rotation must fail closed if revocation fails; otherwise an old feed token remains live.
 assert.match(calendar, /const \{ error: revokeError \} = await client\.from\("parent_calendar_subscriptions"\)\.update/);
+// Unexpected fixture service failures are not client validation errors.
+assert.match(fixture, /return response\(\{ error: "Unable to load fixture" \}, 500\)/);
+assert.doesNotMatch(fixture, /return response\(\{ error: "Invalid request" \}, 400\)/);
 assert.match(calendar, /if \(revokeError\) throw new Error\("Unable to replace the existing calendar subscription\."\)/);
 assert.ok(calendar.indexOf("if (revokeError)") < calendar.indexOf("const raw = token()"));
 
