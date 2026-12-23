@@ -48,6 +48,10 @@ jobs:
         env:
           DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/parent_access_test
         run: deno test --no-lock --allow-env --allow-net=127.0.0.1:5432 tests/parent-home-saved-children.postgres.test.ts
+      - name: Run direct parent-data RLS and grant-denial tests
+        env:
+          DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/parent_access_test
+        run: deno test --no-lock --allow-env --allow-net=127.0.0.1:5432 tests/parent-access-rls-permissions.test.ts
       - name: Type-check parent portal Edge Functions
         run: |
           set -euo pipefail
