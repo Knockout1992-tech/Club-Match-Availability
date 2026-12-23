@@ -29,6 +29,7 @@ function fakeClient() {
         select() { state.operation = "select"; return query; },
         eq(column: string, value: unknown) { state.filters.push([column, value]); return query; },
         is(column: string, value: unknown) { state.filters.push([column, value]); return query; },
+        gt(column: string, value: unknown) { state.filters.push([column, value]); return query; },
         order() { return query; },
         update() { state.operation = "update"; return query; },
         insert() { state.operation = "insert"; return query; },
