@@ -447,7 +447,8 @@ async function syncCurrentSeasonEvents(supabase: any, today: string, selectedAge
   return syncedFixtureLinks;
 }
 
-Deno.serve(async (req) => {
+export function createParentHomeHandler(createClientFactory: typeof createClient = createClient, getEnv: (name: string) => string | undefined = (name) => Deno.env.get(name)) {
+ return async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return response({ error: "Method not allowed" }, 405);
 
@@ -460,10 +461,10 @@ Deno.serve(async (req) => {
       const coachCode = typeof body.coach_code === "string" ? body.coach_code : "";
       const selectedAgeGroups = Array.isArray(body.selected_age_groups) ? body.selected_age_groups : [];
       if (!installationId || (!seniorCode && !coachCode)) return response({ error: "Access is required" }, 401);
-      const url = Deno.env.get("SUPABASE_URL");
-      const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+      const url = getEnv("SUPABASE_URL");
+      const key = getEnv("SUPABASE_SERVICE_ROLE_KEY");
       if (!url || !key) return response({ error: "Service unavailable" }, 500);
-      const adminClient = createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
+      const adminClient = createClientFactory(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
       const { data: personId, error: installationError } = await adminClient.rpc("verify_installation_access", {
         requested_installation_id: installationId
       });
@@ -531,10 +532,10 @@ Deno.serve(async (req) => {
     if (!parentName || parentName.length > 100) return response({ error: "Please enter your name" }, 400);
     if (!/^\d{6}$/.test(parentPin)) return response({ error: "Please enter your 6-digit PIN" }, 400);
 
-    const url = Deno.env.get("SUPABASE_URL");
-    const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    const url = getEnv("SUPABASE_URL");
+    const key = getEnv("SUPABASE_SERVICE_ROLE_KEY");
     if (!url || !key) return response({ error: "Service unavailable" }, 500);
-    const supabase = createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
+    const supabase = createClientFactory(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
 
     const parentAccess = await authenticateParent(supabase, parentName, parentPin, true);
     if (!parentAccess.ok) return response({ error: parentAccess.error }, parentAccess.status);
@@ -873,4 +874,7 @@ Deno.serve(async (req) => {
     console.error("Unexpected parent_home error:", error);
     return response({ error: "Unable to load the Club Portal" }, 500);
   }
-});
+};
+}
+
+if (import.meta.main) Deno.serve(createParentHomeHandler());
