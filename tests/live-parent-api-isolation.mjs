@@ -10,7 +10,7 @@ const parents = [
 assert.ok(apiKey, "Missing SUPABASE_ANON_KEY");
 for (const parent of parents) {
   assert.ok(parent.name && parent.pin, `Missing credentials for ${parent.label}`);
-  assert.match(parent.pin, /^\\d{6}$/, `${parent.label} PIN must be six digits`);
+  assert.match(parent.pin, /^[0-9]{6}$/, `${parent.label} PIN must be six digits`);
 }
 
 async function readParentHome(parent) {
