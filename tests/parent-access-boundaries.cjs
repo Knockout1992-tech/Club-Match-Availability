@@ -143,6 +143,15 @@ assert.match(family, /const \{error:calendarDeleteError\}=await db\.from\("paren
 assert.match(family, /if\(calendarDeleteError\)throw new Error\("Unable to revoke calendar subscriptions"\)/);
 assert.match(family, /if\(verificationHistoryError\)throw new Error\("Unable to anonymise verification history"\)/);
 assert.match(family, /if\(registrationReviewError\)throw new Error\("Unable to anonymise registration review history"\)/);
+const deleteAccountStart = family.indexOf('if(action==="delete_account")');
+const deleteAccountEnd = family.indexOf('if(action==="status")', deleteAccountStart);
+const deleteAccount = family.slice(deleteAccountStart, deleteAccountEnd);
+assert.ok(deleteAccountStart >= 0 && deleteAccountEnd > deleteAccountStart);
+assert.ok(deleteAccount.indexOf("legacyInvitesAcceptedError") < deleteAccount.indexOf("memberDeleteError"),
+  "family membership must remain available until family-scoped anonymisation and invitation cleanup have succeeded");
+assert.ok(deleteAccount.indexOf("memberDeleteError") < deleteAccount.indexOf("calendarDeleteError"),
+  "family cleanup must finish before final account-level revocation steps");
+
 
 
 
