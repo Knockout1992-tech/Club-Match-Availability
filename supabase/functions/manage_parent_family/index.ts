@@ -399,8 +399,27 @@ Deno.serve(async(req)=>{
      await writeSecurityAudit(db,"parent_family_invitation_validation","failed","warning",Number(parent.id),{reason:"invalid_invitation_token_format"});
      return response({error:"This invitation link is invalid."},400);
     }
+    const tokenHash=await hashToken(token);
+    // If the invitation was already consumed but the subsequent multi-step
+    // family merge failed, allow only the newly linked member to retry it.
+    // This makes partial merges recoverable without reopening the invitation
+    // or granting access to a different family.
+    const {data:priorInvite,error:priorInviteError}=await db.from("match_parent_family_invitations")
+     .select("family_id,accepted_at").eq("token_hash",tokenHash).maybeSingle();
+    if(priorInviteError)throw new Error("Unable to verify invitation status");
+    if(priorInvite?.accepted_at){
+     const acceptedFamilyId=Number(priorInvite.family_id);
+     const currentFamilyId=await familyFor(db,Number(parent.id));
+     if(!Number.isInteger(acceptedFamilyId)||acceptedFamilyId<1||Number(currentFamilyId)!==acceptedFamilyId){
+      return response({error:"This invitation has expired, already been used or was cancelled. Ask the account holder to send a new invitation."},410);
+     }
+     await mergeFamilySubmissions(db,acceptedFamilyId,Number(parent.id));
+     await markParentActivity(db,Number(parent.id));
+     await writeSecurityAudit(db,"parent_family_merge_recovered","success","info",Number(parent.id),{family_id:acceptedFamilyId});
+     return response({success:true,accepted:true,recovered:true});
+    }
     const {data:acceptResult,error:acceptError}=await db.rpc("accept_parent_family_invitation",{
-     p_token_hash:await hashToken(token),
+     p_token_hash:tokenHash,
      p_parent_access_id:Number(parent.id),
     });
     if(acceptError){
