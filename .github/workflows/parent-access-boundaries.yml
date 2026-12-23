@@ -31,8 +31,33 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
+      postgrest:
+        image: postgrest/postgrest:v12.2.3
+        env:
+          PGRST_DB_URI: postgres://authenticator:authenticator-test-password@postgres:5432/parent_access_test
+          PGRST_DB_SCHEMAS: public
+          PGRST_DB_ANON_ROLE: anon
+          PGRST_JWT_SECRET: local-parent-access-test-secret-at-least-32-bytes
+        ports:
+          - 3000:3000
+        options: >-
+          --health-cmd "wget --no-verbose --tries=1 --spider http://localhost:3000/"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
+      - name: Prepare isolated PostgREST database and synthetic parent accounts
+        run: |
+          set -euo pipefail
+          postgres_container="$(docker ps -q --filter ancestor=postgres:16 | head -n 1)"
+          test -n "$postgres_container"
+          docker exec -i "$postgres_container" psql -v ON_ERROR_STOP=1 -U postgres -d parent_access_test < tests/fixtures/parent-access-postgres.sql
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:3000/ >/dev/null; then break; fi
+            sleep 2
+          done
+          curl --fail --silent http://127.0.0.1:3000/ >/dev/null
       - name: Check Parent Portal JavaScript
         run: node --check app.js
       - name: Check parent access boundaries
@@ -42,8 +67,12 @@ jobs:
           deno-version: v2.x
       - name: Run isolated fake-parent submission tests
         run: deno test --no-lock tests/parent-submission-isolation.test.ts
-      - name: Run actual family Edge Function two-parent request isolation tests
+      - name: Run actual family Edge Function two-parent request isolation tests (isolated unit coverage)
         run: deno test --no-lock tests/manage-parent-family-request-isolation.test.ts
+      - name: Run family Edge Function against real PostgREST and PostgreSQL
+        env:
+          PARENT_ACCESS_POSTGREST_URL: http://127.0.0.1:3000
+        run: deno test --no-lock --allow-env --allow-net=127.0.0.1:3000 tests/manage-parent-family-postgres.integration.test.ts
       - name: Run actual Parent Home two-parent request isolation tests
         run: deno test --no-lock tests/parent-home-request-isolation.test.ts
       - name: Run Parent Home saved-child helper tests
