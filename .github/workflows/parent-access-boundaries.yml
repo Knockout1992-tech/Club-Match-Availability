@@ -40,11 +40,6 @@ jobs:
           PGRST_JWT_SECRET: local-parent-access-test-secret-at-least-32-bytes
         ports:
           - 3000:3000
-        options: >-
-          --health-cmd "true"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - name: Prepare isolated PostgREST database and synthetic parent accounts
