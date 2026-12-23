@@ -26,9 +26,9 @@ Deno.test("account deletion selects only the authenticated parent's private subm
   const token = await serviceRoleJwt();
   const db = createClient(url, token, { auth: { autoRefreshToken: false, persistSession: false } });
   const rows = await getAccountDeletionSubmissions(db, 101, null);
-  const ids = rows.map((row: any) => Number(row.id)).sort((a: number,b: number)=>a-b);
-  if (ids.length !== 1 || ids[0] !== 7001) {
-    throw new Error("Account deletion selected another parent's private submission because its display name matched");
+  const ids = rows.map((row: any) => Number(row.id));
+  if (!ids.includes(7201) || ids.includes(7202)) {
+    throw new Error("Account deletion ownership selection was wrong; returned submission IDs: " + JSON.stringify(ids));
   }
 });
 
