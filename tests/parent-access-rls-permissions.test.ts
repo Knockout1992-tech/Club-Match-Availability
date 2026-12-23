@@ -75,7 +75,7 @@ Deno.test("anon and authenticated roles cannot read or mutate parent/child recor
     // The privileged server-side role can read the synthetic fixture, proving
     // the test is exercising grants/RLS rather than an empty test table.
     const privileged = await client.query("SELECT parent_id, child_name FROM " + schema + ".parent_records ORDER BY id");
-    assertEquals(privileged.rows.map(row => row.parent_id), [101, 202]);
+    assertEquals(privileged.rows.map((row: { parent_id: number }) => row.parent_id), [101, 202]);
   } finally {
     await client.query("RESET ROLE");
     await client.query("DROP SCHEMA IF EXISTS " + schema + " CASCADE");
