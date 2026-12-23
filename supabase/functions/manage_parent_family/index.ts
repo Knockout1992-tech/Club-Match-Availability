@@ -300,9 +300,6 @@ Deno.serve(async(req)=>{
       .update({created_by_parent_id:Number(remainingMembers[0].parent_access_id)}).eq("id",familyId);
      if(familyOwnerError)throw new Error("Unable to transfer family ownership");
     }
-    const {error:memberDeleteError}=await db.from("match_parent_family_members").delete()
-     .eq("family_id",familyId).eq("parent_access_id",parentId);
-    if(memberDeleteError)throw new Error("Unable to remove your family access");
     if(remainingMembers.length===1){
      const {data:remainingParent,error:remainingError}=await db.from("match_parent_access")
       .select("parent_name").eq("id",Number(remainingMembers[0].parent_access_id)).single();
@@ -335,6 +332,12 @@ Deno.serve(async(req)=>{
     if(legacyInvitesDeleteError)throw new Error("Unable to revoke legacy invitations");
     const {error:legacyInvitesAcceptedError}=await db.from("match_parent_family_invites").update({accepted_by_parent_id:null}).eq("accepted_by_parent_id",parentId);
     if(legacyInvitesAcceptedError)throw new Error("Unable to anonymise legacy invitation history");
+    // Keep membership intact until all family-scoped anonymisation and invitation
+    // cleanup has succeeded. If an earlier step fails, account deletion can retry
+    // with its family scope still available.
+    const {error:memberDeleteError}=await db.from("match_parent_family_members").delete()
+     .eq("family_id",familyId).eq("parent_access_id",parentId);
+    if(memberDeleteError)throw new Error("Unable to remove your family access");
    }else{
     const {error:submissionUpdateError}=await db.from("match_submissions").update({
      parent_name:"Former account holder",parent_contact:null,last_updated_by_parent_id:null
