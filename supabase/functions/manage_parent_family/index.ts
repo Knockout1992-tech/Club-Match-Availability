@@ -88,11 +88,12 @@ async function familyFor(db:any,parentId:number){
  const {data,error}=await db.from("match_parent_family_members").select("family_id").eq("parent_access_id",parentId).maybeSingle();
  if(error)throw new Error("Unable to load family membership");return data?.family_id??null;
 }
-async function mergeFamilySubmissions(db:any,familyId:number){
-  // Only submissions already carrying this family ID are eligible to merge.
-  // A matching display name is not proof that an unlinked legacy response belongs to this family.
+async function mergeFamilySubmissions(db:any,familyId:number,joiningParentId:number){
+  // Include existing family responses and only the joining parent's own private
+  // responses. A matching display name is never proof of family ownership.
   const {data:allRows,error:rowsError}=await db.from("match_submissions")
-   .select("id,fixture_id,parent_name,family_id,updated_at").eq("family_id",familyId);
+   .select("id,fixture_id,parent_name,family_id,updated_at")
+   .or(`family_id.eq.${familyId},and(family_id.is.null,last_updated_by_parent_id.eq.${joiningParentId})`);
   if(rowsError)throw new Error("Unable to inspect existing family responses");
   const related=allRows??[];
   const byFixture=new Map<number,any[]>();
@@ -422,7 +423,7 @@ Deno.serve(async(req)=>{
      return response({error:"This invitation has expired, already been used or was cancelled. Ask the account holder to send a new invitation."},410);
     }
     familyId=Number(acceptResult.family_id);
-    await mergeFamilySubmissions(db,familyId);
+    await mergeFamilySubmissions(db,familyId,Number(parent.id));
     await markParentActivity(db,Number(parent.id));
     await writeSecurityAudit(db,"parent_family_invitation_accepted","success","info",Number(parent.id),{family_id:familyId});
     return response({success:true,accepted:true});
