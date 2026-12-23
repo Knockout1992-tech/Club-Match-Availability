@@ -34,6 +34,7 @@ function fakeClient() {
         select() { state.operation = "select"; return query; },
         eq(column: string, value: unknown) { state.filters.push([column, value]); return query; },
         is(column: string, value: unknown) { state.filters.push([column, value]); return query; },
+        gt(column: string, value: unknown) { state.filters.push([column, value]); return query; },
         in(column: string, value: unknown) { state.filters.push([column, value]); return query; },
         gte(column: string, value: unknown) { state.filters.push([column, value]); return query; },
         lte(column: string, value: unknown) { state.filters.push([column, value]); return query; },
@@ -41,6 +42,7 @@ function fakeClient() {
         order() { return query; }, limit() { return query; },
         update() { state.operation = "update"; return query; },
         upsert() { state.operation = "upsert"; return query; },
+        insert() { state.operation = "insert"; return query; },
         maybeSingle: async () => {
           if (table === "match_parent_access") {
             const name = state.filters.find(x => x[0] === "normalised_name")?.[1];
