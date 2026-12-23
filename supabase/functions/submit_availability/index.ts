@@ -123,23 +123,26 @@ async function authenticateParent(supabase: any, parentName: string, pin: string
       .insert({ parent_name: parentName.trim(), normalised_name: normalisedName, pin_salt: salt, pin_hash: hash })
       .select("id,parent_name,pin_salt,pin_hash,failed_attempts,locked_until").single();
     if (!createError && created) {
-      const { data: clearance } = await supabase.from("match_parent_registration_name_clearances")
+      const { data: clearance, error: clearanceError } = await supabase.from("match_parent_registration_name_clearances")
         .select("id").eq("normalised_name", normalisedName)
         .gt("expires_at", new Date().toISOString()).is("consumed_at", null).maybeSingle();
+      if (clearanceError) throw new Error("Unable to verify registration clearance");
       if (clearance?.id) {
-        const { data: consumed } = await supabase.from("match_parent_registration_name_clearances")
+        const { data: consumed, error: consumeError } = await supabase.from("match_parent_registration_name_clearances")
           .update({ consumed_at: new Date().toISOString() }).eq("id", clearance.id)
           .is("consumed_at", null).select("id").maybeSingle();
-        if (consumed) {
-          await supabase.from("match_parent_access").update({ rejected_name_reviewed_at: new Date().toISOString() })
-            .eq("id", created.id);
-          created.rejected_name_reviewed_at = new Date().toISOString();
-        }
+        if (consumeError || !consumed) throw new Error("Unable to consume registration clearance");
+        const reviewedAt = new Date().toISOString();
+        const { error: reviewedError } = await supabase.from("match_parent_access")
+          .update({ rejected_name_reviewed_at: reviewedAt }).eq("id", created.id);
+        if (reviewedError) throw new Error("Unable to record registration clearance");
+        created.rejected_name_reviewed_at = reviewedAt;
       }
-      await supabase.from("match_parent_verification_history").insert({
+      const { error: historyError } = await supabase.from("match_parent_verification_history").insert({
         parent_access_id: Number(created.id), action: "registered",
         new_status: "pending", reason: "Self-registration; awaiting club verification.",
       });
+      if (historyError) throw new Error("Unable to record registration history");
       await writeSecurityAudit(supabase, "parent_account_registered", "success", "info", Number(created.id));
       await writeSecurityAudit(supabase, "parent_pin_verification", "success", "info", Number(created.id), { registration: true });
       return { ok: true, created: true, account: created };
