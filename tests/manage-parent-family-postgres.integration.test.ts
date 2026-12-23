@@ -1,4 +1,4 @@
-import { createManageParentFamilyHandler } from "../supabase/functions/manage_parent_family/index.ts";
+import { createManageParentFamilyHandler, mergeFamilySubmissions } from "../supabase/functions/manage_parent_family/index.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const secret = "local-parent-access-test-secret-at-least-32-bytes";
@@ -18,6 +18,31 @@ async function serviceRoleJwt() {
   const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(unsigned)));
   return unsigned + "." + base64Url(String.fromCharCode(...signature));
 }
+
+
+Deno.test("family merge only absorbs the joining parent's private responses, never same-name accounts", async () => {
+  const url = Deno.env.get("PARENT_ACCESS_POSTGREST_URL");
+  if (!url) throw new Error("PARENT_ACCESS_POSTGREST_URL is required");
+  const token = await serviceRoleJwt();
+  const db = createClient(url, token, { auth: { autoRefreshToken: false, persistSession: false } });
+  await mergeFamilySubmissions(db, 1001, 101);
+  const { data, error } = await db.from("match_submissions")
+    .select("id,family_id,last_updated_by_parent_id").in("id", [7001,7002]);
+  if (error) throw new Error("Unable to verify merged submission ownership: " + error.message);
+  const joiningParent = data?.find((row: any) => Number(row.id) === 7001);
+  const sameNameOtherParent = data?.find((row: any) => Number(row.id) === 7002);
+  if (Number(joiningParent?.family_id) !== 1001) {
+    throw new Error("Joining parent's own private submission was not linked to the family");
+  }
+  if (sameNameOtherParent?.family_id !== null || Number(sameNameOtherParent?.last_updated_by_parent_id) !== 303) {
+    throw new Error("A different parent with the same display name was incorrectly merged into the family");
+  }
+  const { data: foreignRows, error: foreignError } = await db.from("match_availability")
+    .select("child_name").eq("submission_id", 7002);
+  if (foreignError || foreignRows?.[0]?.child_name !== "Other Parent Child") {
+    throw new Error("Another parent's child response was moved or altered during family merge");
+  }
+});
 
 Deno.test("real PostgREST + PostgreSQL: two parent identities cannot read each other's family", async () => {
   const url = Deno.env.get("PARENT_ACCESS_POSTGREST_URL");
