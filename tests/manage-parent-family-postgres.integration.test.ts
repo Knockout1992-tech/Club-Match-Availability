@@ -1,4 +1,5 @@
 import { createManageParentFamilyHandler } from "../supabase/functions/manage_parent_family/index.ts";
+import { createClient } from "npm:@supabase/supabase-js@2";
 
 const secret = "local-parent-access-test-secret-at-least-32-bytes";
 function base64Url(value: string) {
@@ -37,6 +38,18 @@ Deno.test("real PostgREST + PostgreSQL: two parent identities cannot read each o
   });
   const rpcBody = await rpcProbe.text();
   if (!rpcProbe.ok) throw new Error("PostgREST PIN RPC probe failed (" + rpcProbe.status + "): " + rpcBody);
+  const diagnosticClient = createClient(url, token, { auth: { autoRefreshToken: false, persistSession: false } });
+  const diagnosticQuery = await diagnosticClient.from("match_parent_access")
+    .select("id,parent_name,pin_salt,pin_hash,failed_attempts,locked_until")
+    .eq("normalised_name", "parent one").maybeSingle();
+  console.log("Supabase-js lookup diagnostic:", {
+    data: diagnosticQuery.data,
+    errorType: typeof diagnosticQuery.error,
+    errorKeys: diagnosticQuery.error ? Object.getOwnPropertyNames(diagnosticQuery.error) : [],
+    errorString: String(diagnosticQuery.error),
+    errorMessage: diagnosticQuery.error?.message,
+    errorCode: diagnosticQuery.error?.code,
+  });
   const handler = createManageParentFamilyHandler(undefined, (name) => {
     if (name === "SUPABASE_URL") return url;
     if (name === "SUPABASE_SERVICE_ROLE_KEY") return token;
