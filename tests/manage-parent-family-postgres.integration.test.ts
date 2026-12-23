@@ -1,0 +1,55 @@
+import { createManageParentFamilyHandler } from "../supabase/functions/manage_parent_family/index.ts";
+
+const secret = "local-parent-access-test-secret-at-least-32-bytes";
+function base64Url(value: string) {
+  return btoa(value).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+}
+async function serviceRoleJwt() {
+  const header = base64Url(JSON.stringify({ alg: "HS256", typ: "JWT" }));
+  const payload = base64Url(JSON.stringify({
+    iss: "supabase", role: "service_role", aud: "authenticated",
+    iat: Math.floor(Date.now() / 1000), exp: Math.floor(Date.now() / 1000) + 3600,
+  }));
+  const unsigned = header + "." + payload;
+  const key = await crypto.subtle.importKey(
+    "raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"],
+  );
+  const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(unsigned)));
+  return unsigned + "." + base64Url(String.fromCharCode(...signature));
+}
+
+Deno.test("real PostgREST + PostgreSQL: two parent identities cannot read each other's family", async () => {
+  const url = Deno.env.get("PARENT_ACCESS_POSTGREST_URL");
+  if (!url) throw new Error("PARENT_ACCESS_POSTGREST_URL is required");
+  const token = await serviceRoleJwt();
+  const handler = createManageParentFamilyHandler(undefined, (name) => {
+    if (name === "SUPABASE_URL") return url;
+    if (name === "SUPABASE_SERVICE_ROLE_KEY") return token;
+    return undefined;
+  });
+  const request = (name: string, pin: string) => new Request("http://local.test", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ action: "status", parent_name: name, parent_pin: pin }),
+  });
+
+  const [one, two, wrong] = await Promise.all([
+    handler(request("Parent One", "111111")),
+    handler(request("Parent Two", "222222")),
+    handler(request("Parent One", "222222")),
+  ]);
+  const [oneBody, twoBody] = await Promise.all([one.json(), two.json()]);
+  if (one.status !== 200 || two.status !== 200) {
+    throw new Error("Real database requests failed: " + one.status + " / " + two.status);
+  }
+  if (oneBody.members.length !== 1 || oneBody.members[0].parent_name !== "Parent One") {
+    throw new Error("Parent One received another parent's family membership");
+  }
+  if (twoBody.members.length !== 1 || twoBody.members[0].parent_name !== "Parent Two") {
+    throw new Error("Parent Two received another parent's family membership");
+  }
+  if (JSON.stringify(oneBody).includes("Parent Two") || JSON.stringify(twoBody).includes("Parent One")) {
+    throw new Error("Cross-family data leaked between real database requests");
+  }
+  if (wrong.status !== 401) throw new Error("A mismatched parent/PIN pair was not rejected");
+});
