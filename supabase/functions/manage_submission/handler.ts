@@ -257,6 +257,6 @@ export async function handleRequest(
 
   } catch (error) {
     console.error("Unexpected manage_submission error:", error);
-    return response({ error: "Invalid request" }, 400);
+    return response({ error: "Unable to manage this submission" }, 500);
   }
 }
