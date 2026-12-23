@@ -27,6 +27,16 @@ Deno.test("real PostgREST + PostgreSQL: two parent identities cannot read each o
   });
   const probeBody = await probe.text();
   if (!probe.ok) throw new Error("PostgREST parent table probe failed (" + probe.status + "): " + probeBody);
+  const rpcProbe = await fetch(url + "/rpc/verify_parent_pin_attempt", {
+    method: "POST",
+    headers: { apikey: token, authorization: "Bearer " + token, "content-type": "application/json" },
+    body: JSON.stringify({
+      p_parent_access_id: 101,
+      p_supplied_hash: "0ab30096b0aaff88e02ebc3392619cc86ee6ecf846afe2356df46633e6560d19",
+    }),
+  });
+  const rpcBody = await rpcProbe.text();
+  if (!rpcProbe.ok) throw new Error("PostgREST PIN RPC probe failed (" + rpcProbe.status + "): " + rpcBody);
   const handler = createManageParentFamilyHandler(undefined, (name) => {
     if (name === "SUPABASE_URL") return url;
     if (name === "SUPABASE_SERVICE_ROLE_KEY") return token;
