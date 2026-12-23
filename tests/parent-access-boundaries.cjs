@@ -103,6 +103,10 @@ assert.match(home, /if \(clearanceError\) throw new Error\("Unable to verify reg
 assert.match(home, /if \(consumeError \|\| !consumed\) throw new Error\("Unable to consume registration clearance"\)/);
 assert.match(home, /if \(reviewedError\) throw new Error\("Unable to record registration clearance"\)/);
 assert.match(home, /if \(historyError\) throw new Error\("Unable to record registration history"\)/);
+assert.match(submit, /if \(clearanceError\) throw new Error\("Unable to verify registration clearance"\)/);
+assert.match(submit, /if \(consumeError \|\| !consumed\) throw new Error\("Unable to consume registration clearance"\)/);
+assert.match(submit, /if \(reviewedError\) throw new Error\("Unable to record registration clearance"\)/);
+assert.match(submit, /if \(historyError\) throw new Error\("Unable to record registration history"\)/);
 
  
 // Account deletion must not succeed while a calendar token or linked identity history remains.
