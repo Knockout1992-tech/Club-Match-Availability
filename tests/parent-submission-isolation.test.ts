@@ -129,3 +129,29 @@ Deno.test("an update without a valid edit lock is rejected", async () => {
   assertEquals(rpcCalled, true);
   assertEquals(response.status, 409);
 });
+
+
+Deno.test("database errors from availability updates are not exposed to parents", async () => {
+  const { db } = fakeDatabase(submissions, availability);
+  db.rpc = async () => ({
+    data: null,
+    error: { message: "relation private_internal_table does not exist; SQLSTATE 42P01" },
+  });
+  const response = await handleRequest(
+    new Request("https://test.invalid", {
+      method: "POST",
+      body: JSON.stringify({
+        action: "update",
+        edit_token: tokenA,
+        lock_token: "L".repeat(40),
+        children: [{ id: 1, availability: "unavailable" }],
+      }),
+    }),
+    { createClient: (() => db) as any, getEnv: () => "test" },
+  );
+  const payload = await response.json();
+  assertEquals(response.status, 409);
+  assertEquals(payload.error, "Unable to update your response. Please try again.");
+  assertEquals(JSON.stringify(payload).includes("private_internal_table"), false);
+  assertEquals(JSON.stringify(payload).includes("42P01"), false);
+});
