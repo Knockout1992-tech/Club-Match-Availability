@@ -22,6 +22,11 @@ Deno.test("real PostgREST + PostgreSQL: two parent identities cannot read each o
   const url = Deno.env.get("PARENT_ACCESS_POSTGREST_URL");
   if (!url) throw new Error("PARENT_ACCESS_POSTGREST_URL is required");
   const token = await serviceRoleJwt();
+  const probe = await fetch(url + "/match_parent_access?select=id&normalised_name=eq.parent%20one", {
+    headers: { apikey: token, authorization: "Bearer " + token },
+  });
+  const probeBody = await probe.text();
+  if (!probe.ok) throw new Error("PostgREST parent table probe failed (" + probe.status + "): " + probeBody);
   const handler = createManageParentFamilyHandler(undefined, (name) => {
     if (name === "SUPABASE_URL") return url;
     if (name === "SUPABASE_SERVICE_ROLE_KEY") return token;
