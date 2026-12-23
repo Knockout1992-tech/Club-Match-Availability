@@ -96,3 +96,109 @@ values
 insert into public.match_availability(id,submission_id,child_name,age_group_id,school_year,availability)
 values (8001,7001,'Child One',1,'5','yes'),(8002,7002,'Other Parent Child',1,'6','no');
 notify pgrst, 'reload schema';
+
+-- Minimal real Parent Home request-path schema. All records are disposable fixtures.
+alter table public.match_submissions
+  add column submitted_at timestamptz,
+  add column edit_lock_expires_at timestamptz,
+  add column edit_token_hash text;
+create table public.match_parent_saved_children (
+  id bigint primary key,
+  child_name text not null,
+  age_group_id bigint not null,
+  school_year text,
+  owner_parent_id bigint not null references public.match_parent_access(id),
+  family_id bigint,
+  active boolean not null default true
+);
+create table public.age_groups (
+  id bigint primary key,
+  age_group text not null,
+  display_name text not null,
+  sort_order integer not null default 1,
+  active boolean not null default true
+);
+create table public.match_fixtures (
+  id bigint primary key,
+  opposition text not null,
+  fixture_date date not null,
+  fixture_type text,
+  kick_off_time time,
+  venue text,
+  venue_address text,
+  response_deadline timestamptz,
+  status text not null,
+  public_token_encrypted text,
+  public_token_hash text
+);
+create table public.match_fixture_age_groups (
+  fixture_id bigint not null references public.match_fixtures(id),
+  age_group_id bigint not null references public.age_groups(id),
+  primary key(fixture_id,age_group_id)
+);
+create table public.seasons (
+  id bigint primary key,
+  is_current boolean not null default false
+);
+create table public.season_planner_events (
+  id bigint primary key,
+  season_id bigint not null references public.seasons(id),
+  age_group_id bigint not null references public.age_groups(id),
+  event_date date not null,
+  event_type text not null,
+  title text not null,
+  start_time time,
+  end_time time,
+  venue text,
+  match_location text,
+  opposition text,
+  notes text,
+  availability_enabled boolean not null default false
+);
+create table public.season_event_fixture_links (
+  event_id bigint primary key references public.season_planner_events(id),
+  fixture_id bigint not null references public.match_fixtures(id)
+);
+create table public.club_announcements (
+  id uuid primary key,
+  title text not null,
+  body text not null,
+  status text not null,
+  priority text,
+  pinned boolean not null default false,
+  published_at timestamptz,
+  expires_at timestamptz,
+  archived_at timestamptz
+);
+create table public.club_announcement_reads (
+  announcement_id uuid not null references public.club_announcements(id),
+  parent_access_id bigint not null references public.match_parent_access(id),
+  read_at timestamptz,
+  primary key(announcement_id,parent_access_id)
+);
+create table public.club_announcement_attachments (
+  id bigint primary key,
+  announcement_id uuid not null references public.club_announcements(id),
+  file_name text not null,
+  content_type text,
+  file_size bigint,
+  storage_path text not null,
+  created_at timestamptz not null default now()
+);
+insert into public.age_groups(id,age_group,display_name,sort_order,active)
+values (1,'U11','Under 11',1,true);
+insert into public.match_fixtures(id,opposition,fixture_date,fixture_type,status)
+values (55,'Isolated test fixture','2099-01-01','home','open');
+insert into public.match_fixture_age_groups(fixture_id,age_group_id) values (55,1);
+insert into public.match_submissions(id,fixture_id,parent_name,family_id,last_updated_by_parent_id,updated_at,submitted_at)
+values
+ (7101,55,'Parent One',null,101,'2026-01-01T00:00:00Z','2026-01-01T00:00:00Z'),
+ (7102,55,'Parent One',null,303,'2026-01-02T00:00:00Z','2026-01-02T00:00:00Z'),
+ (7103,55,'Parent Two',null,202,'2026-01-03T00:00:00Z','2026-01-03T00:00:00Z');
+insert into public.match_availability(id,submission_id,child_name,age_group_id,school_year,availability)
+values
+ (8101,7101,'Child One',1,'5','yes'),
+ (8102,7102,'Child Two Same Name',1,'6','no'),
+ (8103,7103,'Child Two',1,'6','yes');
+grant select, insert, update, delete on all tables in schema public to service_role;
+notify pgrst, 'reload schema';
