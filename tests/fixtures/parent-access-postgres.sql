@@ -224,7 +224,7 @@ values
  (7202,99,'Parent One',null,303,'2026-01-05T00:00:00Z','2026-01-05T00:00:00Z');
 insert into public.match_submissions(id,fixture_id,parent_name,family_id,last_updated_by_parent_id,updated_at,submitted_at)
 values
- (7301,99,'Parent One',1001,101,'2026-01-06T00:00:00Z','2026-01-06T00:00:00Z'),
- (7302,99,'Parent One',null,303,'2026-01-07T00:00:00Z','2026-01-07T00:00:00Z');
+ (7301,100,'Parent One',1001,101,'2026-01-06T00:00:00Z','2026-01-06T00:00:00Z'),
+ (7302,100,'Parent One',null,303,'2026-01-07T00:00:00Z','2026-01-07T00:00:00Z');
 grant select, insert, update, delete on all tables in schema public to service_role;
 notify pgrst, 'reload schema';
