@@ -44,4 +44,8 @@ assert.ok(html.includes('id="parent-push-enabled"'), "Account page must expose o
 assert.ok(app.includes('action:"save_parent_push_subscription"'), "UI must register the current device through the authenticated endpoint");
 assert.ok(app.includes('action:"set_parent_push_enabled",enabled:false'), "UI must support opt-out");
 
+assert.ok(migration.includes("parent_push_opt_in_future_announcements") && migration.includes("announcement.published_at > now()"), "Parents opting in after scheduling must still receive future announcements");
+assert.ok(migration.includes("event.event_type = 'cancelled'"), "Season Planner cancellation source must be recognised");
+assert.ok(worker.includes("isCancellation") && worker.includes("has been cancelled"), "Manual and Season Planner cancellation alerts must be dispatched");
+
 console.log("Parent push contract checks passed: PIN-authenticated ownership, saved-age-group fixture targeting, club-wide opt-in routing, deduplication, expiry, opt-out and generic payloads.");
