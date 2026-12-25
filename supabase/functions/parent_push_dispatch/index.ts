@@ -133,36 +133,40 @@ Deno.serve(async (req) => {
       let transientFailure = false;
       for (const sub of subscriptions ?? []) {
         if (!pendingSubscriptionIds.has(Number(sub.id))) continue;
+        let sendError: unknown = null;
         try {
           await webpush.sendNotification(
             { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
             JSON.stringify({ title, body, url: "/" }),
             { TTL: 86400, timeout: 10_000 },
           );
-          const checkpoint = addDeliveredSubscriptionId(delivered, Number(sub.id));
-          const { data: saved, error: checkpointError } = await client.from("parent_push_deliveries")
-            .update({ delivered_subscription_ids: checkpoint })
-            .eq("id", item.id).eq("status", "processing").select("id").maybeSingle();
-          if (checkpointError) throw checkpointError;
-          if (!saved) throw new Error("Parent push delivery lease was lost before progress could be saved");
-          delivered.splice(0, delivered.length, ...checkpoint);
         } catch (error) {
-          const statusCode = Number((error as any)?.statusCode || 0);
+          sendError = error;
+        }
+
+        if (sendError) {
+          const statusCode = Number((sendError as any)?.statusCode || 0);
           if (statusCode === 404 || statusCode === 410) {
-            await client.from("parent_push_subscriptions").update({ revoked_at: new Date().toISOString() })
+            const { error: revokeError } = await client.from("parent_push_subscriptions")
+              .update({ revoked_at: new Date().toISOString() })
               .eq("id", sub.id).eq("parent_access_id", item.recipient_parent_id);
-            const checkpoint = addDeliveredSubscriptionId(delivered, Number(sub.id));
-            const { data: saved, error: checkpointError } = await client.from("parent_push_deliveries")
-              .update({ delivered_subscription_ids: checkpoint })
-              .eq("id", item.id).eq("status", "processing").select("id").maybeSingle();
-            if (checkpointError) throw checkpointError;
-            if (!saved) throw new Error("Parent push delivery lease was lost before progress could be saved");
-            delivered.splice(0, delivered.length, ...checkpoint);
+            if (revokeError) throw revokeError;
           } else {
             transientFailure = true;
-            console.error("Parent push send failed:", statusCode, (error as Error)?.message || error);
+            console.error("Parent push send failed:", statusCode, (sendError as Error)?.message || sendError);
+            continue;
           }
         }
+
+        // Persist each completed device immediately. A worker crash later in this
+        // delivery must not cause already-accepted pushes to be sent again.
+        const checkpoint = addDeliveredSubscriptionId(delivered, Number(sub.id));
+        const { data: saved, error: checkpointError } = await client.from("parent_push_deliveries")
+          .update({ delivered_subscription_ids: checkpoint })
+          .eq("id", item.id).eq("status", "processing").select("id").maybeSingle();
+        if (checkpointError) throw checkpointError;
+        if (!saved) throw new Error("Parent push delivery lease was lost before progress could be saved");
+        delivered.splice(0, delivered.length, ...checkpoint);
       }
 
       if (transientFailure && shouldRetryParentPush(Number(item.attempts || 0) + 1)) {
