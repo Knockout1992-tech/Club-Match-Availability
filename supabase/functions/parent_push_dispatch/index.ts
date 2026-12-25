@@ -34,7 +34,10 @@ Deno.serve(async (req) => {
     if (!publicKey || !privateKey || !subject) return json({ error: "Parent push delivery is not configured" }, 503);
     webpush.setVapidDetails(subject, publicKey, privateKey);
 
-    // Supabase Edge Function workers have a hard wall-clock ceiling below 10 minutes\n    // (currently 150s on Free and 400s on paid plans). Keep this lease longer than\n    // that ceiling so recovery cannot reclaim a job from a live worker.\n    const staleBefore = new Date(Date.now() - 10 * 60_000).toISOString();
+    // Supabase Edge Function workers have a hard wall-clock ceiling below 10 minutes
+    // (currently 150s on Free and 400s on paid plans). Keep this lease longer than
+    // that ceiling so recovery cannot reclaim a job from a live worker.
+    const staleBefore = new Date(Date.now() - 10 * 60_000).toISOString();
     const { error: recoverError } = await client.from("parent_push_deliveries")
       .update({ status: "pending", processing_started_at: null })
       .eq("status", "processing").lt("processing_started_at", staleBefore);
@@ -136,13 +139,25 @@ Deno.serve(async (req) => {
             JSON.stringify({ title, body, url: "/" }),
             { TTL: 86400, timeout: 10_000 },
           );
-          const checkpoint = addDeliveredSubscriptionId(delivered, Number(sub.id));\n          const { data: saved, error: checkpointError } = await client.from("parent_push_deliveries")\n            .update({ delivered_subscription_ids: checkpoint })\n            .eq("id", item.id).eq("status", "processing").select("id").maybeSingle();\n          if (checkpointError) throw checkpointError;\n          if (!saved) throw new Error("Parent push delivery lease was lost before progress could be saved");\n          delivered.splice(0, delivered.length, ...checkpoint);
+          const checkpoint = addDeliveredSubscriptionId(delivered, Number(sub.id));
+          const { data: saved, error: checkpointError } = await client.from("parent_push_deliveries")
+            .update({ delivered_subscription_ids: checkpoint })
+            .eq("id", item.id).eq("status", "processing").select("id").maybeSingle();
+          if (checkpointError) throw checkpointError;
+          if (!saved) throw new Error("Parent push delivery lease was lost before progress could be saved");
+          delivered.splice(0, delivered.length, ...checkpoint);
         } catch (error) {
           const statusCode = Number((error as any)?.statusCode || 0);
           if (statusCode === 404 || statusCode === 410) {
             await client.from("parent_push_subscriptions").update({ revoked_at: new Date().toISOString() })
               .eq("id", sub.id).eq("parent_access_id", item.recipient_parent_id);
-            const checkpoint = addDeliveredSubscriptionId(delivered, Number(sub.id));\n            const { data: saved, error: checkpointError } = await client.from("parent_push_deliveries")\n              .update({ delivered_subscription_ids: checkpoint })\n              .eq("id", item.id).eq("status", "processing").select("id").maybeSingle();\n            if (checkpointError) throw checkpointError;\n            if (!saved) throw new Error("Parent push delivery lease was lost before progress could be saved");\n            delivered.splice(0, delivered.length, ...checkpoint);
+            const checkpoint = addDeliveredSubscriptionId(delivered, Number(sub.id));
+            const { data: saved, error: checkpointError } = await client.from("parent_push_deliveries")
+              .update({ delivered_subscription_ids: checkpoint })
+              .eq("id", item.id).eq("status", "processing").select("id").maybeSingle();
+            if (checkpointError) throw checkpointError;
+            if (!saved) throw new Error("Parent push delivery lease was lost before progress could be saved");
+            delivered.splice(0, delivered.length, ...checkpoint);
           } else {
             transientFailure = true;
             console.error("Parent push send failed:", statusCode, (error as Error)?.message || error);
