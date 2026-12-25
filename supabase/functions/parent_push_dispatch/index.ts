@@ -33,6 +33,12 @@ Deno.serve(async (req) => {
     if (!publicKey || !privateKey || !subject) return json({ error: "Parent push delivery is not configured" }, 503);
     webpush.setVapidDetails(subject, publicKey, privateKey);
 
+    const staleBefore = new Date(Date.now() - 10 * 60_000).toISOString();
+    const { error: recoverError } = await client.from("parent_push_deliveries")
+      .update({ status: "pending", processing_started_at: null })
+      .eq("status", "processing").lt("processing_started_at", staleBefore);
+    if (recoverError) throw recoverError;
+
     const { data: due, error: dueError } = await client.from("parent_push_deliveries")
       .select("id,event_key,source_type,source_id,recipient_parent_id,attempts,delivered_subscription_ids")
       .eq("status", "pending").lte("available_at", new Date().toISOString())
@@ -42,13 +48,13 @@ Deno.serve(async (req) => {
     let sent = 0, skipped = 0, retried = 0, failed = 0;
     for (const item of due ?? []) {
       const { data: claimed, error: claimError } = await client.from("parent_push_deliveries")
-        .update({ status: "processing", attempts: Number(item.attempts || 0) + 1 })
+        .update({ status: "processing", processing_started_at: new Date().toISOString(), attempts: Number(item.attempts || 0) + 1 })
         .eq("id", item.id).eq("status", "pending").select("id").maybeSingle();
       if (claimError) throw claimError;
       if (!claimed) continue;
 
       const finish = async (status: string, extra: Record<string, unknown> = {}) => {
-        const { error } = await client.from("parent_push_deliveries").update({ status, ...extra }).eq("id", item.id);
+        const { error } = await client.from("parent_push_deliveries").update({ status, processing_started_at: null, ...extra }).eq("id", item.id);
         if (error) throw error;
       };
 
