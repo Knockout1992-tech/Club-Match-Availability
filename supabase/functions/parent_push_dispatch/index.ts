@@ -1,0 +1,193 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+import webpush from "npm:web-push@3.6.7";
+import { addDeliveredSubscriptionId, getUndeliveredSubscriptionIds, shouldRetryParentPush, shouldSendParentPush } from "./dispatch_rules.ts";
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const json = (value: unknown, status = 200) =>
+  new Response(JSON.stringify(value), { status, headers: { ...cors, "Content-Type": "application/json" } });
+
+function db() {
+  const url = Deno.env.get("SUPABASE_URL");
+  const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!url || !key) throw new Error("Supabase service configuration is missing");
+  return { client: createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } }), key };
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+
+  try {
+    const { client, key } = db();
+    // Platform JWT verification remains enabled; also require the project service key
+    // so this worker cannot be called with a public/anonymous credential.
+    const bearer = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+    if (!bearer || bearer !== key) return json({ error: "Access denied" }, 401);
+
+    const publicKey = Deno.env.get("PARENT_PUSH_VAPID_PUBLIC_KEY") || "";
+    const privateKey = Deno.env.get("PARENT_PUSH_VAPID_PRIVATE_KEY") || "";
+    const subject = Deno.env.get("PARENT_PUSH_VAPID_SUBJECT") || "";
+    if (!publicKey || !privateKey || !subject) return json({ error: "Parent push delivery is not configured" }, 503);
+    webpush.setVapidDetails(subject, publicKey, privateKey);
+
+    // Supabase Edge Function workers have a hard wall-clock ceiling below 10 minutes
+    // (currently 150s on Free and 400s on paid plans). Keep this lease longer than
+    // that ceiling so recovery cannot reclaim a job from a live worker.
+    const staleBefore = new Date(Date.now() - 10 * 60_000).toISOString();
+    const { error: recoverError } = await client.from("parent_push_deliveries")
+      .update({ status: "pending", processing_started_at: null })
+      .eq("status", "processing").lt("processing_started_at", staleBefore);
+    if (recoverError) throw recoverError;
+
+    const { data: due, error: dueError } = await client.from("parent_push_deliveries")
+      .select("id,event_key,source_type,source_id,recipient_parent_id,attempts,delivered_subscription_ids")
+      .eq("status", "pending").lte("available_at", new Date().toISOString())
+      .order("available_at", { ascending: true }).limit(50);
+    if (dueError) throw dueError;
+
+    let sent = 0, skipped = 0, retried = 0, failed = 0;
+    for (const item of due ?? []) {
+      const { data: claimed, error: claimError } = await client.from("parent_push_deliveries")
+        .update({ status: "processing", processing_started_at: new Date().toISOString(), attempts: Number(item.attempts || 0) + 1 })
+        .eq("id", item.id).eq("status", "pending").select("id").maybeSingle();
+      if (claimError) throw claimError;
+      if (!claimed) continue;
+
+      const finish = async (status: string, extra: Record<string, unknown> = {}) => {
+        const { error } = await client.from("parent_push_deliveries").update({ status, processing_started_at: null, ...extra }).eq("id", item.id);
+        if (error) throw error;
+      };
+
+      const { data: preference, error: preferenceError } = await client.from("parent_push_preferences")
+        .select("enabled").eq("parent_access_id", item.recipient_parent_id).maybeSingle();
+      if (preferenceError) throw preferenceError;
+
+      let title = "Club update";
+      let body = "There is a new update in the Club Portal.";
+      if (item.source_type === "fixture") {
+        const { data: fixture, error } = await client.from("match_fixtures")
+          .select("id,status").eq("id", item.source_id).maybeSingle();
+        if (error) throw error;
+        let isCancellation = fixture?.status === "cancelled";
+        if (fixture?.status === "closed") {
+          const { data: links, error: linksError } = await client.from("season_event_fixture_links")
+            .select("event_id").eq("fixture_id", fixture.id);
+          if (linksError) throw linksError;
+          const eventIds = (links ?? []).map((link: any) => link.event_id);
+          if (eventIds.length) {
+            const { data: cancellations, error: cancellationError } = await client.from("season_planner_events")
+              .select("id").in("id", eventIds).eq("event_type", "cancelled").limit(1);
+            if (cancellationError) throw cancellationError;
+            isCancellation = (cancellations ?? []).length > 0;
+          }
+        }
+        if (!fixture || (fixture.status !== "open" && !isCancellation)) {
+          await finish("cancelled");
+          skipped++;
+          continue;
+        }
+        title = "Fixture update";
+        body = isCancellation
+          ? "A fixture affecting your saved age group has been cancelled. Open the Club Portal for details."
+          : "A fixture affecting your saved age group has been updated. Open the Club Portal for details.";
+      } else {
+        const { data: announcement, error } = await client.from("club_announcements")
+          .select("id,status,published_at,expires_at").eq("id", item.source_id).maybeSingle();
+        if (error) throw error;
+        const now = Date.now();
+        if (!announcement || announcement.status !== "published" ||
+            !announcement.published_at || new Date(announcement.published_at).getTime() > now ||
+            (announcement.expires_at && new Date(announcement.expires_at).getTime() <= now)) {
+          await finish("cancelled");
+          skipped++;
+          continue;
+        }
+        title = "Club communication";
+        body = "A new club communication is available. Open the Club Portal to read it.";
+      }
+
+      const { data: subscriptions, error: subscriptionError } = await client.from("parent_push_subscriptions")
+        .select("id,endpoint,p256dh,auth").eq("parent_access_id", item.recipient_parent_id).is("revoked_at", null);
+      if (subscriptionError) throw subscriptionError;
+      if (!shouldSendParentPush(
+        preference?.enabled === true,
+        true,
+        subscriptions?.length ?? 0,
+      )) {
+        // Device availability is separate from the parent's account-level opt-in.
+        await finish("cancelled");
+        skipped++;
+        continue;
+      }
+
+      const alreadyDelivered = new Set<number>((item.delivered_subscription_ids ?? []).map(Number));
+      const delivered = [...alreadyDelivered];
+      const pendingSubscriptionIds = new Set(getUndeliveredSubscriptionIds(
+        (subscriptions ?? []).map((sub: any) => Number(sub.id)),
+        alreadyDelivered,
+      ));
+      let transientFailure = false;
+      for (const sub of subscriptions ?? []) {
+        if (!pendingSubscriptionIds.has(Number(sub.id))) continue;
+        let sendError: unknown = null;
+        try {
+          await webpush.sendNotification(
+            { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
+            JSON.stringify({ title, body, url: "/" }),
+            { TTL: 86400, timeout: 10_000 },
+          );
+        } catch (error) {
+          sendError = error;
+        }
+
+        if (sendError) {
+          const statusCode = Number((sendError as any)?.statusCode || 0);
+          if (statusCode === 404 || statusCode === 410) {
+            const { error: revokeError } = await client.from("parent_push_subscriptions")
+              .update({ revoked_at: new Date().toISOString() })
+              .eq("id", sub.id).eq("parent_access_id", item.recipient_parent_id);
+            if (revokeError) throw revokeError;
+          } else {
+            transientFailure = true;
+            console.error("Parent push send failed:", statusCode, (sendError as Error)?.message || sendError);
+            continue;
+          }
+        }
+
+        // Persist each completed device immediately. A worker crash later in this
+        // delivery must not cause already-accepted pushes to be sent again.
+        const checkpoint = addDeliveredSubscriptionId(delivered, Number(sub.id));
+        const { data: saved, error: checkpointError } = await client.from("parent_push_deliveries")
+          .update({ delivered_subscription_ids: checkpoint })
+          .eq("id", item.id).eq("status", "processing").select("id").maybeSingle();
+        if (checkpointError) throw checkpointError;
+        if (!saved) throw new Error("Parent push delivery lease was lost before progress could be saved");
+        delivered.splice(0, delivered.length, ...checkpoint);
+      }
+
+      if (transientFailure && shouldRetryParentPush(Number(item.attempts || 0) + 1)) {
+        const delayMinutes = Math.min(60, 2 ** (Number(item.attempts || 0) + 1));
+        await finish("pending", {
+          delivered_subscription_ids: delivered,
+          available_at: new Date(Date.now() + delayMinutes * 60_000).toISOString(),
+        });
+        retried++;
+      } else if (transientFailure) {
+        await finish("failed", { delivered_subscription_ids: delivered, last_error: "Maximum delivery attempts reached" });
+        failed++;
+      } else {
+        await finish("sent", { delivered_subscription_ids: delivered, sent_at: new Date().toISOString(), last_error: null });
+        sent++;
+      }
+    }
+
+    return json({ success: true, processed: (due ?? []).length, sent, skipped, retried, failed });
+  } catch (error) {
+    console.error("parent_push_dispatch error:", error);
+    return json({ error: "Unable to process parent push notifications" }, 500);
+  }
+});

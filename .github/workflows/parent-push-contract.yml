@@ -1,0 +1,81 @@
+name: Parent push notification contract
+
+on:
+  pull_request:
+    paths:
+      - "app.js"
+      - "index.html"
+      - "style.css"
+      - "sw.js"
+      - "supabase/functions/parent_home/**"
+      - "supabase/functions/parent_push_dispatch/**"
+      - "supabase/migrations/*parent_portal_push_notifications.sql"
+      - "tests/parent-push-contract.cjs"
+      - "tests/parent-push-database.sql"
+      - "tests/parent-push-endpoint.test.ts"
+      - "tests/parent-push-dispatch.test.ts"
+      - ".github/workflows/parent-push-contract.yml"
+  push:
+    branches:
+      - main
+      - "feature/parent-push-notifications"
+    paths:
+      - "app.js"
+      - "index.html"
+      - "style.css"
+      - "sw.js"
+      - "supabase/functions/parent_home/**"
+      - "supabase/functions/parent_push_dispatch/**"
+      - "supabase/migrations/*parent_portal_push_notifications.sql"
+      - "tests/parent-push-contract.cjs"
+      - "tests/parent-push-database.sql"
+      - "tests/parent-push-endpoint.test.ts"
+      - "tests/parent-push-dispatch.test.ts"
+      - ".github/workflows/parent-push-contract.yml"
+
+jobs:
+  parent-push-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Run parent push contract checks
+        run: node tests/parent-push-contract.cjs
+      - name: Test trusted push endpoint validation
+        run: deno test tests/parent-push-endpoint.test.ts
+      - name: Test parent push dispatch rules
+        run: deno test tests/parent-push-dispatch.test.ts
+
+  parent-push-database:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Build disposable parent access schema
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/parent-access-postgres.sql
+      - name: Apply parent push migration to disposable database
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261225090000_parent_portal_push_notifications.sql
+      - name: Verify fixture, announcement, deduplication and device re-registration routing
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/parent-push-database.sql

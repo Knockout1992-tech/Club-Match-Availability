@@ -1527,3 +1527,13 @@ body.modal-open{overflow:hidden}
 .communication-section.is-previous>.communication-section-heading{border-top:1px solid #e7eae7;background:#fafbfa}
 .communication-section .communication-empty{margin:0 0 10px;padding:14px;border-radius:9px;background:#f7f9f7;color:#718071;font-size:12px;text-align:center}
 @media(max-width:520px){.communication-section-heading{padding:12px}.communication-section-list{padding:0 7px 2px}}
+
+
+/* Parent Portal push preferences */
+.parent-push-card{display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+.parent-push-card h2{margin:0 0 6px}
+.parent-push-card p{margin:0}
+.parent-push-toggle{display:flex;align-items:center;gap:10px;min-height:42px;color:#303b35;font-size:13px;font-weight:800;cursor:pointer}
+.parent-push-toggle input{width:20px;height:20px;accent-color:#315f40}
+#parent-push-status{margin:0;color:#66736a;font-size:11px;line-height:1.5}
+#parent-push-status.is-error{color:#a52a24}

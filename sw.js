@@ -1,4 +1,4 @@
-const CACHE_NAME = "rhrfc-parent-portal-shell-v6";
+const CACHE_NAME = "rhrfc-parent-portal-shell-v7";
 const APP_SHELL = [
   "/",
   "/manifest.webmanifest",
@@ -48,5 +48,37 @@ self.addEventListener("fetch", event => {
       }
       return new Response("Offline", { status: 503 });
     }
+  })());
+});
+
+
+self.addEventListener("push", event => {
+  let payload = {};
+  try { payload = event.data ? event.data.json() : {}; } catch (_) {}
+  const title = typeof payload.title === "string" ? payload.title : "Club update";
+  const body = typeof payload.body === "string" ? payload.body : "There is a new update in the Club Portal.";
+  event.waitUntil(self.registration.showNotification(title, {
+    body,
+    icon: "/club-check-in/icons/icon-192.png",
+    badge: "/club-check-in/icons/icon-192.png",
+    tag: typeof payload.tag === "string" ? payload.tag : "rhrfc-parent-update",
+    data: { url: "/" },
+    renotify: false,
+  }));
+});
+
+self.addEventListener("notificationclick", event => {
+  event.notification.close();
+  event.waitUntil((async () => {
+    const target = new URL("/", self.location.origin).href;
+    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const client of windows) {
+      if ("focus" in client) {
+        await client.focus();
+        if ("navigate" in client) await client.navigate(target);
+        return;
+      }
+    }
+    if (self.clients.openWindow) await self.clients.openWindow(target);
   })());
 });

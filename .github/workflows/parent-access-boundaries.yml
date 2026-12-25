@@ -73,6 +73,8 @@ jobs:
         run: node --check app.js
       - name: Check parent access boundaries
         run: node tests/parent-access-boundaries.cjs
+      - name: Check parent push notification contract
+        run: node tests/parent-push-contract.cjs
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
