@@ -17,6 +17,8 @@ const saveAt = home.indexOf('body?.action === "save_parent_push_subscription"');
 assert.ok(authAt >= 0 && statusAt > authAt, "Push status must be behind existing parent name/PIN authentication");
 assert.ok(saveAt > authAt, "Device registration must be behind existing parent name/PIN authentication");
 assert.ok(home.includes("Number(existing.parent_access_id) !== parentAccountId"), "A subscription owned by another parent must not be reassigned");
+assert.ok(home.includes("isAllowedParentPushEndpoint(parsedEndpoint)"), "Subscription endpoints must be restricted to trusted push services");
+assert.ok(!home.includes("parent_access_id: parentAccountId, enabled: false, updated_at: new Date().toISOString()"), "Removing the last device must not silently change the account opt-in");
 assert.ok(home.includes("parent_access_id: parentAccountId"), "Subscription ownership must be server-derived");
 assert.ok(home.includes('body?.action === "set_parent_push_enabled"'), "Parent needs a simple account-level opt-out");
 
@@ -35,6 +37,7 @@ assert.ok(worker.includes('announcement.status !== "published"'), "Archived or u
 assert.ok(worker.includes("expires_at"), "Expired communications must not be sent");
 assert.ok(worker.includes("delivered_subscription_ids"), "Retries must not duplicate successful device deliveries");
 assert.ok(worker.includes("PARENT_PUSH_VAPID_PRIVATE_KEY"), "VAPID private key must remain server-side");
+assert.ok(!worker.includes("parent_push_preferences").includes("update({ enabled: false"), "No-device dispatch must not silently opt the parent out");
 assert.ok(!worker.includes("child_name") && !worker.includes("parent_name"), "Push payloads must not contain child or parent names");
 assert.ok(worker.includes("Fixture update") && worker.includes("Club communication"), "Only the agreed parent notification types are dispatched");
 
@@ -45,6 +48,7 @@ assert.ok(app.includes('action:"save_parent_push_subscription"'), "UI must regis
 assert.ok(app.includes('action:"set_parent_push_enabled",enabled:false'), "UI must support opt-out");
 
 assert.ok(migration.includes("parent_push_opt_in_future_announcements") && migration.includes("announcement.published_at > now()"), "Parents opting in after scheduling must still receive future announcements");
+assert.ok(migration.includes("parent_push_subscription_saved") && migration.includes("on conflict (event_key, recipient_parent_id) do update"), "Device registration must re-queue eligible future announcements idempotently");
 assert.ok(migration.includes("event.event_type = 'cancelled'"), "Season Planner cancellation source must be recognised");
 assert.ok(worker.includes("isCancellation") && worker.includes("has been cancelled"), "Manual and Season Planner cancellation alerts must be dispatched");
 
