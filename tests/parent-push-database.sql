@@ -43,7 +43,7 @@ begin
   if (select count(*) from public.parent_push_deliveries where source_type='announcement' and source_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa') <> 3 then
     raise exception 'Future club announcement was not queued for all opted-in parents with devices';
   end if;
-end $;
+end $$;
 
 -- Editing a published post or moving its scheduled time must not create a new event.
 update public.club_announcements
@@ -61,7 +61,7 @@ begin
   ) then
     raise exception 'Pending announcement delivery did not follow the updated scheduled time';
   end if;
-end $;
+end $$;
 
 -- Parent 303 loses their only device but remains opted in.
 update public.parent_push_subscriptions set revoked_at=now() where parent_access_id=303;
