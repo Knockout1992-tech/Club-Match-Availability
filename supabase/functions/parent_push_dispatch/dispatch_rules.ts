@@ -14,6 +14,13 @@ export function getUndeliveredSubscriptionIds(
   return subscriptionIds.map(Number).filter((id) => !delivered.has(id));
 }
 
+export function addDeliveredSubscriptionId(
+  deliveredSubscriptionIds: Iterable<number>,
+  subscriptionId: number,
+): number[] {
+  return [...new Set([...Array.from(deliveredSubscriptionIds, Number), Number(subscriptionId)])];
+}
+
 export function shouldRetryParentPush(attemptNumber: number, maximumAttempts = 5): boolean {
   return Number.isInteger(attemptNumber) && attemptNumber > 0 && attemptNumber < maximumAttempts;
 }
