@@ -12,6 +12,7 @@ on:
       - "supabase/migrations/*parent_portal_push_notifications.sql"
       - "tests/parent-push-contract.cjs"
       - ".github/workflows/parent-push-contract.yml"
+      - "tests/parent-push-database.sql"
   push:
     branches:
       - main
@@ -37,3 +38,32 @@ jobs:
           node-version: "22"
       - name: Run parent push contract checks
         run: node tests/parent-push-contract.cjs
+
+  parent-push-database:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Build disposable parent access schema
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/parent-access-postgres.sql
+      - name: Apply parent push migration to disposable database
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261225090000_parent_portal_push_notifications.sql
+      - name: Verify fixture, announcement, deduplication and device re-registration routing
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/parent-push-database.sql
