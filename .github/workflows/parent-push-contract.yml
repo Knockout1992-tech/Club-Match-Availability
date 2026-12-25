@@ -52,6 +52,10 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
+      - name: Check Season Planner editor JavaScript
+        run: node --check club-check-in/js/season-planner.js
+      - name: Check Club Communications editor JavaScript
+        run: node --check club-check-in/js/club-communications.js
       - name: Run parent push contract checks
         run: node tests/parent-push-contract.cjs
       - name: Test trusted push endpoint validation
