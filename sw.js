@@ -57,7 +57,7 @@ self.addEventListener("push", event => {
   try { payload = event.data ? event.data.json() : {}; } catch (_) {}
   const title = typeof payload.title === "string" ? payload.title : "Club update";
   const body = typeof payload.body === "string" ? payload.body : "There is a new update in the Club Portal.";
-  const notificationUrl = typeof payload.url === "string" ? payload.url : "./";
+  const notificationUrl = typeof payload.url === "string" ? payload.url : "/club-check-in/";
   event.waitUntil(self.registration.showNotification(title, {
     body,
     icon: "/club-check-in/icons/icon-192.png",
@@ -72,7 +72,7 @@ self.addEventListener("notificationclick", event => {
   event.notification.close();
   event.waitUntil((async () => {
     const scopeUrl = new URL(self.registration.scope);
-    let target = new URL(event.notification.data?.url || "./", scopeUrl);
+    let target = new URL(event.notification.data?.url || "/club-check-in/", scopeUrl);
     // Notification destinations must remain inside this app's service-worker scope.
     if (target.origin !== scopeUrl.origin || !target.pathname.startsWith(scopeUrl.pathname)) {
       target = new URL("./", scopeUrl);
