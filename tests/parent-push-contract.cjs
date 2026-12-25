@@ -51,6 +51,7 @@ assert.ok(app.includes('action:"set_parent_push_enabled",enabled:false'), "UI mu
 
 assert.ok(migration.includes("parent_push_opt_in_future_announcements") && migration.includes("announcement.published_at > now()"), "Parents opting in after scheduling must still receive future announcements");
 assert.ok(migration.includes("parent_push_subscription_saved") && migration.includes("on conflict (event_key, recipient_parent_id) do update"), "Device registration must re-queue eligible future announcements idempotently");
+assert.ok(migration.includes("v_event_key := 'announcement:' || new.id::text;") && migration.includes("already-published announcement must never create a second push"), "Editing an already-published announcement must not create a second push");
 assert.ok(migration.includes("event.event_type = 'cancelled'"), "Season Planner cancellation source must be recognised");
 assert.ok(worker.includes("isCancellation") && worker.includes("has been cancelled"), "Manual and Season Planner cancellation alerts must be dispatched");
 
