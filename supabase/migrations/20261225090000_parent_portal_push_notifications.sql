@@ -29,6 +29,7 @@ create table if not exists public.parent_push_deliveries (
   available_at timestamptz not null default now(),
   status text not null default 'pending' check (status in ('pending','processing','sent','failed','cancelled')),
   attempts integer not null default 0,
+  delivered_subscription_ids jsonb not null default '[]'::jsonb,
   last_error text,
   created_at timestamptz not null default now(),
   sent_at timestamptz,
