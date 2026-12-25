@@ -62,7 +62,7 @@ assert.ok(editorMigration.includes("drop trigger if exists trg_parent_push_fixtu
     editorMigration.includes("drop trigger if exists trg_parent_push_fixture_group_added"),
     "Fixture edits and age-group changes must not auto-notify parents");
 assert.ok(editorMigration.includes("enqueue_parent_fixture_push_update") &&
-    editorMigration.includes("p_event_key like 'fixture-update:%'"),
+    editorMigration.includes("p_event_key not like 'fixture-update:%'"),
     "Fixture update notifications must use a unique editor-requested event key");
 const planner = read("club-check-in/js/season-planner.js");
 const communications = read("club-check-in/js/club-communications.js");
