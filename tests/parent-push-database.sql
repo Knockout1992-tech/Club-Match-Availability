@@ -38,7 +38,7 @@ end $$;
 -- A future announcement is queued for all opted-in parents with a device.
 insert into public.club_announcements(id,title,body,status,published_at,expires_at)
 values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','Future','Do not include in push','published',now()+interval '1 hour',now()+interval '2 hours');
-do $
+do $$
 begin
   if (select count(*) from public.parent_push_deliveries where source_type='announcement' and source_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa') <> 3 then
     raise exception 'Future club announcement was not queued for all opted-in parents with devices';
@@ -49,7 +49,7 @@ end $;
 update public.club_announcements
 set body='Edited content', published_at=now()+interval '3 hours'
 where id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
-do $
+do $$
 begin
   if (select count(*) from public.parent_push_deliveries where source_type='announcement' and source_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa') <> 3 then
     raise exception 'Editing an already-published announcement created duplicate deliveries';
