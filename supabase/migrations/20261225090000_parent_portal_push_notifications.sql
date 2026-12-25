@@ -171,7 +171,41 @@ revoke all on function public.parent_push_fixture_group_added() from public, ano
 revoke all on function public.parent_push_announcement_published() from public, anon, authenticated;
 
 
--- Queue future-scheduled announcements for parents who opt in after scheduling.
+-- Re-queue future announcements when an opted-in parent registers or renews a device.
+-- This is idempotent and only reopens a previously cancelled future delivery.
+create or replace function public.parent_push_queue_future_announcements(p_parent_access_id bigint)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if not exists (
+    select 1 from public.parent_push_preferences pref
+    where pref.parent_access_id = p_parent_access_id and pref.enabled = true
+  ) or not exists (
+    select 1 from public.parent_push_subscriptions sub
+    where sub.parent_access_id = p_parent_access_id and sub.revoked_at is null
+  ) then
+    return;
+  end if;
+
+  insert into public.parent_push_deliveries(event_key, source_type, source_id, recipient_parent_id, available_at)
+  select 'announcement:' || announcement.id::text || ':' || md5(announcement.published_at::text),
+         'announcement', announcement.id::text, p_parent_access_id, announcement.published_at
+  from public.club_announcements announcement
+  where announcement.status = 'published'
+    and announcement.published_at > now()
+    and (announcement.expires_at is null or announcement.expires_at > announcement.published_at)
+  on conflict (event_key, recipient_parent_id) do update
+    set status = 'pending',
+        available_at = excluded.available_at,
+        processing_started_at = null,
+        last_error = null
+    where parent_push_deliveries.status = 'cancelled';
+end;
+$$;
+
 create or replace function public.parent_push_opt_in_future_announcements()
 returns trigger
 language plpgsql
@@ -180,14 +214,21 @@ set search_path = ''
 as $$
 begin
   if new.enabled is not true or (tg_op = 'UPDATE' and old.enabled is true) then return new; end if;
-  insert into public.parent_push_deliveries(event_key, source_type, source_id, recipient_parent_id, available_at)
-  select 'announcement:' || announcement.id::text || ':' || md5(announcement.published_at::text),
-         'announcement', announcement.id::text, new.parent_access_id, announcement.published_at
-  from public.club_announcements announcement
-  where announcement.status = 'published'
-    and announcement.published_at > now()
-    and (announcement.expires_at is null or announcement.expires_at > announcement.published_at)
-  on conflict (event_key, recipient_parent_id) do nothing;
+  perform public.parent_push_queue_future_announcements(new.parent_access_id);
+  return new;
+end;
+$$;
+
+create or replace function public.parent_push_subscription_saved()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if new.revoked_at is null then
+    perform public.parent_push_queue_future_announcements(new.parent_access_id);
+  end if;
   return new;
 end;
 $$;
@@ -197,4 +238,11 @@ create trigger trg_parent_push_opt_in_future_announcements
 after insert or update of enabled on public.parent_push_preferences
 for each row execute function public.parent_push_opt_in_future_announcements();
 
+drop trigger if exists trg_parent_push_subscription_saved on public.parent_push_subscriptions;
+create trigger trg_parent_push_subscription_saved
+after insert or update of revoked_at on public.parent_push_subscriptions
+for each row execute function public.parent_push_subscription_saved();
+
+revoke all on function public.parent_push_queue_future_announcements(bigint) from public, anon, authenticated;
 revoke all on function public.parent_push_opt_in_future_announcements() from public, anon, authenticated;
+revoke all on function public.parent_push_subscription_saved() from public, anon, authenticated;
