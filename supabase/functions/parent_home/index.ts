@@ -612,9 +612,6 @@ export function createParentHomeHandler(createClientFactory: typeof createClient
         revoked_at: new Date().toISOString(),
       }).eq("parent_access_id", parentAccountId).eq("endpoint", endpoint).is("revoked_at", null);
       if (revokeError) return response({ error: "Unable to remove this device" }, 500);
-      const { count, error: countError } = await supabase.from("parent_push_subscriptions")
-        .select("id", { count: "exact", head: true }).eq("parent_access_id", parentAccountId).is("revoked_at", null);
-      if (countError) return response({ error: "Unable to verify device settings" }, 500);
       return response({ success: true });
     }
 
