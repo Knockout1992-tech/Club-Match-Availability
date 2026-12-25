@@ -58,10 +58,7 @@ begin
   select * into v_fixture from public.match_fixtures where id = p_fixture_id and status = 'open';
   if not found then return; end if;
 
-  v_event_key := 'fixture:' || v_fixture.id::text || ':' || md5(concat_ws('|',
-    v_fixture.opposition, v_fixture.fixture_date::text, v_fixture.fixture_type,
-    coalesce(v_fixture.kick_off_time::text,''), coalesce(v_fixture.venue,''),
-    coalesce(v_fixture.response_deadline::text,''), v_fixture.status));
+  v_event_key := 'fixture:' || v_fixture.id::text || ':' || md5(to_jsonb(v_fixture)::text);
 
   insert into public.parent_push_deliveries(event_key, source_type, source_id, recipient_parent_id)
   select distinct v_event_key, 'fixture', v_fixture.id::text, eligible.parent_id
