@@ -11,7 +11,7 @@
 ## Implementation
 
 - `parent_push_preferences`: account-level opt-in.
-- `parent_push_subscriptions`: per-device Web Push endpoint and encryption keys, owned by the authenticated parent.
+- `parent_push_subscriptions`: per-device Web Push endpoint and encryption keys, owned by the authenticated parent. Registration accepts only HTTPS endpoints from supported browser push services; device availability does not silently change the account-level opt-in.
 - `parent_push_deliveries`: durable outbox, deduplicated by event key and parent.
 - Fixture triggers enqueue after fixture creation/update and after age-group links are inserted. This covers both manual fixture publication and Season Planner synchronisation, where fixture rows and age-group links are written separately.
 - Announcement triggers enqueue newly published announcements, including future-scheduled announcements at their `published_at` time. Editing an already-published announcement does not create another notification; archiving and expiry prevent delivery.
