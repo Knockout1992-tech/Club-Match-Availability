@@ -55,7 +55,15 @@ declare
   v_fixture public.match_fixtures%rowtype;
   v_event_key text;
 begin
-  select * into v_fixture from public.match_fixtures where id = p_fixture_id and status = 'open';
+  select * into v_fixture from public.match_fixtures where id = p_fixture_id;
+  if not found then return; end if;
+  if v_fixture.status not in ('open','cancelled') and not (
+    v_fixture.status = 'closed' and exists (
+      select 1 from public.season_event_fixture_links link
+      join public.season_planner_events event on event.id = link.event_id
+      where link.fixture_id = p_fixture_id and event.event_type = 'cancelled'
+    )
+  ) then return; end if;
   if not found then return; end if;
 
   v_event_key := 'fixture:' || v_fixture.id::text || ':' || md5(to_jsonb(v_fixture)::text);
@@ -90,7 +98,13 @@ as $$
 declare
   group_row record;
 begin
-  if new.status <> 'open' then return new; end if;
+  if new.status not in ('open','cancelled') and not (
+    new.status = 'closed' and exists (
+      select 1 from public.season_event_fixture_links link
+      join public.season_planner_events event on event.id = link.event_id
+      where link.fixture_id = new.id and event.event_type = 'cancelled'
+    )
+  ) then return new; end if;
   for group_row in
     select age_group_id from public.match_fixture_age_groups where fixture_id = new.id
   loop
@@ -156,3 +170,32 @@ revoke all on function public.enqueue_parent_fixture_push(bigint,bigint) from pu
 revoke all on function public.parent_push_fixture_changed() from public, anon, authenticated;
 revoke all on function public.parent_push_fixture_group_added() from public, anon, authenticated;
 revoke all on function public.parent_push_announcement_published() from public, anon, authenticated;
+
+
+-- Queue future-scheduled announcements for parents who opt in after scheduling.
+create or replace function public.parent_push_opt_in_future_announcements()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if new.enabled is not true or (tg_op = 'UPDATE' and old.enabled is true) then return new; end if;
+  insert into public.parent_push_deliveries(event_key, source_type, source_id, recipient_parent_id, available_at)
+  select 'announcement:' || announcement.id::text || ':' || md5(announcement.published_at::text),
+         'announcement', announcement.id::text, new.parent_access_id, announcement.published_at
+  from public.club_announcements announcement
+  where announcement.status = 'published'
+    and announcement.published_at > now()
+    and (announcement.expires_at is null or announcement.expires_at > announcement.published_at)
+  on conflict (event_key, recipient_parent_id) do nothing;
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_parent_push_opt_in_future_announcements on public.parent_push_preferences;
+create trigger trg_parent_push_opt_in_future_announcements
+after insert or update of enabled on public.parent_push_preferences
+for each row execute function public.parent_push_opt_in_future_announcements();
+
+revoke all on function public.parent_push_opt_in_future_announcements() from public, anon, authenticated;
