@@ -1,0 +1,47 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const root = path.resolve(__dirname, "..");
+const read = file => fs.readFileSync(path.join(root, file), "utf8");
+
+const home = read("supabase/functions/parent_home/index.ts");
+const worker = read("supabase/functions/parent_push_dispatch/index.ts");
+const sw = read("sw.js");
+const app = read("app.js");
+const html = read("index.html");
+const migration = read("supabase/migrations/20261225090000_parent_portal_push_notifications.sql");
+
+const authAt = home.indexOf("const parentAccess = await authenticateParent");
+const statusAt = home.indexOf('body?.action === "parent_push_status"');
+const saveAt = home.indexOf('body?.action === "save_parent_push_subscription"');
+assert.ok(authAt >= 0 && statusAt > authAt, "Push status must be behind existing parent name/PIN authentication");
+assert.ok(saveAt > authAt, "Device registration must be behind existing parent name/PIN authentication");
+assert.ok(home.includes("Number(existing.parent_access_id) !== parentAccountId"), "A subscription owned by another parent must not be reassigned");
+assert.ok(home.includes("parent_access_id: parentAccountId"), "Subscription ownership must be server-derived");
+assert.ok(home.includes('body?.action === "set_parent_push_enabled"'), "Parent needs a simple account-level opt-out");
+
+assert.ok(migration.includes("match_parent_saved_children") && migration.includes("age_group_id = p_age_group_id"), "Fixture routing must use saved-child age groups");
+assert.ok(migration.includes("match_parent_family_members"), "Fixture routing must include active family-shared saved children");
+assert.ok(migration.includes("parent_push_preferences") && migration.includes("pref.enabled = true"), "Both notification types must require opt-in");
+assert.ok(migration.includes("source_type, source_id, recipient_parent_id, available_at"), "Announcements must be queued for their published_at time");
+assert.ok(migration.includes("unique(event_key, recipient_parent_id)"), "Outbox must deduplicate per event and parent");
+assert.ok(migration.includes("after insert on public.match_fixture_age_groups"), "Planner/manual fixtures must be handled after age-group links exist");
+assert.ok(migration.includes("after insert or update of status, opposition"), "Published fixture updates must be queued");
+assert.ok(migration.includes("after insert or update of status, published_at"), "New and scheduled club communications must be queued");
+assert.ok(migration.includes("revoke all on public.parent_push_preferences"), "Parent push tables must not be directly exposed to public clients");
+
+assert.ok(worker.includes('if (preference?.enabled !== true)'), "Opt-out must be checked at dispatch time");
+assert.ok(worker.includes('announcement.status !== "published"'), "Archived or unpublished communications must not be sent");
+assert.ok(worker.includes("expires_at"), "Expired communications must not be sent");
+assert.ok(worker.includes("delivered_subscription_ids"), "Retries must not duplicate successful device deliveries");
+assert.ok(worker.includes("PARENT_PUSH_VAPID_PRIVATE_KEY"), "VAPID private key must remain server-side");
+assert.ok(!worker.includes("child_name") && !worker.includes("parent_name"), "Push payloads must not contain child or parent names");
+assert.ok(worker.includes("Fixture update") && worker.includes("Club communication"), "Only the agreed parent notification types are dispatched");
+
+assert.ok(sw.includes('addEventListener("push"'), "Service worker must handle push events");
+assert.ok(sw.includes('addEventListener("notificationclick"'), "Notification click must open the Portal");
+assert.ok(html.includes('id="parent-push-enabled"'), "Account page must expose one simple opt-in control");
+assert.ok(app.includes('action:"save_parent_push_subscription"'), "UI must register the current device through the authenticated endpoint");
+assert.ok(app.includes('action:"set_parent_push_enabled",enabled:false'), "UI must support opt-out");
+
+console.log("Parent push contract checks passed: PIN-authenticated ownership, saved-age-group fixture targeting, club-wide opt-in routing, deduplication, expiry, opt-out and generic payloads.");
