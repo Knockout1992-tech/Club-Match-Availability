@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
+import { getUndeliveredSubscriptionIds, shouldRetryParentPush, shouldSendParentPush } from "./dispatch_rules.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -61,11 +62,6 @@ Deno.serve(async (req) => {
       const { data: preference, error: preferenceError } = await client.from("parent_push_preferences")
         .select("enabled").eq("parent_access_id", item.recipient_parent_id).maybeSingle();
       if (preferenceError) throw preferenceError;
-      if (preference?.enabled !== true) {
-        await finish("cancelled");
-        skipped++;
-        continue;
-      }
 
       let title = "Club update";
       let body = "There is a new update in the Club Portal.";
@@ -114,7 +110,11 @@ Deno.serve(async (req) => {
       const { data: subscriptions, error: subscriptionError } = await client.from("parent_push_subscriptions")
         .select("id,endpoint,p256dh,auth").eq("parent_access_id", item.recipient_parent_id).is("revoked_at", null);
       if (subscriptionError) throw subscriptionError;
-      if (!(subscriptions ?? []).length) {
+      if (!shouldSendParentPush(
+        preference?.enabled === true,
+        true,
+        subscriptions?.length ?? 0,
+      )) {
         // Device availability is separate from the parent's account-level opt-in.
         await finish("cancelled");
         skipped++;
@@ -123,9 +123,13 @@ Deno.serve(async (req) => {
 
       const alreadyDelivered = new Set<number>((item.delivered_subscription_ids ?? []).map(Number));
       const delivered = [...alreadyDelivered];
+      const pendingSubscriptionIds = new Set(getUndeliveredSubscriptionIds(
+        (subscriptions ?? []).map((sub: any) => Number(sub.id)),
+        alreadyDelivered,
+      ));
       let transientFailure = false;
       for (const sub of subscriptions ?? []) {
-        if (alreadyDelivered.has(Number(sub.id))) continue;
+        if (!pendingSubscriptionIds.has(Number(sub.id))) continue;
         try {
           await webpush.sendNotification(
             { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
@@ -146,7 +150,7 @@ Deno.serve(async (req) => {
         }
       }
 
-      if (transientFailure && Number(item.attempts || 0) + 1 < 5) {
+      if (transientFailure && shouldRetryParentPush(Number(item.attempts || 0) + 1)) {
         const delayMinutes = Math.min(60, 2 ** (Number(item.attempts || 0) + 1));
         await finish("pending", {
           delivered_subscription_ids: delivered,
