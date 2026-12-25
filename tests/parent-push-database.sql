@@ -49,14 +49,14 @@ begin
   if (select count(*) from public.parent_push_deliveries where source_type='fixture' and source_id='55') <> 2 then
     raise exception 'A quiet fixture edit unexpectedly queued a notification';
   end if;
-end $;
+end $$;
 select public.enqueue_parent_fixture_push_update(55, array[1,2]::bigint[], 'fixture-update:55:test-update');
 do $$
 begin
   if (select count(*) from public.parent_push_deliveries where source_type='fixture' and source_id='55') <> 4 then
     raise exception 'An explicit fixture update did not queue the affected parents';
   end if;
-end $;
+end $$;
 
 -- A future announcement is queued for all opted-in parents with a device.
 insert into public.club_announcements(id,title,body,status,published_at,expires_at)
