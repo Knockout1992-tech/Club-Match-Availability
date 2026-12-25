@@ -1,0 +1,90 @@
+-- Runs against the disposable PostgreSQL service in parent-push-contract.yml.
+insert into public.match_parent_family_members(family_id,parent_access_id,joined_at)
+values (1001,202,'2026-01-03T00:00:00Z')
+on conflict (parent_access_id) do update set family_id=excluded.family_id;
+
+insert into public.parent_push_preferences(parent_access_id,enabled)
+values (101,true),(202,true),(303,true)
+on conflict (parent_access_id) do update set enabled=excluded.enabled;
+
+insert into public.parent_push_subscriptions(parent_access_id,endpoint,p256dh,auth)
+values
+ (101,'https://fcm.googleapis.com/fcm/send/parent-101','AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA','AAAAAAAAAAAA'),
+ (202,'https://updates.push.services.mozilla.com/wpush/v2/parent-202','BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB','BBBBBBBBBBBB')
+on conflict (endpoint) do nothing;
+
+insert into public.match_parent_saved_children(id,child_name,age_group_id,school_year,owner_parent_id,family_id,active)
+values (9001,'Private child',1,'5',101,1001,true);
+
+-- A fixture update queues only the saved-child owner and active family member.
+update public.match_fixtures set opposition='Parent push integration test' where id=55;
+do $$
+begin
+  if (select count(*) from public.parent_push_deliveries where source_type='fixture' and source_id='55') <> 2 then
+    raise exception 'Fixture routing did not target exactly the saved-child owner and family member';
+  end if;
+end $$;
+
+-- Repeated unchanged Planner/manual writes are deduplicated.
+update public.match_fixtures set opposition='Parent push integration test' where id=55;
+do $$
+begin
+  if (select count(*) from public.parent_push_deliveries where source_type='fixture' and source_id='55') <> 2 then
+    raise exception 'Repeated fixture sync created duplicate deliveries';
+  end if;
+end $$;
+
+-- A future announcement is queued for all opted-in parents with a device.
+insert into public.club_announcements(id,title,body,status,published_at,expires_at)
+values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','Future','Do not include in push','published',now()+interval '1 hour',now()+interval '2 hours');
+do $$
+begin
+  if (select count(*) from public.parent_push_deliveries where source_type='announcement' and source_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa') <> 2 then
+    raise exception 'Future club announcement was not queued for all opted-in parents with devices';
+  end if;
+end $$;
+
+-- An opted-in parent who registers a device after scheduling receives the future announcement.
+insert into public.club_announcements(id,title,body,status,published_at,expires_at)
+values ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','Future after opt-in','Do not include in push','published',now()+interval '1 hour',now()+interval '2 hours');
+do $$
+begin
+  if exists (select 1 from public.parent_push_deliveries where source_id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb') then
+    raise exception 'Parent without a device was queued before device registration';
+  end if;
+end $$;
+insert into public.parent_push_subscriptions(parent_access_id,endpoint,p256dh,auth)
+values (303,'fcm.googleapis.com','CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC','CCCCCCCCCCCC')
+on conflict (endpoint) do nothing;
+do $$
+begin
+  if not exists (select 1 from public.parent_push_deliveries where source_type='announcement' and source_id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb' and recipient_parent_id=303 and status='pending') then
+    raise exception 'Registering a device did not queue the future announcement';
+  end if;
+end $$;
+
+-- If a scheduled delivery was cancelled while no device existed, a renewed device reopens it.
+update public.parent_push_deliveries set status='cancelled'
+where source_id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb' and recipient_parent_id=303;
+update public.parent_push_subscriptions set revoked_at=now()
+where parent_access_id=303;
+insert into public.parent_push_subscriptions(parent_access_id,endpoint,p256dh,auth)
+values (303,'https://fcm.googleapis.com/fcm/send/parent-303-new','DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD','DDDDDDDDDDDD')
+on conflict (endpoint) do nothing;
+do $$
+begin
+  if not exists (select 1 from public.parent_push_deliveries where source_id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb' and recipient_parent_id=303 and status='pending') then
+    raise exception 'Renewed device did not reopen a cancelled future delivery';
+  end if;
+end $$;
+
+-- Device removal must not change the account-level opt-in.
+update public.parent_push_subscriptions set revoked_at=now() where parent_access_id=101;
+do $$
+begin
+  if (select enabled from public.parent_push_preferences where parent_access_id=101) is not true then
+    raise exception 'Removing a device changed the parent account opt-in';
+  end if;
+end $$;
+
+select 'parent push database integration tests passed' as result;
