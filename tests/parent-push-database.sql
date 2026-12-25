@@ -49,12 +49,12 @@ insert into public.club_announcements(id,title,body,status,published_at,expires_
 values ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','Future after opt-in','Do not include in push','published',now()+interval '1 hour',now()+interval '2 hours');
 do $$
 begin
-  if exists (select 1 from public.parent_push_deliveries where source_id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb') then
+  if exists (select 1 from public.parent_push_deliveries where source_id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb' and recipient_parent_id=303) then
     raise exception 'Parent without a device was queued before device registration';
   end if;
 end $$;
 insert into public.parent_push_subscriptions(parent_access_id,endpoint,p256dh,auth)
-values (303,'fcm.googleapis.com','CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC','CCCCCCCCCCCC')
+values (303,'https://fcm.googleapis.com/fcm/send/parent-303','CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC','CCCCCCCCCCCC')
 on conflict (endpoint) do nothing;
 do $$
 begin
