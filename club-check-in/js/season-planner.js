@@ -1116,6 +1116,7 @@ async function saveSeasonPlannerEvent(id) {
     if(type==="match" && matchLocation==="home") venue="Rushden & Higham RUFC";
     const startTime=v("spEditStart")||null, endTime=v("spEditEnd")||null;
     const date=v("spEditDate"), title=(v("spEditTitle")||"").trim();
+    const notes=(v("spEditNotes")||"").trim()||null;
     if(!ids.length) return appAlert("Select at least one age group.","No age groups selected","warning");
     if(!title || !date || (startTime&&endTime&&endTime<=startTime))
         return appAlert("Enter an opposition/event name, date and valid session times.","Check details","warning");
@@ -1135,7 +1136,7 @@ async function saveSeasonPlannerEvent(id) {
                 requested_event_date:date, requested_event_type:type, requested_title:title,
                 requested_start_time:startTime, requested_end_time:endTime, requested_venue:venue||null,
                 requested_opposition:type==="match"?title:null, requested_match_location:matchLocation,
-                requested_notes:(v("spEditNotes")||"").trim()||null, requested_availability_enabled:availabilityEnabled
+                requested_notes:notes, requested_availability_enabled:availabilityEnabled
             });
         } else {
             ok=await spRPC("update_season_planner_event_group_shared_v3",{
@@ -1144,7 +1145,7 @@ async function saveSeasonPlannerEvent(id) {
                 requested_event_date:date, requested_event_type:type, requested_title:title,
                 requested_start_time:startTime, requested_end_time:endTime, requested_venue:venue||null,
                 requested_opposition:type==="match"?title:null, requested_match_location:matchLocation,
-                requested_notes:(v("spEditNotes")||"").trim()||null,
+                requested_notes:notes,
                 requested_availability_enabled:availabilityEnabled
             });
         }
@@ -1163,8 +1164,13 @@ async function saveSeasonPlannerEvent(id) {
         }
         if(sendNotificationUpdate && availabilitySyncResult) {
             const affectedAgeGroupIds=[...new Set([...originalAgeGroupIds,...selectedAgeGroupIds])];
+            const updatedGroupKey=spEventGroupKey({
+                event_date:date,title,event_type:type,match_location:matchLocation,
+                start_time:startTime,end_time:endTime,venue:venue||"",notes,
+                availability_enabled:availabilityEnabled
+            });
             const updatedEventIds=new Set((seasonPlannerData.events||[])
-                .filter(e=>e.event_date===date && e.title===title && affectedAgeGroupIds.includes(Number(e.age_group_id)))
+                .filter(e=>spEventGroupKey(e)===updatedGroupKey && affectedAgeGroupIds.includes(Number(e.age_group_id)))
                 .map(e=>Number(e.id)));
             const fixtureIds=new Set((availabilitySyncResult.calendar_links||[])
                 .filter(link=>(link.event_ids||[]).some(eventId=>updatedEventIds.has(Number(eventId))))
