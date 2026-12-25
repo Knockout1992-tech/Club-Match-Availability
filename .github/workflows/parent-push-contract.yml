@@ -11,6 +11,7 @@ on:
       - "supabase/functions/parent_push_dispatch/**"
       - "supabase/migrations/*parent_portal_push_notifications.sql"
       - "supabase/migrations/*parent_push_dispatch_eligibility.sql"
+      - "supabase/migrations/*parent_push_dispatch_eligibility.sql"
       - "tests/parent-push-contract.cjs"
       - "tests/parent-push-database.sql"
       - "tests/parent-push-endpoint.test.ts"
