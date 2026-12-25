@@ -11,7 +11,9 @@ on:
       - "supabase/functions/parent_push_dispatch/**"
       - "supabase/migrations/*parent_portal_push_notifications.sql"
       - "supabase/migrations/*parent_push_dispatch_eligibility.sql"
+      - "supabase/migrations/*parent_push_editor_notifications.sql"
       - "supabase/migrations/*parent_push_dispatch_eligibility.sql"
+      - "supabase/migrations/*parent_push_editor_notifications.sql"
       - "tests/parent-push-contract.cjs"
       - "tests/parent-push-database.sql"
       - "tests/parent-push-endpoint.test.ts"
@@ -81,5 +83,7 @@ jobs:
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261225090000_parent_portal_push_notifications.sql
       - name: Apply parent push dispatch eligibility migration
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261225091000_parent_push_dispatch_eligibility.sql
+      - name: Apply explicit editor notification migration
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261225092000_parent_push_editor_notifications.sql
       - name: Verify fixture, announcement, deduplication and device re-registration routing
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/parent-push-database.sql
