@@ -114,6 +114,14 @@ Deno.serve(async (req) => {
       const { data: subscriptions, error: subscriptionError } = await client.from("parent_push_subscriptions")
         .select("id,endpoint,p256dh,auth").eq("parent_access_id", item.recipient_parent_id).is("revoked_at", null);
       if (subscriptionError) throw subscriptionError;
+      if (!(subscriptions ?? []).length) {
+        await client.from("parent_push_preferences").update({ enabled: false, updated_at: new Date().toISOString() })
+          .eq("parent_access_id", item.recipient_parent_id);
+        await finish("cancelled");
+        skipped++;
+        continue;
+      }
+
       const alreadyDelivered = new Set<number>((item.delivered_subscription_ids ?? []).map(Number));
       const delivered = [...alreadyDelivered];
       let transientFailure = false;
