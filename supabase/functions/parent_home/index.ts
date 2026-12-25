@@ -597,8 +597,8 @@ export function createParentHomeHandler(createClientFactory: typeof createClient
       }
 
       const fixtureId = Number(body.fixture_id);
-      const ageGroupIds = Array.isArray(body.age_group_ids)
-        ? [...new Set(body.age_group_ids.map(Number).filter((id: number) => Number.isInteger(id) && id > 0))]
+      const ageGroupIds: number[] = Array.isArray(body.age_group_ids)
+        ? [...new Set<number>(body.age_group_ids.map((value: unknown) => Number(value)).filter((id: number) => Number.isInteger(id) && id > 0))]
         : [];
       const notificationKind = body.notification_kind === "initial" ? "initial" : "update";
       if (!Number.isInteger(fixtureId) || fixtureId <= 0 || !ageGroupIds.length) {
