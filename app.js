@@ -112,6 +112,7 @@ async function loadHome(name,pin=parentPin){
   if(communicationId&&!fixtureToken)openCommunicationFromLink(communicationId);
   await refreshFamilyPanel();
   await refreshCalendarSubscription();
+  await refreshParentPushSettings();
  }catch(e){
   hide();home.hidden=false;el("change-name").hidden=true;if(fixtureToken)fixtureBox.hidden=false;
   el("login-feedback").textContent=e.message||"Unable to sign in. Please try again.";
@@ -667,6 +668,61 @@ document.addEventListener("visibilitychange",()=>{
 });
 window.addEventListener("pagehide",()=>{if(activeLockToken&&activeSubmission?.edit_token){const token=activeLockToken;activeLockToken=null;stopLockHeartbeat();fetch(URLS.manage,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"unlock",edit_token:activeSubmission.edit_token,lock_token:token}),keepalive:true}).catch(()=>{});}});
 async function start(){if(!fixtureToken){home.classList.remove("fixture-entry");showHome();return;}try{const r=await post(URLS.fixture,{token:fixtureToken});groups=r.age_groups||[];activeFixture={...r.fixture,fixture_token:fixtureToken,age_groups:groups};home.classList.add("fixture-entry");hide();showFixture(r);formBox.hidden=true;home.hidden=false;el("lookup-parent-name").value=parentName;el("lookup-parent-pin").value="";const heading=home.querySelector(".sign-in-card h2");if(heading)heading.textContent="Sign in to respond";const intro=home.querySelector(".sign-in-card > p:not(.eyebrow):not(.form-feedback)");if(intro)intro.textContent="Enter your account name and PIN to submit or update availability for this fixture.";}catch(e){showMessage(e.message||"Unable to load this fixture.",true);}}
+function parentPushStatus(message, error=false){
+ const status=el("parent-push-status");
+ if(!status)return;
+ status.textContent=message;
+ status.classList.toggle("is-error",!!error);
+ status.hidden=false;
+}
+function decodeVapidKey(value){
+ const padding="=".repeat((4-value.length%4)%4);
+ const raw=atob((value+padding).replace(/-/g,"+").replace(/_/g,"/"));
+ return Uint8Array.from(raw,c=>c.charCodeAt(0));
+}
+async function refreshParentPushSettings(){
+ const toggle=el("parent-push-enabled");
+ if(!toggle||!parentName||!parentPin)return;
+ try{
+  const result=await post(URLS.home,{parent_name:parentName,parent_pin:parentPin,action:"parent_push_status"});
+  toggle.checked=result.enabled===true;
+  parentPushStatus(result.enabled
+   ? "Notifications are enabled on this account ("+Number(result.device_count||0)+" device"+(Number(result.device_count||0)===1?"":"s")+")."
+   : "Notifications are currently off.");
+ }catch(error){
+  toggle.checked=false;
+  parentPushStatus(error.message||"Unable to load notification settings.",true);
+ }
+}
+el("parent-push-enabled")?.addEventListener("change",async()=>{
+ const toggle=el("parent-push-enabled");
+ if(!toggle||!parentName||!parentPin)return;
+ toggle.disabled=true;
+ try{
+  if(!toggle.checked){
+   await post(URLS.home,{parent_name:parentName,parent_pin:parentPin,action:"set_parent_push_enabled",enabled:false});
+   parentPushStatus("Notifications are off. You can turn them back on at any time.");
+   return;
+  }
+  if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window))
+   throw Error("This browser does not support push notifications. You can still read updates in the Club Portal.");
+  const permission=await Notification.requestPermission();
+  if(permission!=="granted")throw Error("Notification permission was not granted. You can change this in your device settings.");
+  const settings=await post(URLS.home,{parent_name:parentName,parent_pin:parentPin,action:"parent_push_status"});
+  if(!settings.vapid_public_key)throw Error("Push notifications are not configured by the club yet.");
+  await navigator.serviceWorker.register("/sw.js",{scope:"/"});
+  const ready=await navigator.serviceWorker.ready;
+  let subscription=await ready.pushManager.getSubscription();
+  if(!subscription)subscription=await ready.pushManager.subscribe({
+   userVisibleOnly:true,applicationServerKey:decodeVapidKey(settings.vapid_public_key)
+  });
+  await post(URLS.home,{parent_name:parentName,parent_pin:parentPin,action:"save_parent_push_subscription",subscription:subscription.toJSON()});
+  parentPushStatus("Notifications are enabled on this device.");
+ }catch(error){
+  toggle.checked=false;
+  parentPushStatus(error.message||"Unable to update notification settings.",true);
+ }finally{toggle.disabled=false;}
+});
 async function refreshCalendarSubscription(){
  const button=el("calendar-subscribe-button");
  if(!button||!parentName||!parentPin)return;
