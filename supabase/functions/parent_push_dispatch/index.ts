@@ -142,7 +142,7 @@ export default {
         try {
           await webpush.sendNotification(
             { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
-            JSON.stringify({ title, body, url: item.source_type === "announcement" ? `./?communication=${encodeURIComponent(String(item.source_id))}` : "./" }),
+            JSON.stringify({ title, body, url: item.source_type === "announcement" ? `/club-check-in/?communication=${encodeURIComponent(String(item.source_id))}` : "/club-check-in/" }),
             { TTL: 86400, timeout: 10_000 },
           );
         } catch (error) {
