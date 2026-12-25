@@ -24,7 +24,7 @@ assert.ok(app.includes("markClubAnnouncementRead"));
 assert.ok(app.includes("openCommunicationFromLink"));
 assert.ok(app.includes('["home","communications","fixtures","account"]'));
 assert.ok(css.includes("grid-template-columns:repeat(4,minmax(0,1fr))"));
-assert.ok(worker.includes("rhrfc-parent-portal-shell-v6"));
+assert.ok(worker.includes("rhrfc-parent-portal-shell-v7"));
 assert.ok(home.includes('action === "mark_announcement_read"'));
 assert.ok(home.includes("club_announcement_reads"));
 assert.ok(home.includes("club_announcements"));
