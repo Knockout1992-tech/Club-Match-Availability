@@ -1,5 +1,5 @@
 import {
-  getUndeliveredSubscriptionIds,
+  addDeliveredSubscriptionId,\n  getUndeliveredSubscriptionIds,
   shouldRetryParentPush,
   shouldSendParentPush,
 } from "../supabase/functions/parent_push_dispatch/dispatch_rules.ts";
@@ -20,4 +20,11 @@ Deno.test("delivery retries stop at the configured maximum attempt count", () =>
   if (!shouldRetryParentPush(4)) throw new Error("Attempt four should still retry");
   if (shouldRetryParentPush(5)) throw new Error("Attempt five must be terminal");
   if (shouldRetryParentPush(0) || shouldRetryParentPush(-1)) throw new Error("Invalid attempts must not retry");
+});
+
+Deno.test("successful device checkpoints are idempotent", () => {
+  const first = addDeliveredSubscriptionId([11], 12);
+  const repeated = addDeliveredSubscriptionId(first, 12);
+  if (first.join(",") !== "11,12") throw new Error(`Unexpected checkpoint: ${first.join(",")}`);
+  if (repeated.join(",") !== "11,12") throw new Error(`Duplicate checkpoint: ${repeated.join(",")}`);
 });
