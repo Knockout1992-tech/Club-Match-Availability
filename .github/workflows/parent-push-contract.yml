@@ -13,6 +13,7 @@ on:
       - "tests/parent-push-contract.cjs"
       - "tests/parent-push-database.sql"
       - "tests/parent-push-endpoint.test.ts"
+      - "tests/parent-push-dispatch.test.ts"
       - ".github/workflows/parent-push-contract.yml"
   push:
     branches:
@@ -46,6 +47,8 @@ jobs:
         run: node tests/parent-push-contract.cjs
       - name: Test trusted push endpoint validation
         run: deno test tests/parent-push-endpoint.test.ts
+      - name: Test parent push dispatch rules
+        run: deno test tests/parent-push-dispatch.test.ts
 
   parent-push-database:
     runs-on: ubuntu-latest
