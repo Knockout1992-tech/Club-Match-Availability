@@ -335,7 +335,6 @@ function showClubCommunicationEditor(id = null) {
                 <div><label for="clubCommunicationExpiresAt">Display until</label><input id="clubCommunicationExpiresAt" type="datetime-local" value="${clubCommunicationLocalDate(item?.expires_at)}"><small>Choose when this announcement should stop appearing in Current announcements. Once this date and time passes, it moves to Previous announcements. Only the two most recent published announcements remain current; older ones move to Previous automatically. Required before publishing.</small></div>
             </div>
             <label class="club-communication-pin-option"><input id="clubCommunicationPinned" type="checkbox" ${item?.pinned ? "checked" : ""}> Pin this announcement at the top</label>
-            ${item?.status === "published" && item.published_at && new Date(item.published_at).getTime() <= Date.now() && (!item.expires_at || new Date(item.expires_at).getTime() > Date.now()) ? '<div class="club-communication-notification-option"><label><input id="clubCommunicationSendNotificationUpdate" type="checkbox"> Send notification update</label><small>Notify opted-in parents about these changes. Leave unticked to save quietly.</small></div>' : ""}
             <div class="club-communication-upload">
                 <label for="clubCommunicationFiles">Photos or posters (JPG, PNG, WebP or PDF · up to 15 MB each)</label>
                 <input id="clubCommunicationFiles" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple>
@@ -366,8 +365,6 @@ async function saveClubCommunication(status) {
     }
     const files = Array.from(document.getElementById("clubCommunicationFiles")?.files || []);
     const existingItem = clubCommunications.find(x => String(x.id) === String(editingClubCommunicationId));
-    const sendNotificationUpdate = status === "published" && existingItem?.status === "published" &&
-        document.getElementById("clubCommunicationSendNotificationUpdate")?.checked === true;
     const hasExistingAttachments = Array.isArray(existingItem?.attachments) && existingItem.attachments.length > 0;
     if (!title || (!message && files.length === 0 && !hasExistingAttachments)) {
         if (feedback) feedback.textContent = "Enter a title and either a message or an attachment before saving.";
@@ -414,24 +411,7 @@ async function saveClubCommunication(status) {
                 priority, pinned, published_at: publishedAt, expires_at: expiresAt
             });
         }
-        let notificationWarning = null;
-        if (sendNotificationUpdate) {
-            try {
-                await matchAdminCall("parent_home", {
-                    action: "send_announcement_update",
-                    announcement_id: editingClubCommunicationId
-                });
-            } catch (notificationError) {
-                notificationWarning = notificationError?.message || "The notification could not be queued.";
-            }
-        }
-        await appAlert(
-            notificationWarning
-                ? "The announcement was saved, but the notification update was not queued: " + notificationWarning
-                : status === "published" ? (sendNotificationUpdate ? "The announcement was saved and the notification update was queued." : "The club communication has been saved.") : "The draft has been saved.",
-            notificationWarning ? "Saved — notification needs attention" : "Communication saved",
-            notificationWarning ? "warning" : "success"
-        );
+        await appAlert(status === "published" ? "The club communication has been saved." : "The draft has been saved.", "Communication saved", "success");
         await loadClubCommunications();
     } catch (error) {
         clubCommunicationDiagnostic("error", "Save/publish flow failed", { message: error?.message || String(error) });

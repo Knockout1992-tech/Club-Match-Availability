@@ -1019,20 +1019,6 @@ async function createSeasonPlannerEvent() {
         }
         seasonPlannerPage="calendar";
         renderSeasonPlanner();
-        if(availability && fixtureId) {
-            try {
-                await matchAdminCall("parent_home", {
-                    action: "send_fixture_notification",
-                    fixture_id: fixtureId,
-                    age_group_ids: groups,
-                    notification_kind: "initial"
-                });
-            } catch(notificationError) {
-                console.error("Initial fixture notification could not be queued:",notificationError);
-                await appAlert("The event was created, but its first parent notification could not be queued: "+(notificationError.message||"Please try again."),"Event created — notification needs attention","warning");
-                return;
-            }
-        }
         if(availability&&!fixtureId) {
             await appAlert("The event was saved, but its parent availability link could not be confirmed. Refresh the calendar and try again.","Event saved — link needs checking","warning");
         } else {
@@ -1081,8 +1067,7 @@ function spRenderEventEditor() {
         '<div class="form-group" id="spMatchLocationWrap" style="display:'+(event.event_type==="match"?"block":"none")+'"><label for="spEditMatchLocation">Match location</label><select id="spEditMatchLocation" onchange="spUpdateMatchEditorFields()"><option value="home" '+((event.match_location||"home")==="home"?"selected":"")+'>Home</option><option value="away" '+(event.match_location==="away"?"selected":"") +'>Away</option></select></div>'+
         '<div class="form-group"><label id="spEditVenueLabel" for="spEditVenue">'+(isHomeMatch?"Home venue":event.event_type==="match"?"Away venue / address":"Location")+'</label><textarea id="spEditVenue" maxlength="500" rows="3" placeholder="'+(event.event_type==="match"&&!isHomeMatch?"Enter away ground name and full address":"Enter venue or full address")+'" '+(isHomeMatch?'readonly':'')+'>'+spEsc(event.venue||(isHomeMatch?"Rushden & Higham RUFC":""))+'</textarea><div id="spEditVenueHint" class="sp-field-hint">'+(isHomeMatch?"The club home venue is set automatically.":event.event_type==="match"?"Enter the opposition's ground or full address.":"")+'</div></div>'+
         '<div class="form-group"><label for="spEditNotes">Notes</label><textarea id="spEditNotes" maxlength="1000" rows="3" placeholder="Add useful information for coaches and parents">'+spEsc(event.notes||"")+'</textarea></div>'+
-        '<div class="form-group"><label class="sp-availability-setting"><span><strong>Request availability</strong><small>Parents will be asked to respond for this event.</small></span><span class="sp-switch"><input type="checkbox" id="spEditAvailability" '+(event.availability_enabled!==false && !["holiday","cancelled"].includes(event.event_type)?"checked":"")+' '+(["holiday","cancelled"].includes(event.event_type)?"disabled":"")+'><span class="sp-switch-track"></span></span></label><div class="sp-field-hint">On by default for training, matches and other events. Holidays and cancelled events cannot request availability.</div></div>'+
-        '${(event.availability_enabled === true || Number(event.linked_fixture_id) > 0) ? \'<div class="form-group sp-notification-update-option"><label><input type="checkbox" id="spEditSendNotificationUpdate"> Send notification update</label><div class="sp-field-hint">Notify parents in the previous and selected age groups. Leave unticked to save quietly.</div></div>\' : ""}'+
+        '<div class="form-group"><label class="sp-availability-setting"><span><strong>Request availability</strong><small>Parents will be asked to respond for this event.</small></span><span class="sp-switch"><input type="checkbox" id="spEditAvailability" '+(event.availability_enabled!==false && !["holiday","cancelled"].includes(event.event_type)?"checked":"")+' '+(["holiday","cancelled"].includes(event.event_type)?"disabled":"")+'><span class="sp-switch-track"></span></span></label><div class="sp-field-hint">On by default for training, matches and other events. Holidays and cancelled events cannot request availability.</div></div>'+ 
         '<div class="sp-editor-actions"><button class="primary-button" onclick="saveSeasonPlannerEvent('+event.id+')">Save changes</button> <button class="secondary-button" onclick="spSetPage(\'calendar\')">Cancel</button></div>'+
         '</div></section>';
 }
@@ -1094,29 +1079,16 @@ async function saveSeasonPlannerEvent(id) {
         return appAlert("Past sessions cannot be changed.","Past session","warning");
     const v=k=>document.getElementById(k)?.value;
     const selectedGroups=[...document.querySelectorAll(".spEditGroup:checked")];
-    const originalAgeGroupIds=[...new Set((seasonPlannerData.events||[])
-        .filter(x=>x.event_date>spToday() && spEventGroupKey(x)===spEventGroupKey(event))
-        .filter(x=>{
-            if(currentRole!=="coach") return true;
-            const group=seasonPlannerData.age_groups.find(g=>Number(g.id)===Number(x.age_group_id));
-            return group && ((selectedAgeGroups||[]).includes(group.age_group) || (selectedAgeGroups||[]).includes(group.display_name));
-        })
-        .map(x=>Number(x.age_group_id)).filter(Boolean))];
-    const sendNotificationUpdate=document.getElementById("spEditSendNotificationUpdate")?.checked===true;
     const ids=currentRole==="coach"
         ? selectedGroups.map(x=>Number(x.value))
         : selectedGroups.map(x=>Number(x.dataset.eventId)).filter(Boolean);
     const ageGroupIds=currentRole==="coach"?[]:selectedGroups.map(x=>Number(x.value));
-    const selectedAgeGroupIds=currentRole==="coach"
-        ? selectedGroups.map(x=>Number(seasonPlannerData.events.find(e=>Number(e.id)===Number(x.value))?.age_group_id)).filter(Boolean)
-        : selectedGroups.map(x=>Number(x.value));
     const type=v("spEditType");
     const matchLocation=type==="match"?(v("spEditMatchLocation")||"home"):null;
     let venue=(v("spEditVenue")||"").trim();
     if(type==="match" && matchLocation==="home") venue="Rushden & Higham RUFC";
     const startTime=v("spEditStart")||null, endTime=v("spEditEnd")||null;
     const date=v("spEditDate"), title=(v("spEditTitle")||"").trim();
-    const notes=(v("spEditNotes")||"").trim()||null;
     if(!ids.length) return appAlert("Select at least one age group.","No age groups selected","warning");
     if(!title || !date || (startTime&&endTime&&endTime<=startTime))
         return appAlert("Enter an opposition/event name, date and valid session times.","Check details","warning");
@@ -1136,7 +1108,7 @@ async function saveSeasonPlannerEvent(id) {
                 requested_event_date:date, requested_event_type:type, requested_title:title,
                 requested_start_time:startTime, requested_end_time:endTime, requested_venue:venue||null,
                 requested_opposition:type==="match"?title:null, requested_match_location:matchLocation,
-                requested_notes:notes, requested_availability_enabled:availabilityEnabled
+                requested_notes:(v("spEditNotes")||"").trim()||null, requested_availability_enabled:availabilityEnabled
             });
         } else {
             ok=await spRPC("update_season_planner_event_group_shared_v3",{
@@ -1145,7 +1117,7 @@ async function saveSeasonPlannerEvent(id) {
                 requested_event_date:date, requested_event_type:type, requested_title:title,
                 requested_start_time:startTime, requested_end_time:endTime, requested_venue:venue||null,
                 requested_opposition:type==="match"?title:null, requested_match_location:matchLocation,
-                requested_notes:notes,
+                requested_notes:(v("spEditNotes")||"").trim()||null,
                 requested_availability_enabled:availabilityEnabled
             });
         }
@@ -1155,44 +1127,11 @@ async function saveSeasonPlannerEvent(id) {
         if(currentRole==="coach") await loadCoachSeasonPlanner(); else await loadSeasonPlanner(null,true);
         const availabilitySync = matchAdminCall("parent_home",{action:"sync_calendar"});
         await appAlert("Updated "+(currentRole==="coach"?ids.length:ageGroupIds.length)+" age-group session(s). Parent availability is updating in the background.","Events updated","success");
-        let availabilitySyncResult=null;
         try {
-            availabilitySyncResult=await availabilitySync;
+            await availabilitySync;
         } catch(syncError) {
             console.error("Season Planner availability sync failed:",syncError);
             await appAlert("The event details were saved, but the parent availability link could not be synchronised. Please try refreshing the calendar. "+(syncError.message||""),"Availability sync needed","warning");
-        }
-        if(sendNotificationUpdate && availabilitySyncResult) {
-            const affectedAgeGroupIds=[...new Set([...originalAgeGroupIds,...selectedAgeGroupIds])];
-            const updatedGroupKey=spEventGroupKey({
-                event_date:date,title,event_type:type,match_location:matchLocation,
-                start_time:startTime,end_time:endTime,venue:venue||"",notes,
-                availability_enabled:availabilityEnabled
-            });
-            const updatedEventIds=new Set((seasonPlannerData.events||[])
-                .filter(e=>spEventGroupKey(e)===updatedGroupKey && affectedAgeGroupIds.includes(Number(e.age_group_id)))
-                .map(e=>Number(e.id)));
-            const fixtureIds=new Set((availabilitySyncResult.calendar_links||[])
-                .filter(link=>(link.event_ids||[]).some(eventId=>updatedEventIds.has(Number(eventId))))
-                .map(link=>Number(link.fixture_id)).filter(Boolean));
-            if(!fixtureIds.size && Number(event.linked_fixture_id)>0) fixtureIds.add(Number(event.linked_fixture_id));
-            if(!fixtureIds.size) {
-                await appAlert("The event changes were saved, but its fixture link could not be found to queue the notification update.","Saved — notification needs attention","warning");
-            } else {
-                try {
-                    for(const fixtureId of fixtureIds) {
-                        await matchAdminCall("parent_home", {
-                            action:"send_fixture_notification",
-                            fixture_id:fixtureId,
-                            age_group_ids:affectedAgeGroupIds,
-                            notification_kind:"update"
-                        });
-                    }
-                    await appAlert("The event changes were saved and the notification update was queued.","Notification update queued","success");
-                } catch(notificationError) {
-                    await appAlert("The event changes were saved, but the notification update could not be queued: "+(notificationError.message||"Please try again."),"Saved — notification needs attention","warning");
-                }
-            }
         }
     } catch(e) {
         await appAlert(e.message||"Unable to update sessions.","Update failed","danger");
