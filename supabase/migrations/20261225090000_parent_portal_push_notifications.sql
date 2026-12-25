@@ -49,7 +49,7 @@ create or replace function public.enqueue_parent_fixture_push(p_fixture_id bigin
 returns void
 language plpgsql
 security definer
-set search_path = public
+set search_path = ''
 as $$
 declare
   v_fixture public.match_fixtures%rowtype;
@@ -64,7 +64,6 @@ begin
       where link.fixture_id = p_fixture_id and event.event_type = 'cancelled'
     )
   ) then return; end if;
-  if not found then return; end if;
 
   v_event_key := 'fixture:' || v_fixture.id::text || ':' || md5(to_jsonb(v_fixture)::text);
 
@@ -93,7 +92,7 @@ create or replace function public.parent_push_fixture_changed()
 returns trigger
 language plpgsql
 security definer
-set search_path = public
+set search_path = ''
 as $$
 declare
   group_row record;
@@ -118,7 +117,7 @@ create or replace function public.parent_push_fixture_group_added()
 returns trigger
 language plpgsql
 security definer
-set search_path = public
+set search_path = ''
 as $$
 begin
   perform public.enqueue_parent_fixture_push(new.fixture_id, new.age_group_id);
@@ -140,7 +139,7 @@ create or replace function public.parent_push_announcement_published()
 returns trigger
 language plpgsql
 security definer
-set search_path = public
+set search_path = ''
 as $$
 declare
   v_event_key text;
@@ -177,7 +176,7 @@ create or replace function public.parent_push_opt_in_future_announcements()
 returns trigger
 language plpgsql
 security definer
-set search_path = public
+set search_path = ''
 as $$
 begin
   if new.enabled is not true or (tg_op = 'UPDATE' and old.enabled is true) then return new; end if;
