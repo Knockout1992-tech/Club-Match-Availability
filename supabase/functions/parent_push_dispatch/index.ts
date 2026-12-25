@@ -10,6 +10,19 @@ const cors = {
 const json = (value: unknown, status = 200) =>
   new Response(JSON.stringify(value), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
+async function decryptFixtureToken(encryptedToken: string): Promise<string> {
+  const secret = Deno.env.get("FIXTURE_TOKEN_ENCRYPTION_KEY");
+  if (!secret) throw new Error("Fixture token encryption key is not configured");
+  const rawKey = Uint8Array.from(atob(secret), (character) => character.charCodeAt(0));
+  if (rawKey.length !== 32) throw new Error("Invalid fixture token encryption key");
+  const key = await crypto.subtle.importKey("raw", rawKey, { name: "AES-GCM" }, false, ["decrypt"]);
+  const stored = JSON.parse(encryptedToken);
+  const iv = Uint8Array.from(atob(stored.iv), (character) => character.charCodeAt(0));
+  const ciphertext = Uint8Array.from(atob(stored.ciphertext), (character) => character.charCodeAt(0));
+  const decrypted = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, ciphertext);
+  return new TextDecoder().decode(decrypted);
+}
+
 
 
 export default {
@@ -60,9 +73,10 @@ export default {
 
       let title = "Club update";
       let body = "There is a new update in the Club Portal.";
+      let notificationUrl = "/";
       if (item.source_type === "fixture") {
         const { data: fixture, error } = await client.from("match_fixtures")
-          .select("id,status").eq("id", item.source_id).maybeSingle();
+          .select("id,status,public_token_encrypted").eq("id", item.source_id).maybeSingle();
         if (error) throw error;
         let isCancellation = fixture?.status === "cancelled";
         if (fixture?.status === "closed") {
@@ -94,6 +108,11 @@ export default {
           await finish("cancelled");
           skipped++;
           continue;
+        }
+        if (!isCancellation) {
+          if (!fixture.public_token_encrypted) throw new Error("Fixture deep link token is missing");
+          const fixtureToken = await decryptFixtureToken(fixture.public_token_encrypted);
+          notificationUrl = `/?fixture=${encodeURIComponent(fixtureToken)}`;
         }
         title = "Fixture update";
         body = isCancellation
@@ -142,7 +161,7 @@ export default {
         try {
           await webpush.sendNotification(
             { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
-            JSON.stringify({ title, body, url: item.source_type === "announcement" ? `/?communication=${encodeURIComponent(String(item.source_id))}` : "/" }),
+            JSON.stringify({ title, body, url: item.source_type === "announcement" ? `/?communication=${encodeURIComponent(String(item.source_id))}` : notificationUrl }),
             { TTL: 86400, urgency: "high", timeout: 10_000 },
           );
         } catch (error) {
