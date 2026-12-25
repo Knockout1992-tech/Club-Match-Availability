@@ -528,6 +528,107 @@ export function createParentHomeHandler(createClientFactory: typeof createClient
       return response({ success: true, synced_fixture_count: synced.length, calendar_links: synced });
     }
 
+    if (body?.action === "send_announcement_update" || body?.action === "send_fixture_notification") {
+      const installationId = typeof body.installation_id === "string" ? body.installation_id.trim() : "";
+      const seniorCode = typeof body.senior_code === "string" ? body.senior_code : "";
+      const coachCode = typeof body.coach_code === "string" ? body.coach_code : "";
+      if (!installationId || (!seniorCode && !coachCode)) return response({ error: "Access is required" }, 401);
+      if (body.action === "send_announcement_update" && !seniorCode) return response({ error: "Only a Senior administrator can send club communication updates" }, 403);
+
+      const url = getEnv("SUPABASE_URL");
+      const key = getEnv("SUPABASE_SERVICE_ROLE_KEY");
+      if (!url || !key) return response({ error: "Service unavailable" }, 500);
+      const adminClient = createClientFactory(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
+      const { data: personId, error: installationError } = await adminClient.rpc("verify_installation_access", {
+        requested_installation_id: installationId
+      });
+      if (installationError || !personId) return response({ error: "Access denied" }, 401);
+
+      let assignedAgeGroupIds: Set<number> | null = null;
+      if (seniorCode) {
+        const { data: seniorVerified, error: seniorError } = await adminClient.rpc("verify_access_code_for_installation", {
+          supplied_code: seniorCode, code_type: "senior", supplied_installation_id: installationId
+        });
+        if (seniorError || seniorVerified !== true) return response({ error: "Invalid Senior access code" }, 401);
+      } else {
+        const { data: coachVerified, error: coachError } = await adminClient.rpc("verify_access_code_for_installation", {
+          supplied_code: coachCode, code_type: "coach", supplied_installation_id: installationId
+        });
+        if (coachError || coachVerified !== true) return response({ error: "Invalid Coach access code" }, 401);
+        const { data: coachPersonId, error: coachPersonError } = await adminClient.rpc("get_authenticated_person_id", {
+          supplied_credential: coachCode, required_access_role: "coach", supplied_installation_id: installationId
+        });
+        if (coachPersonError || !coachPersonId) return response({ error: "Your Coach session is invalid" }, 401);
+        const { data: assignments, error: assignmentsError } = await adminClient
+          .from("user_age_group_assignments").select("age_group_id").eq("person_id", coachPersonId);
+        if (assignmentsError) return response({ error: "Unable to verify Coach age-group assignments" }, 500);
+        assignedAgeGroupIds = new Set((assignments ?? []).map((row: any) => Number(row.age_group_id)));
+      }
+
+      if (body.action === "send_announcement_update") {
+        const announcementId = typeof body.announcement_id === "string" ? body.announcement_id.trim() : "";
+        if (!/^[0-9a-f-]{36}$/i.test(announcementId)) return response({ error: "Invalid announcement" }, 400);
+        const { data: announcement, error: announcementError } = await adminClient
+          .from("club_announcements").select("id,status,published_at,expires_at")
+          .eq("id", announcementId).maybeSingle();
+        if (announcementError || !announcement || announcement.status !== "published" ||
+            !announcement.published_at || new Date(announcement.published_at).getTime() > Date.now() ||
+            (announcement.expires_at && new Date(announcement.expires_at).getTime() <= Date.now())) {
+          return response({ error: "Only a currently published announcement can send an update" }, 409);
+        }
+        const { data: preferences, error: preferenceError } = await adminClient
+          .from("parent_push_preferences").select("parent_access_id").eq("enabled", true);
+        if (preferenceError) return response({ error: "Unable to load parent notification preferences" }, 500);
+        const parentIds = [...new Set((preferences ?? []).map((row: any) => Number(row.parent_access_id)).filter(Boolean))];
+        if (!parentIds.length) return response({ success: true, queued_count: 0 });
+        const { data: subscriptions, error: subscriptionError } = await adminClient
+          .from("parent_push_subscriptions").select("parent_access_id").in("parent_access_id", parentIds).is("revoked_at", null);
+        if (subscriptionError) return response({ error: "Unable to load parent notification devices" }, 500);
+        const subscribedIds = new Set((subscriptions ?? []).map((row: any) => Number(row.parent_access_id)));
+        const deliveries = parentIds.filter(id => subscribedIds.has(id)).map(id => ({
+          event_key: "announcement-update:" + announcementId + ":" + crypto.randomUUID(),
+          source_type: "announcement", source_id: announcementId,
+          recipient_parent_id: id, available_at: new Date().toISOString()
+        }));
+        if (!deliveries.length) return response({ success: true, queued_count: 0 });
+        const { error: insertError } = await adminClient.from("parent_push_deliveries").insert(deliveries);
+        if (insertError) return response({ error: "Unable to queue the announcement notification update" }, 500);
+        return response({ success: true, queued_count: deliveries.length });
+      }
+
+      const fixtureId = Number(body.fixture_id);
+      const ageGroupIds = Array.isArray(body.age_group_ids)
+        ? [...new Set(body.age_group_ids.map(Number).filter((id: number) => Number.isInteger(id) && id > 0))]
+        : [];
+      const notificationKind = body.notification_kind === "initial" ? "initial" : "update";
+      if (!Number.isInteger(fixtureId) || fixtureId <= 0 || !ageGroupIds.length) {
+        return response({ error: "A fixture and at least one affected age group are required" }, 400);
+      }
+      if (assignedAgeGroupIds && ageGroupIds.some(id => !assignedAgeGroupIds!.has(id))) {
+        return response({ error: "You can only notify parents in your assigned age groups" }, 403);
+      }
+      const { data: fixture, error: fixtureError } = await adminClient
+        .from("match_fixtures").select("id,status").eq("id", fixtureId).maybeSingle();
+      if (fixtureError || !fixture || !["open", "cancelled", "closed"].includes(fixture.status)) {
+        return response({ error: "The fixture is not available for a parent notification" }, 409);
+      }
+      const { data: links, error: linksError } = await adminClient
+        .from("season_event_fixture_links").select("event_id").eq("fixture_id", fixtureId);
+      if (linksError || !links?.length) return response({ error: "The fixture is not linked to a Season Planner event" }, 409);
+      const eventIds = links.map((link: any) => Number(link.event_id));
+      const { data: linkedEvents, error: linkedEventsError } = await adminClient
+        .from("season_planner_events").select("id,age_group_id").in("id", eventIds);
+      if (linkedEventsError || !(linkedEvents ?? []).some((event: any) => ageGroupIds.includes(Number(event.age_group_id)))) {
+        return response({ error: "The fixture does not match the selected Season Planner age groups" }, 403);
+      }
+      const eventKey = "fixture-" + notificationKind + ":" + fixtureId + ":" + crypto.randomUUID();
+      const { data: queuedCount, error: queueError } = await adminClient.rpc("enqueue_parent_fixture_push_update", {
+        p_fixture_id: fixtureId, p_age_group_ids: ageGroupIds, p_event_key: eventKey
+      });
+      if (queueError) return response({ error: "Unable to queue the fixture notification" }, 500);
+      return response({ success: true, queued_count: Number(queuedCount || 0) });
+    }
+
     const parentName = typeof body?.parent_name === "string" ? body.parent_name.trim() : "";
     const parentPin = typeof body?.parent_pin === "string" ? body.parent_pin.trim() : "";
     if (!parentName || parentName.length > 100) return response({ error: "Please enter your name" }, 400);
