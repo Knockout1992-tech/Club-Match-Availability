@@ -34,7 +34,7 @@ assert.ok(migration.includes("after insert or update of status, opposition"), "P
 assert.ok(migration.includes("after insert or update of status, published_at"), "New and scheduled club communications must be queued");
 assert.ok(migration.includes("revoke all on public.parent_push_preferences"), "Parent push tables must not be directly exposed to public clients");
 
-assert.ok(worker.includes('if (preference?.enabled !== true)'), "Opt-out must be checked at dispatch time");
+assert.ok(worker.includes("shouldSendParentPush(") && worker.includes("preference?.enabled === true"), "Opt-out must be checked at dispatch time");
 assert.ok(worker.includes('announcement.status !== "published"'), "Archived or unpublished communications must not be sent");
 assert.ok(worker.includes("expires_at"), "Expired communications must not be sent");
 assert.ok(worker.includes("delivered_subscription_ids"), "Retries must not duplicate successful device deliveries");
