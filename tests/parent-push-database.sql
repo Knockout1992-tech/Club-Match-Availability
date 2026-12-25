@@ -11,6 +11,7 @@ insert into public.parent_push_subscriptions(parent_access_id,endpoint,p256dh,au
 values
  (101,'https://fcm.googleapis.com/fcm/send/parent-101','AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA','AAAAAAAAAAAA'),
  (202,'https://updates.push.services.mozilla.com/wpush/v2/parent-202','BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB','BBBBBBBBBBBB'),
+ (303,'https://web.push.apple.com/parent-303','CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC','CCCCCCCCCCCC'),
  (303,'https://web.push.apple.com/parent-303','CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC','CCCCCCCCCCCC')
 on conflict (endpoint) do nothing;
 
@@ -44,6 +45,9 @@ begin
     raise exception 'Future club announcement was not queued for all opted-in parents with devices';
   end if;
 end $$;
+
+-- Parent 303 loses their only device but remains opted in.
+update public.parent_push_subscriptions set revoked_at=now() where parent_access_id=303;
 
 -- An opted-in parent who registers a device after scheduling receives the future announcement.
 insert into public.club_announcements(id,title,body,status,published_at,expires_at)
