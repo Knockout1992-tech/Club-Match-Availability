@@ -37,7 +37,7 @@ assert.ok(worker.includes('announcement.status !== "published"'), "Archived or u
 assert.ok(worker.includes("expires_at"), "Expired communications must not be sent");
 assert.ok(worker.includes("delivered_subscription_ids"), "Retries must not duplicate successful device deliveries");
 assert.ok(worker.includes("PARENT_PUSH_VAPID_PRIVATE_KEY"), "VAPID private key must remain server-side");
-assert.ok(!/parent_push_preferences[\\s\\S]{0,180}update\\(\\{\\s*enabled:\\s*false/.test(worker), "No-device dispatch must not silently opt the parent out");
+assert.ok(!/parent_push_preferences[\s\S]{0,180}update\(\{\s*enabled:\s*false/.test(worker), "No-device dispatch must not silently opt the parent out");
 assert.ok(!worker.includes("child_name") && !worker.includes("parent_name"), "Push payloads must not contain child or parent names");
 assert.ok(worker.includes("Fixture update") && worker.includes("Club communication"), "Only the agreed parent notification types are dispatched");
 
