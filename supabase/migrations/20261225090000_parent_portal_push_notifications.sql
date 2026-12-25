@@ -140,7 +140,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_event_key text;
 begin
@@ -167,7 +167,7 @@ begin
   on conflict (event_key, recipient_parent_id) do nothing;
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists trg_parent_push_announcement_published on public.club_announcements;
 create trigger trg_parent_push_announcement_published
