@@ -23,6 +23,7 @@ on:
     branches:
       - main
       - "feature/parent-push-notifications"
+      - "feature/editor-controlled-parent-notifications"
     paths:
       - "app.js"
       - "index.html"
