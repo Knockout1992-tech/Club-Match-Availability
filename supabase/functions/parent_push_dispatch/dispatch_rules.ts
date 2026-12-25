@@ -1,0 +1,19 @@
+export function shouldSendParentPush(
+  preferenceEnabled: boolean,
+  sourceEligible: boolean,
+  activeSubscriptionCount: number,
+): boolean {
+  return preferenceEnabled && sourceEligible && activeSubscriptionCount > 0;
+}
+
+export function getUndeliveredSubscriptionIds(
+  subscriptionIds: number[],
+  deliveredSubscriptionIds: Iterable<number>,
+): number[] {
+  const delivered = new Set(Array.from(deliveredSubscriptionIds, Number));
+  return subscriptionIds.map(Number).filter((id) => !delivered.has(id));
+}
+
+export function shouldRetryParentPush(attemptNumber: number, maximumAttempts = 5): boolean {
+  return Number.isInteger(attemptNumber) && attemptNumber > 0 && attemptNumber < maximumAttempts;
+}
