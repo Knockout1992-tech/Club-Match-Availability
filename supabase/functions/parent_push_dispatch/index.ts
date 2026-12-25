@@ -115,8 +115,7 @@ Deno.serve(async (req) => {
         .select("id,endpoint,p256dh,auth").eq("parent_access_id", item.recipient_parent_id).is("revoked_at", null);
       if (subscriptionError) throw subscriptionError;
       if (!(subscriptions ?? []).length) {
-        await client.from("parent_push_preferences").update({ enabled: false, updated_at: new Date().toISOString() })
-          .eq("parent_access_id", item.recipient_parent_id);
+        // Device availability is separate from the parent's account-level opt-in.
         await finish("cancelled");
         skipped++;
         continue;
