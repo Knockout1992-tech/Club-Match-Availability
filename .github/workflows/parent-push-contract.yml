@@ -1,0 +1,39 @@
+name: Parent push notification contract
+
+on:
+  pull_request:
+    paths:
+      - "app.js"
+      - "index.html"
+      - "style.css"
+      - "sw.js"
+      - "supabase/functions/parent_home/**"
+      - "supabase/functions/parent_push_dispatch/**"
+      - "supabase/migrations/*parent_portal_push_notifications.sql"
+      - "tests/parent-push-contract.cjs"
+      - ".github/workflows/parent-push-contract.yml"
+  push:
+    branches:
+      - main
+      - "feature/parent-push-notifications"
+    paths:
+      - "app.js"
+      - "index.html"
+      - "style.css"
+      - "sw.js"
+      - "supabase/functions/parent_home/**"
+      - "supabase/functions/parent_push_dispatch/**"
+      - "supabase/migrations/*parent_portal_push_notifications.sql"
+      - "tests/parent-push-contract.cjs"
+      - ".github/workflows/parent-push-contract.yml"
+
+jobs:
+  parent-push-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run parent push contract checks
+        run: node tests/parent-push-contract.cjs
