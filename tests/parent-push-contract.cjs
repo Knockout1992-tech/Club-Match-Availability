@@ -42,6 +42,9 @@ assert.ok(worker.includes("PARENT_PUSH_VAPID_PRIVATE_KEY"), "VAPID private key m
 assert.ok(!/parent_push_preferences[\s\S]{0,180}update\(\{\s*enabled:\s*false/.test(worker), "No-device dispatch must not silently opt the parent out");
 assert.ok(!worker.includes("child_name") && !worker.includes("parent_name"), "Push payloads must not contain child or parent names");
 assert.ok(worker.includes("Fixture update") && worker.includes("Club communication"), "Only the agreed parent notification types are dispatched");
+assert.ok(worker.includes("decryptFixtureToken") && worker.includes("FIXTURE_TOKEN_ENCRYPTION_KEY"), "Fixture push destinations must use the encrypted public fixture token");
+assert.ok(worker.includes('notificationUrl = `/?fixture=${encodeURIComponent(fixtureToken)}`'), "Open fixture updates must deep-link to the matching Portal event");
+assert.ok(worker.includes('item.source_type === "announcement" ? `/?communication=${encodeURIComponent(String(item.source_id))}` : notificationUrl'), "Fixture and communication pushes must retain their distinct deep links");
 
 assert.ok(sw.includes('addEventListener("push"'), "Service worker must handle push events");
 assert.ok(sw.includes('addEventListener("notificationclick"'), "Notification click must open the Portal");
