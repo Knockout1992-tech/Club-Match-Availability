@@ -1,0 +1,37 @@
+# Parent Portal push notifications
+
+## Agreed behaviour
+
+- Fixture updates: send only to opted-in parent accounts with an active saved child (including family-shared saved children) in an affected fixture age group.
+- Club communications: send to all opted-in parent accounts, independent of saved children.
+- One account-level opt-in controls all registered devices. Turning it off suppresses queued delivery immediately.
+- Keep the existing parent name + PIN authentication. Do not introduce a parent session/token redesign.
+- Push text is generic and must not contain parent names, child names, availability details, or announcement contents.
+
+## Implementation
+
+- `parent_push_preferences`: account-level opt-in.
+- `parent_push_subscriptions`: per-device Web Push endpoint and encryption keys, owned by the authenticated parent.
+- `parent_push_deliveries`: durable outbox, deduplicated by event key and parent.
+- Fixture triggers enqueue after fixture creation/update and after age-group links are inserted. This covers both manual fixture publication and Season Planner synchronisation, where fixture rows and age-group links are written separately.
+- Announcement triggers enqueue newly published announcements, including future-scheduled announcements at their `published_at` time. Editing an already-published announcement does not create another notification; archiving and expiry prevent delivery.
+- `parent_push_dispatch` sends due items using VAPID and the `web-push` package. It rechecks opt-in and source eligibility immediately before delivery, revokes expired device endpoints, and tracks successful device deliveries across retries.
+- The Portal service worker displays generic notifications and opens the Portal when tapped.
+
+## Required server configuration before production
+
+Configure these Edge Function secrets in the Supabase project:
+
+- `PARENT_PUSH_VAPID_PUBLIC_KEY`
+- `PARENT_PUSH_VAPID_PRIVATE_KEY`
+- `PARENT_PUSH_VAPID_SUBJECT` (for example, a `mailto:` contact controlled by the club)
+
+The public VAPID key is returned only to the PIN-authenticated Portal so the browser can subscribe. The private key is read only by the delivery worker.
+
+A trusted scheduler must invoke `POST /functions/v1/parent_push_dispatch` at a short interval (recommended every 5 minutes), sending the Supabase service-role JWT in the Authorization header. The worker also verifies that the bearer value matches the server-side service-role key. Do not expose that key to the browser.
+
+**This PR does not configure secrets, schedule the worker, apply the migration, deploy Edge Functions, or deploy the Portal.** Until those separately authorised setup steps are completed, the UI cannot register a working subscription and no push will be dispatched.
+
+## Verification scope
+
+The new contract test checks PIN-authenticated settings, server-derived ownership, saved-age-group targeting, club-wide routing, opt-out, deduplication, expiry, retry tracking, and generic payloads. Existing Parent A/B live isolation and synthetic access evidence are not changed or made prerequisites for this feature.
