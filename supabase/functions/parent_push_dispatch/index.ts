@@ -137,7 +137,7 @@ Deno.serve(async (req) => {
         try {
           await webpush.sendNotification(
             { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
-            JSON.stringify({ title, body, url: "/" }),
+            JSON.stringify({ title, body, url: "./" }),
             { TTL: 86400, timeout: 10_000 },
           );
         } catch (error) {
