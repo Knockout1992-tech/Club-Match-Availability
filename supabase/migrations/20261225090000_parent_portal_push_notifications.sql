@@ -140,15 +140,24 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $$
+as $
 declare
   v_event_key text;
 begin
   if new.status <> 'published' or new.published_at is null then return new; end if;
-  if tg_op = 'UPDATE' and old.status = 'published'
-     and old.published_at is not distinct from new.published_at then return new; end if;
 
-  v_event_key := 'announcement:' || new.id::text || ':' || md5(new.published_at::text);
+  -- An edit to an already-published announcement must never create a second push.
+  -- If its scheduled time moves, adjust only still-pending deliveries.
+  if tg_op = 'UPDATE' and old.status = 'published' then
+    update public.parent_push_deliveries
+      set available_at = new.published_at
+      where source_type = 'announcement'
+        and source_id = new.id::text
+        and status = 'pending';
+    return new;
+  end if;
+
+  v_event_key := 'announcement:' || new.id::text;
   insert into public.parent_push_deliveries(event_key, source_type, source_id, recipient_parent_id, available_at)
   select v_event_key, 'announcement', new.id::text, pref.parent_access_id, new.published_at
   from public.parent_push_preferences pref
@@ -158,7 +167,7 @@ begin
   on conflict (event_key, recipient_parent_id) do nothing;
   return new;
 end;
-$$;
+$;
 
 drop trigger if exists trg_parent_push_announcement_published on public.club_announcements;
 create trigger trg_parent_push_announcement_published
@@ -191,7 +200,7 @@ begin
   end if;
 
   insert into public.parent_push_deliveries as delivery(event_key, source_type, source_id, recipient_parent_id, available_at)
-  select 'announcement:' || announcement.id::text || ':' || md5(announcement.published_at::text),
+  select 'announcement:' || announcement.id::text,
          'announcement', announcement.id::text, p_parent_access_id, announcement.published_at
   from public.club_announcements announcement
   where announcement.status = 'published'
