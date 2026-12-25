@@ -190,7 +190,7 @@ begin
     return;
   end if;
 
-  insert into public.parent_push_deliveries(event_key, source_type, source_id, recipient_parent_id, available_at)
+  insert into public.parent_push_deliveries as delivery(event_key, source_type, source_id, recipient_parent_id, available_at)
   select 'announcement:' || announcement.id::text || ':' || md5(announcement.published_at::text),
          'announcement', announcement.id::text, p_parent_access_id, announcement.published_at
   from public.club_announcements announcement
@@ -202,7 +202,7 @@ begin
         available_at = excluded.available_at,
         processing_started_at = null,
         last_error = null
-    where parent_push_deliveries.status = 'cancelled';
+    where delivery.status = 'cancelled';
 end;
 $$;
 
