@@ -544,6 +544,85 @@ export function createParentHomeHandler(createClientFactory: typeof createClient
     if (!("account" in parentAccess)) return response({ error: "Unable to verify account access" }, 401);
     const parentAccountId = Number(parentAccess.account.id);
 
+    if (body?.action === "parent_push_status") {
+      const [{ data: preference, error: preferenceError }, { data: subscriptions, error: subscriptionsError }] = await Promise.all([
+        supabase.from("parent_push_preferences").select("enabled").eq("parent_access_id", parentAccountId).maybeSingle(),
+        supabase.from("parent_push_subscriptions").select("id").eq("parent_access_id", parentAccountId).is("revoked_at", null),
+      ]);
+      if (preferenceError || subscriptionsError) return response({ error: "Unable to load notification settings" }, 500);
+      return response({
+        success: true,
+        enabled: preference?.enabled === true,
+        device_count: subscriptions?.length ?? 0,
+        vapid_public_key: getEnv("PARENT_PUSH_VAPID_PUBLIC_KEY") ?? null,
+      });
+    }
+
+    if (body?.action === "set_parent_push_enabled") {
+      if (body.enabled !== false) return response({ error: "Enable notifications by registering this device first" }, 400);
+      const { error: preferenceError } = await supabase.from("parent_push_preferences").upsert({
+        parent_access_id: parentAccountId, enabled: false, updated_at: new Date().toISOString(),
+      }, { onConflict: "parent_access_id" });
+      if (preferenceError) return response({ error: "Unable to update notification settings" }, 500);
+      return response({ success: true, enabled: false });
+    }
+
+    if (body?.action === "save_parent_push_subscription") {
+      const subscription = body.subscription;
+      const endpoint = typeof subscription?.endpoint === "string" ? subscription.endpoint.trim() : "";
+      const p256dh = typeof subscription?.keys?.p256dh === "string" ? subscription.keys.p256dh : "";
+      const auth = typeof subscription?.keys?.auth === "string" ? subscription.keys.auth : "";
+      let parsedEndpoint: URL;
+      try { parsedEndpoint = new URL(endpoint); } catch { return response({ error: "Invalid device subscription" }, 400); }
+      if (parsedEndpoint.protocol !== "https:" || endpoint.length > 2048 ||
+          !/^[A-Za-z0-9_-]{40,200}$/.test(p256dh) || !/^[A-Za-z0-9_-]{12,100}$/.test(auth)) {
+        return response({ error: "Invalid device subscription" }, 400);
+      }
+
+      const { data: existing, error: existingError } = await supabase.from("parent_push_subscriptions")
+        .select("id,parent_access_id").eq("endpoint", endpoint).maybeSingle();
+      if (existingError) return response({ error: "Unable to save this device" }, 500);
+      if (existing && Number(existing.parent_access_id) !== parentAccountId) {
+        return response({ error: "This device subscription is already linked to another account" }, 409);
+      }
+      const now = new Date().toISOString();
+      if (existing) {
+        const { error: updateError } = await supabase.from("parent_push_subscriptions").update({
+          p256dh, auth, last_seen_at: now, revoked_at: null,
+        }).eq("id", existing.id).eq("parent_access_id", parentAccountId);
+        if (updateError) return response({ error: "Unable to update this device" }, 500);
+      } else {
+        const { error: insertError } = await supabase.from("parent_push_subscriptions").insert({
+          parent_access_id: parentAccountId, endpoint, p256dh, auth, last_seen_at: now,
+        });
+        if (insertError) return response({ error: "Unable to register this device" }, 500);
+      }
+      const { error: preferenceError } = await supabase.from("parent_push_preferences").upsert({
+        parent_access_id: parentAccountId, enabled: true, updated_at: now,
+      }, { onConflict: "parent_access_id" });
+      if (preferenceError) return response({ error: "Device saved but notification preference could not be enabled" }, 500);
+      return response({ success: true, enabled: true });
+    }
+
+    if (body?.action === "remove_parent_push_subscription") {
+      const endpoint = typeof body.endpoint === "string" ? body.endpoint.trim() : "";
+      if (!endpoint || endpoint.length > 2048) return response({ error: "Invalid device subscription" }, 400);
+      const { error: revokeError } = await supabase.from("parent_push_subscriptions").update({
+        revoked_at: new Date().toISOString(),
+      }).eq("parent_access_id", parentAccountId).eq("endpoint", endpoint).is("revoked_at", null);
+      if (revokeError) return response({ error: "Unable to remove this device" }, 500);
+      const { count, error: countError } = await supabase.from("parent_push_subscriptions")
+        .select("id", { count: "exact", head: true }).eq("parent_access_id", parentAccountId).is("revoked_at", null);
+      if (countError) return response({ error: "Unable to verify device settings" }, 500);
+      if (Number(count ?? 0) === 0) {
+        const { error: preferenceError } = await supabase.from("parent_push_preferences").upsert({
+          parent_access_id: parentAccountId, enabled: false, updated_at: new Date().toISOString(),
+        }, { onConflict: "parent_access_id" });
+        if (preferenceError) return response({ error: "Unable to update notification settings" }, 500);
+      }
+      return response({ success: true });
+    }
+
     if (body?.action === "mark_announcement_read") {
       const announcementId = typeof body?.announcement_id === "string" ? body.announcement_id.trim() : "";
       if (!/^[0-9a-f-]{36}$/i.test(announcementId)) return response({ error: "Invalid announcement" }, 400);
