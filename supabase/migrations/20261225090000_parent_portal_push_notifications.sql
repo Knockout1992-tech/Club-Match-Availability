@@ -27,6 +27,7 @@ create table if not exists public.parent_push_deliveries (
   source_id text not null,
   recipient_parent_id bigint not null references public.match_parent_access(id) on delete cascade,
   available_at timestamptz not null default now(),
+  processing_started_at timestamptz,
   status text not null default 'pending' check (status in ('pending','processing','sent','failed','cancelled')),
   attempts integer not null default 0,
   delivered_subscription_ids jsonb not null default '[]'::jsonb,
