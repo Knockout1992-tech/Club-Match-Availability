@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { loadParentSavedChildren } from "./saved_children.ts";
+import { isAllowedParentPushEndpoint } from "./push_endpoint.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -574,7 +575,7 @@ export function createParentHomeHandler(createClientFactory: typeof createClient
       const auth = typeof subscription?.keys?.auth === "string" ? subscription.keys.auth : "";
       let parsedEndpoint: URL;
       try { parsedEndpoint = new URL(endpoint); } catch { return response({ error: "Invalid device subscription" }, 400); }
-      if (parsedEndpoint.protocol !== "https:" || endpoint.length > 2048 ||
+      if (!isAllowedParentPushEndpoint(parsedEndpoint) || endpoint.length > 2048 ||
           !/^[A-Za-z0-9_-]{40,200}$/.test(p256dh) || !/^[A-Za-z0-9_-]{12,100}$/.test(auth)) {
         return response({ error: "Invalid device subscription" }, 400);
       }
@@ -614,12 +615,6 @@ export function createParentHomeHandler(createClientFactory: typeof createClient
       const { count, error: countError } = await supabase.from("parent_push_subscriptions")
         .select("id", { count: "exact", head: true }).eq("parent_access_id", parentAccountId).is("revoked_at", null);
       if (countError) return response({ error: "Unable to verify device settings" }, 500);
-      if (Number(count ?? 0) === 0) {
-        const { error: preferenceError } = await supabase.from("parent_push_preferences").upsert({
-          parent_access_id: parentAccountId, enabled: false, updated_at: new Date().toISOString(),
-        }, { onConflict: "parent_access_id" });
-        if (preferenceError) return response({ error: "Unable to update notification settings" }, 500);
-      }
       return response({ success: true });
     }
 
