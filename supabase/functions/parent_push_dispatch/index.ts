@@ -73,13 +73,28 @@ Deno.serve(async (req) => {
         const { data: fixture, error } = await client.from("match_fixtures")
           .select("id,status").eq("id", item.source_id).maybeSingle();
         if (error) throw error;
-        if (!fixture || fixture.status !== "open") {
+        let isCancellation = fixture?.status === "cancelled";
+        if (fixture?.status === "closed") {
+          const { data: links, error: linksError } = await client.from("season_event_fixture_links")
+            .select("event_id").eq("fixture_id", fixture.id);
+          if (linksError) throw linksError;
+          const eventIds = (links ?? []).map((link: any) => link.event_id);
+          if (eventIds.length) {
+            const { data: cancellations, error: cancellationError } = await client.from("season_planner_events")
+              .select("id").in("id", eventIds).eq("event_type", "cancelled").limit(1);
+            if (cancellationError) throw cancellationError;
+            isCancellation = (cancellations ?? []).length > 0;
+          }
+        }
+        if (!fixture || (fixture.status !== "open" && !isCancellation)) {
           await finish("cancelled");
           skipped++;
           continue;
         }
         title = "Fixture update";
-        body = "A fixture affecting your saved age group has been updated. Open the Club Portal for details.";
+        body = isCancellation
+          ? "A fixture affecting your saved age group has been cancelled. Open the Club Portal for details."
+          : "A fixture affecting your saved age group has been updated. Open the Club Portal for details.";
       } else {
         const { data: announcement, error } = await client.from("club_announcements")
           .select("id,status,published_at,expires_at").eq("id", item.source_id).maybeSingle();
