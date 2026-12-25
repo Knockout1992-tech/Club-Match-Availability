@@ -1,5 +1,6 @@
 import {
-  addDeliveredSubscriptionId,\n  getUndeliveredSubscriptionIds,
+  addDeliveredSubscriptionId,
+  getUndeliveredSubscriptionIds,
   shouldRetryParentPush,
   shouldSendParentPush,
 } from "../supabase/functions/parent_push_dispatch/dispatch_rules.ts";
