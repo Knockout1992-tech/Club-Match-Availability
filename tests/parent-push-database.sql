@@ -10,7 +10,8 @@ on conflict (parent_access_id) do update set enabled=excluded.enabled;
 insert into public.parent_push_subscriptions(parent_access_id,endpoint,p256dh,auth)
 values
  (101,'https://fcm.googleapis.com/fcm/send/parent-101','AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA','AAAAAAAAAAAA'),
- (202,'https://updates.push.services.mozilla.com/wpush/v2/parent-202','BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB','BBBBBBBBBBBB')
+ (202,'https://updates.push.services.mozilla.com/wpush/v2/parent-202','BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB','BBBBBBBBBBBB'),
+ (303,'https://web.push.apple.com/parent-303','CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC','CCCCCCCCCCCC')
 on conflict (endpoint) do nothing;
 
 insert into public.match_parent_saved_children(id,child_name,age_group_id,school_year,owner_parent_id,family_id,active)
@@ -39,7 +40,7 @@ insert into public.club_announcements(id,title,body,status,published_at,expires_
 values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','Future','Do not include in push','published',now()+interval '1 hour',now()+interval '2 hours');
 do $$
 begin
-  if (select count(*) from public.parent_push_deliveries where source_type='announcement' and source_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa') <> 2 then
+  if (select count(*) from public.parent_push_deliveries where source_type='announcement' and source_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa') <> 3 then
     raise exception 'Future club announcement was not queued for all opted-in parents with devices';
   end if;
 end $$;
