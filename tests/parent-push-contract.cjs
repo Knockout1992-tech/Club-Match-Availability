@@ -10,6 +10,7 @@ const sw = read("sw.js");
 const app = read("app.js");
 const html = read("index.html");
 const migration = read("supabase/migrations/20261225090000_parent_portal_push_notifications.sql");
+const editorMigration = read("supabase/migrations/20261225092000_parent_push_editor_notifications.sql");
 
 const authAt = home.indexOf("const parentAccess = await authenticateParent");
 const statusAt = home.indexOf('body?.action === "parent_push_status"');
@@ -57,5 +58,21 @@ assert.ok(migration.includes("parent_push_subscription_saved") && migration.incl
 assert.ok(migration.includes("v_event_key := 'announcement:' || new.id::text;") && migration.includes("already-published announcement must never create a second push"), "Editing an already-published announcement must not create a second push");
 assert.ok(migration.includes("event.event_type = 'cancelled'"), "Season Planner cancellation source must be recognised");
 assert.ok(worker.includes("isCancellation") && worker.includes("has been cancelled"), "Manual and Season Planner cancellation alerts must be dispatched");
+assert.ok(editorMigration.includes("drop trigger if exists trg_parent_push_fixture_changed") &&
+    editorMigration.includes("drop trigger if exists trg_parent_push_fixture_group_added"),
+    "Fixture edits and age-group changes must not auto-notify parents");
+assert.ok(editorMigration.includes("enqueue_parent_fixture_push_update") &&
+    editorMigration.includes("p_event_key like 'fixture-update:%'"),
+    "Fixture update notifications must use a unique editor-requested event key");
+const planner = read("club-check-in/js/season-planner.js");
+const communications = read("club-check-in/js/club-communications.js");
+assert.ok(planner.includes('id="spEditSendNotificationUpdate"') &&
+    planner.includes('action: "send_fixture_notification"') &&
+    planner.includes('notification_kind: "initial"') &&
+    planner.includes('notification_kind:"update"'),
+    "Season Planner must send first publication automatically and later updates only when selected");
+assert.ok(communications.includes('id="clubCommunicationSendNotificationUpdate"') &&
+    communications.includes('action: "send_announcement_update"'),
+    "Published Club Communications edits must require explicit notification selection");
 
 console.log("Parent push contract checks passed: PIN-authenticated ownership, saved-age-group fixture targeting, club-wide opt-in routing, deduplication, expiry, opt-out and generic payloads.");
