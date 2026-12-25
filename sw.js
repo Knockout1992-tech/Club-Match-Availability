@@ -77,14 +77,28 @@ self.addEventListener("notificationclick", event => {
     if (target.origin !== scopeUrl.origin || !target.pathname.startsWith(scopeUrl.pathname)) {
       target = new URL("/", scopeUrl);
     }
-    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-    for (const client of windows) {
-      if ("focus" in client) {
-        await client.focus();
-        if ("navigate" in client) await client.navigate(target.href);
-        return;
-      }
+    // The Portal owns the root scope, which also contains the nested Check-In
+    // path. Never let a parent notification hijack a Check-In window.
+    if (target.pathname === "/club-check-in" || target.pathname.startsWith("/club-check-in/")) {
+      target = new URL("/", scopeUrl);
     }
+
+    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    const portalClient = windows.find(client => {
+      const clientUrl = new URL(client.url);
+      return clientUrl.origin === scopeUrl.origin &&
+        clientUrl.pathname !== "/club-check-in" &&
+        !clientUrl.pathname.startsWith("/club-check-in/");
+    });
+
+    if (portalClient) {
+      if ("navigate" in portalClient) await portalClient.navigate(target.href);
+      if ("focus" in portalClient) await portalClient.focus();
+      return;
+    }
+
+    // No Portal window is open: open a new Portal window instead of reusing
+    // whichever same-origin app window happens to be available.
     if (self.clients.openWindow) await self.clients.openWindow(target.href);
   })());
 });
