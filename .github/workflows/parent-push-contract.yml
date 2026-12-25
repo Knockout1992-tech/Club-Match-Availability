@@ -11,8 +11,9 @@ on:
       - "supabase/functions/parent_push_dispatch/**"
       - "supabase/migrations/*parent_portal_push_notifications.sql"
       - "tests/parent-push-contract.cjs"
-      - ".github/workflows/parent-push-contract.yml"
       - "tests/parent-push-database.sql"
+      - "tests/parent-push-endpoint.test.ts"
+      - ".github/workflows/parent-push-contract.yml"
   push:
     branches:
       - main
@@ -26,6 +27,8 @@ on:
       - "supabase/functions/parent_push_dispatch/**"
       - "supabase/migrations/*parent_portal_push_notifications.sql"
       - "tests/parent-push-contract.cjs"
+      - "tests/parent-push-database.sql"
+      - "tests/parent-push-endpoint.test.ts"
       - ".github/workflows/parent-push-contract.yml"
 
 jobs:
@@ -36,8 +39,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
       - name: Run parent push contract checks
         run: node tests/parent-push-contract.cjs
+      - name: Test trusted push endpoint validation
+        run: deno test tests/parent-push-endpoint.test.ts
 
   parent-push-database:
     runs-on: ubuntu-latest
