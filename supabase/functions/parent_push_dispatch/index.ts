@@ -1,4 +1,4 @@
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { withSupabase } from "npm:@supabase/server@1";
 import webpush from "npm:web-push@3.6.7";
 import { addDeliveredSubscriptionId, getUndeliveredSubscriptionIds, shouldRetryParentPush, shouldSendParentPush } from "./dispatch_rules.ts";
 
@@ -10,23 +10,15 @@ const cors = {
 const json = (value: unknown, status = 200) =>
   new Response(JSON.stringify(value), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
-function db() {
-  const url = Deno.env.get("SUPABASE_URL");
-  const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!url || !key) throw new Error("Supabase service configuration is missing");
-  return { client: createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } }), key };
-}
 
-Deno.serve(async (req) => {
+
+export default {
+  fetch: withSupabase({ auth: "secret" }, async (req, ctx) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
   try {
-    const { client, key } = db();
-    // Platform JWT verification remains enabled; also require the project service key
-    // so this worker cannot be called with a public/anonymous credential.
-    const bearer = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
-    if (!bearer || bearer !== key) return json({ error: "Access denied" }, 401);
+    const client = ctx.supabaseAdmin;
 
     const publicKey = Deno.env.get("PARENT_PUSH_VAPID_PUBLIC_KEY") || "";
     const privateKey = Deno.env.get("PARENT_PUSH_VAPID_PRIVATE_KEY") || "";
@@ -150,7 +142,7 @@ Deno.serve(async (req) => {
         try {
           await webpush.sendNotification(
             { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
-            JSON.stringify({ title, body, url: "./" }),
+            JSON.stringify({ title, body, url: item.source_type === "announcement" ? `./?communication=${encodeURIComponent(String(item.source_id))}` : "./" }),
             { TTL: 86400, timeout: 10_000 },
           );
         } catch (error) {
@@ -203,4 +195,5 @@ Deno.serve(async (req) => {
     console.error("parent_push_dispatch error:", error);
     return json({ error: "Unable to process parent push notifications" }, 500);
   }
-});
+  }),
+};
