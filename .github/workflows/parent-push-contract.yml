@@ -10,6 +10,8 @@ on:
       - "supabase/functions/parent_home/**"
       - "supabase/functions/parent_push_dispatch/**"
       - "supabase/migrations/*parent_portal_push_notifications.sql"
+      - "supabase/migrations/*parent_push_dispatch_eligibility.sql"
+      - "supabase/migrations/*parent_push_dispatch_eligibility.sql"
       - "tests/parent-push-contract.cjs"
       - "tests/parent-push-database.sql"
       - "tests/parent-push-endpoint.test.ts"
@@ -77,5 +79,7 @@ jobs:
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/parent-access-postgres.sql
       - name: Apply parent push migration to disposable database
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261225090000_parent_portal_push_notifications.sql
+      - name: Apply parent push dispatch eligibility migration
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261225091000_parent_push_dispatch_eligibility.sql
       - name: Verify fixture, announcement, deduplication and device re-registration routing
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/parent-push-database.sql

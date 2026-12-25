@@ -24,7 +24,23 @@ begin
   if (select count(*) from public.parent_push_deliveries where source_type='fixture' and source_id='55') <> 2 then
     raise exception 'Fixture routing did not target exactly the saved-child owner and family member';
   end if;
+  if not public.parent_push_fixture_recipient_is_eligible(101,55)
+     or not public.parent_push_fixture_recipient_is_eligible(202,55)
+     or public.parent_push_fixture_recipient_is_eligible(303,55) then
+    raise exception 'Fixture dispatch eligibility did not match saved-child ownership and family membership';
+  end if;
 end $$;
+
+-- Dispatch must re-check saved-child eligibility after a delivery has been queued.
+update public.match_parent_saved_children set active=false where id=9001;
+do $$
+begin
+  if public.parent_push_fixture_recipient_is_eligible(101,55)
+     or public.parent_push_fixture_recipient_is_eligible(202,55) then
+    raise exception 'Inactive saved child remained eligible for fixture push delivery';
+  end if;
+end $$;
+update public.match_parent_saved_children set active=true where id=9001;
 
 -- Repeated unchanged Planner/manual writes are deduplicated.
 update public.match_fixtures set opposition='Parent push integration test' where id=55;

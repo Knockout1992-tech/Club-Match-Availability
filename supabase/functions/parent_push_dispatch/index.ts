@@ -90,6 +90,19 @@ Deno.serve(async (req) => {
           skipped++;
           continue;
         }
+        const { data: recipientEligible, error: eligibilityError } = await client.rpc(
+          "parent_push_fixture_recipient_is_eligible",
+          {
+            p_parent_access_id: Number(item.recipient_parent_id),
+            p_fixture_id: Number(fixture.id),
+          },
+        );
+        if (eligibilityError) throw eligibilityError;
+        if (recipientEligible !== true) {
+          await finish("cancelled");
+          skipped++;
+          continue;
+        }
         title = "Fixture update";
         body = isCancellation
           ? "A fixture affecting your saved age group has been cancelled. Open the Club Portal for details."
