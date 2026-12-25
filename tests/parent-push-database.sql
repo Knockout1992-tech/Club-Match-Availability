@@ -19,7 +19,7 @@ values (9001,'Private child',1,'5',101,1001,true);
 
 -- The editor explicitly queues the first fixture publication for saved-child owners and family members.
 select public.enqueue_parent_fixture_push_update(55, array[1]::bigint[], 'fixture-initial:55:test-initial');
-do $
+do $$
 begin
   if (select count(*) from public.parent_push_deliveries where source_type='fixture' and source_id='55') <> 2 then
     raise exception 'Fixture routing did not target exactly the saved-child owner and family member';
@@ -44,14 +44,14 @@ update public.match_parent_saved_children set active=true where id=9001;
 
 -- Quiet edits do not queue a notification. An explicit editor request does.
 update public.match_fixtures set opposition='Quiet edit must not notify' where id=55;
-do $
+do $$
 begin
   if (select count(*) from public.parent_push_deliveries where source_type='fixture' and source_id='55') <> 2 then
     raise exception 'A quiet fixture edit unexpectedly queued a notification';
   end if;
 end $;
 select public.enqueue_parent_fixture_push_update(55, array[1,2]::bigint[], 'fixture-update:55:test-update');
-do $
+do $$
 begin
   if (select count(*) from public.parent_push_deliveries where source_type='fixture' and source_id='55') <> 4 then
     raise exception 'An explicit fixture update did not queue the affected parents';
