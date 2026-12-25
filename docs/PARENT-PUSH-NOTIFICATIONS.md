@@ -13,10 +13,11 @@
 - `parent_push_preferences`: account-level opt-in.
 - `parent_push_subscriptions`: per-device Web Push endpoint and encryption keys, owned by the authenticated parent. Registration accepts only HTTPS endpoints from supported browser push services; device availability does not silently change the account-level opt-in.
 - `parent_push_deliveries`: durable outbox, deduplicated by event key and parent.
-- Fixture triggers enqueue after fixture creation/update and after age-group links are inserted. This covers both manual fixture publication and Season Planner synchronisation, where fixture rows and age-group links are written separately.
-- Announcement triggers enqueue newly published announcements, including future-scheduled announcements at their `published_at` time. Editing an already-published announcement does not create another notification; archiving and expiry prevent delivery.
+- First fixture publication is explicitly queued by the Season Planner after its fixture and age-group links have synchronised. Subsequent fixture edits do not notify automatically; the editor must select **Send notification update**. The request targets both the previous and selected age groups, so removing a group still notifies affected families.
+- Announcement triggers enqueue first publication, including future-scheduled announcements at their `published_at` time. Editing an already-published announcement does not notify automatically; the editor can select **Send notification update**. Draft saves never notify.
 - `parent_push_dispatch` sends due items using VAPID and the `web-push` package. It rechecks opt-in and source eligibility immediately before delivery, revokes expired device endpoints, and tracks successful device deliveries across retries.
 - The Portal service worker displays generic notifications and opens the Portal when tapped.
+- Editor-requested fixture and announcement updates use unique outbox event keys, preserve existing recipient eligibility rules, and are rechecked by the dispatcher before delivery.
 
 ## Required server configuration before production
 

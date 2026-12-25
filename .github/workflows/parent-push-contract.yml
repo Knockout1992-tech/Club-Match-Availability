@@ -11,7 +11,9 @@ on:
       - "supabase/functions/parent_push_dispatch/**"
       - "supabase/migrations/*parent_portal_push_notifications.sql"
       - "supabase/migrations/*parent_push_dispatch_eligibility.sql"
-      - "supabase/migrations/*parent_push_dispatch_eligibility.sql"
+      - "supabase/migrations/*parent_push_editor_notifications.sql"
+      - "club-check-in/js/club-communications.js"
+      - "club-check-in/js/season-planner.js"
       - "tests/parent-push-contract.cjs"
       - "tests/parent-push-database.sql"
       - "tests/parent-push-endpoint.test.ts"
@@ -21,6 +23,7 @@ on:
     branches:
       - main
       - "feature/parent-push-notifications"
+      - "feature/editor-controlled-parent-notifications"
     paths:
       - "app.js"
       - "index.html"
@@ -29,6 +32,9 @@ on:
       - "supabase/functions/parent_home/**"
       - "supabase/functions/parent_push_dispatch/**"
       - "supabase/migrations/*parent_portal_push_notifications.sql"
+      - "supabase/migrations/*parent_push_editor_notifications.sql"
+      - "club-check-in/js/club-communications.js"
+      - "club-check-in/js/season-planner.js"
       - "tests/parent-push-contract.cjs"
       - "tests/parent-push-database.sql"
       - "tests/parent-push-endpoint.test.ts"
@@ -46,6 +52,10 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
+      - name: Check Season Planner editor JavaScript
+        run: node --check club-check-in/js/season-planner.js
+      - name: Check Club Communications editor JavaScript
+        run: node --check club-check-in/js/club-communications.js
       - name: Run parent push contract checks
         run: node tests/parent-push-contract.cjs
       - name: Test trusted push endpoint validation
@@ -81,5 +91,7 @@ jobs:
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261225090000_parent_portal_push_notifications.sql
       - name: Apply parent push dispatch eligibility migration
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261225091000_parent_push_dispatch_eligibility.sql
+      - name: Apply explicit editor notification migration
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261225092000_parent_push_editor_notifications.sql
       - name: Verify fixture, announcement, deduplication and device re-registration routing
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/parent-push-database.sql
