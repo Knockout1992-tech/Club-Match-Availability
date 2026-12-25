@@ -7,6 +7,7 @@ const read = file => fs.readFileSync(path.join(root, file), "utf8");
 const home = read("supabase/functions/parent_home/index.ts");
 const worker = read("supabase/functions/parent_push_dispatch/index.ts");
 const sw = read("sw.js");
+const checkInSw = read("club-check-in/service-worker.js");
 const app = read("app.js");
 const html = read("index.html");
 const migration = read("supabase/migrations/20261225090000_parent_portal_push_notifications.sql");
@@ -47,8 +48,21 @@ assert.ok(worker.includes("decryptFixtureToken") && worker.includes("FIXTURE_TOK
 assert.ok(worker.includes('notificationUrl = `/?fixture=${encodeURIComponent(fixtureToken)}`'), "Open fixture updates must deep-link to the matching Portal event");
 assert.ok(worker.includes('item.source_type === "announcement" ? `/?communication=${encodeURIComponent(String(item.source_id))}` : notificationUrl'), "Fixture and communication pushes must retain their distinct deep links");
 
-assert.ok(sw.includes('addEventListener("push"'), "Service worker must handle push events");
-assert.ok(sw.includes('addEventListener("notificationclick"'), "Notification click must open the Portal");
+assert.ok(sw.includes('addEventListener("push"'), "Portal service worker must handle parent push events");
+assert.ok(sw.includes('addEventListener("notificationclick"'), "Portal service worker must handle parent notification clicks");
+assert.ok(sw.includes('clientUrl.pathname !== "/club-check-in"') &&
+    sw.includes('!clientUrl.pathname.startsWith("/club-check-in/")'),
+    "Parent notification clicks must never select a Club Check-In window");
+assert.ok(sw.includes('const portalClient = windows.find(client =>') &&
+    sw.includes('self.clients.openWindow(target.href)'),
+    "Parent notification clicks must focus an existing Portal window or open a new Portal window");
+assert.ok(sw.includes('target.pathname === "/club-check-in"') &&
+    sw.includes('target.pathname.startsWith("/club-check-in/")'),
+    "Parent notification destinations must not enter the Club Check-In route");
+assert.ok(checkInSw.includes('const scope = new URL(self.registration.scope)') &&
+    checkInSw.includes('client.url.startsWith(self.registration.scope)') &&
+    checkInSw.includes('COACH_NOTIFICATION_OPEN'),
+    "Coach notification clicks must remain inside the Check-In service-worker scope");
 assert.ok(html.includes('id="parent-push-enabled"'), "Account page must expose one simple opt-in control");
 assert.ok(app.includes('action:"save_parent_push_subscription"'), "UI must register the current device through the authenticated endpoint");
 assert.ok(app.includes('action:"set_parent_push_enabled",enabled:false'), "UI must support opt-out");
