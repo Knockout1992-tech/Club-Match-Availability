@@ -1,0 +1,142 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+import webpush from "npm:web-push@3.6.7";
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const json = (value: unknown, status = 200) =>
+  new Response(JSON.stringify(value), { status, headers: { ...cors, "Content-Type": "application/json" } });
+
+function db() {
+  const url = Deno.env.get("SUPABASE_URL");
+  const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!url || !key) throw new Error("Supabase service configuration is missing");
+  return { client: createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } }), key };
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+
+  try {
+    const { client, key } = db();
+    // Platform JWT verification remains enabled; also require the project service key
+    // so this worker cannot be called with a public/anonymous credential.
+    const bearer = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+    if (!bearer || bearer !== key) return json({ error: "Access denied" }, 401);
+
+    const publicKey = Deno.env.get("PARENT_PUSH_VAPID_PUBLIC_KEY") || "";
+    const privateKey = Deno.env.get("PARENT_PUSH_VAPID_PRIVATE_KEY") || "";
+    const subject = Deno.env.get("PARENT_PUSH_VAPID_SUBJECT") || "";
+    if (!publicKey || !privateKey || !subject) return json({ error: "Parent push delivery is not configured" }, 503);
+    webpush.setVapidDetails(subject, publicKey, privateKey);
+
+    const { data: due, error: dueError } = await client.from("parent_push_deliveries")
+      .select("id,event_key,source_type,source_id,recipient_parent_id,attempts,delivered_subscription_ids")
+      .eq("status", "pending").lte("available_at", new Date().toISOString())
+      .order("available_at", { ascending: true }).limit(50);
+    if (dueError) throw dueError;
+
+    let sent = 0, skipped = 0, retried = 0, failed = 0;
+    for (const item of due ?? []) {
+      const { data: claimed, error: claimError } = await client.from("parent_push_deliveries")
+        .update({ status: "processing", attempts: Number(item.attempts || 0) + 1 })
+        .eq("id", item.id).eq("status", "pending").select("id").maybeSingle();
+      if (claimError) throw claimError;
+      if (!claimed) continue;
+
+      const finish = async (status: string, extra: Record<string, unknown> = {}) => {
+        const { error } = await client.from("parent_push_deliveries").update({ status, ...extra }).eq("id", item.id);
+        if (error) throw error;
+      };
+
+      const { data: preference, error: preferenceError } = await client.from("parent_push_preferences")
+        .select("enabled").eq("parent_access_id", item.recipient_parent_id).maybeSingle();
+      if (preferenceError) throw preferenceError;
+      if (preference?.enabled !== true) {
+        await finish("cancelled");
+        skipped++;
+        continue;
+      }
+
+      let title = "Club update";
+      let body = "There is a new update in the Club Portal.";
+      if (item.source_type === "fixture") {
+        const { data: fixture, error } = await client.from("match_fixtures")
+          .select("id,status").eq("id", item.source_id).maybeSingle();
+        if (error) throw error;
+        if (!fixture || fixture.status !== "open") {
+          await finish("cancelled");
+          skipped++;
+          continue;
+        }
+        title = "Fixture update";
+        body = "A fixture affecting your saved age group has been updated. Open the Club Portal for details.";
+      } else {
+        const { data: announcement, error } = await client.from("club_announcements")
+          .select("id,status,published_at,expires_at").eq("id", item.source_id).maybeSingle();
+        if (error) throw error;
+        const now = Date.now();
+        if (!announcement || announcement.status !== "published" ||
+            !announcement.published_at || new Date(announcement.published_at).getTime() > now ||
+            (announcement.expires_at && new Date(announcement.expires_at).getTime() <= now)) {
+          await finish("cancelled");
+          skipped++;
+          continue;
+        }
+        title = "Club communication";
+        body = "A new club communication is available. Open the Club Portal to read it.";
+      }
+
+      const { data: subscriptions, error: subscriptionError } = await client.from("parent_push_subscriptions")
+        .select("id,endpoint,p256dh,auth").eq("parent_access_id", item.recipient_parent_id).is("revoked_at", null);
+      if (subscriptionError) throw subscriptionError;
+      const alreadyDelivered = new Set<number>((item.delivered_subscription_ids ?? []).map(Number));
+      const delivered = [...alreadyDelivered];
+      let transientFailure = false;
+      for (const sub of subscriptions ?? []) {
+        if (alreadyDelivered.has(Number(sub.id))) continue;
+        try {
+          await webpush.sendNotification(
+            { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
+            JSON.stringify({ title, body, url: "/" }),
+            { TTL: 86400 },
+          );
+          delivered.push(Number(sub.id));
+        } catch (error) {
+          const statusCode = Number((error as any)?.statusCode || 0);
+          if (statusCode === 404 || statusCode === 410) {
+            await client.from("parent_push_subscriptions").update({ revoked_at: new Date().toISOString() })
+              .eq("id", sub.id).eq("parent_access_id", item.recipient_parent_id);
+            delivered.push(Number(sub.id));
+          } else {
+            transientFailure = true;
+            console.error("Parent push send failed:", statusCode, (error as Error)?.message || error);
+          }
+        }
+      }
+
+      if (transientFailure && Number(item.attempts || 0) + 1 < 5) {
+        const delayMinutes = Math.min(60, 2 ** (Number(item.attempts || 0) + 1));
+        await finish("pending", {
+          delivered_subscription_ids: delivered,
+          available_at: new Date(Date.now() + delayMinutes * 60_000).toISOString(),
+        });
+        retried++;
+      } else if (transientFailure) {
+        await finish("failed", { delivered_subscription_ids: delivered, last_error: "Maximum delivery attempts reached" });
+        failed++;
+      } else {
+        await finish("sent", { delivered_subscription_ids: delivered, sent_at: new Date().toISOString(), last_error: null });
+        sent++;
+      }
+    }
+
+    return json({ success: true, processed: (due ?? []).length, sent, skipped, retried, failed });
+  } catch (error) {
+    console.error("parent_push_dispatch error:", error);
+    return json({ error: "Unable to process parent push notifications" }, 500);
+  }
+});
