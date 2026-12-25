@@ -11,7 +11,6 @@ insert into public.parent_push_subscriptions(parent_access_id,endpoint,p256dh,au
 values
  (101,'https://fcm.googleapis.com/fcm/send/parent-101','AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA','AAAAAAAAAAAA'),
  (202,'https://updates.push.services.mozilla.com/wpush/v2/parent-202','BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB','BBBBBBBBBBBB'),
- (303,'https://web.push.apple.com/parent-303','CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC','CCCCCCCCCCCC'),
  (303,'https://web.push.apple.com/parent-303','CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC','CCCCCCCCCCCC')
 on conflict (endpoint) do nothing;
 
