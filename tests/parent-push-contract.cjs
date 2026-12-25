@@ -18,7 +18,9 @@ assert.ok(authAt >= 0 && statusAt > authAt, "Push status must be behind existing
 assert.ok(saveAt > authAt, "Device registration must be behind existing parent name/PIN authentication");
 assert.ok(home.includes("Number(existing.parent_access_id) !== parentAccountId"), "A subscription owned by another parent must not be reassigned");
 assert.ok(home.includes("isAllowedParentPushEndpoint(parsedEndpoint)"), "Subscription endpoints must be restricted to trusted push services");
-assert.ok(!home.includes("parent_access_id: parentAccountId, enabled: false, updated_at: new Date().toISOString()"), "Removing the last device must not silently change the account opt-in");
+const removeAt = home.indexOf('body?.action === "remove_parent_push_subscription"');
+const removeEnd = home.indexOf('body?.action === "mark_announcement_read"', removeAt);
+assert.ok(removeAt >= 0 && removeEnd > removeAt && !home.slice(removeAt, removeEnd).includes("enabled: false"), "Removing the last device must not silently change the account opt-in");
 assert.ok(home.includes("parent_access_id: parentAccountId"), "Subscription ownership must be server-derived");
 assert.ok(home.includes('body?.action === "set_parent_push_enabled"'), "Parent needs a simple account-level opt-out");
 
