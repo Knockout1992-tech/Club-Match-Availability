@@ -30,6 +30,7 @@ on:
       - "tests/parent-push-contract.cjs"
       - "tests/parent-push-database.sql"
       - "tests/parent-push-endpoint.test.ts"
+      - "tests/parent-push-dispatch.test.ts"
       - ".github/workflows/parent-push-contract.yml"
 
 jobs:
