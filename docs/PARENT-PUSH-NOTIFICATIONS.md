@@ -16,7 +16,7 @@
 - `parent_push_deliveries`: durable outbox, deduplicated by event key and parent.
 - First fixture publication is explicitly queued by the Season Planner after its fixture and age-group links have synchronised. Subsequent fixture edits do not notify automatically; the editor must select **Send notification update**. The request targets both the previous and selected age groups, so removing a group still notifies affected families.
 - Announcement triggers enqueue first publication, including future-scheduled announcements at their `published_at` time. Editing an already-published announcement does not notify automatically; the editor can select **Send notification update**. Draft saves never notify.
-- `parent_push_dispatch` sends due items using VAPID and the `web-push` package. It rechecks opt-in and source eligibility immediately before delivery, revokes expired device endpoints, and tracks successful device deliveries across retries.
+- `parent_push_dispatch` sends due items using VAPID and the `web-push` package. It rechecks opt-in and source eligibility immediately before delivery, revokes expired device endpoints, and tracks provider-accepted device deliveries across retries. HTTP 404/410 responses revoke the endpoint but are never counted as delivered; a delivery is marked `sent` only when at least one device has been accepted by the push provider. Provider status codes and subscription IDs are logged without exposing endpoint URLs or encryption keys.
 - The Portal service worker displays the notification title and preview supplied by the dispatcher, and opens the Portal when tapped. Announcement links select the matching card in the Communications view, expand it, and open the Previous announcements section when the target is archived there. Because its root scope also contains `/club-check-in/`, its click handler must explicitly exclude Check-In windows and open a new Portal window when no Portal window exists. The Check-In worker remains restricted to its own `/club-check-in/` scope.
 - Editor-requested fixture and announcement updates use unique outbox event keys, preserve existing recipient eligibility rules, and are rechecked by the dispatcher before delivery.
 
@@ -37,3 +37,12 @@ A trusted scheduler must invoke `POST /functions/v1/parent_push_dispatch` at a s
 ## Verification scope
 
 The new contract test checks PIN-authenticated settings, server-derived ownership, saved-age-group targeting, club-wide routing, opt-out, deduplication, expiry, retry tracking, and generic payloads. Existing Parent A/B live isolation and synthetic access evidence are not changed or made prerequisites for this feature.
+
+
+## Device health and recovery
+
+- The Portal checks the current browser's PushManager subscription and notification permission separately from the account-level opt-in.
+- The PIN-authenticated `parent_push_status` action can compare the browser's submitted endpoint against that parent's subscription record and returns only `active`, `revoked`, `not_registered`, or `unknown`; it never returns an endpoint.
+- A browser subscription marked revoked by the dispatcher is renewed when the parent turns notifications on again: the old browser subscription is unsubscribed, a fresh subscription is created with the current VAPID public key, and the replacement is saved.
+- A missing local browser subscription is shown as a device registration problem rather than incorrectly describing the account-level preference as proof this device is ready.
+- Browser-side checks cannot prove that FCM will display a notification. Provider acceptance/rejection is recorded by the dispatcher when a push is attempted.

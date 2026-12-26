@@ -687,11 +687,31 @@ async function refreshParentPushSettings(){
  const toggle=el("parent-push-enabled");
  if(!toggle||!parentName||!parentPin)return;
  try{
-  const result=await post(URLS.home,{parent_name:parentName,parent_pin:parentPin,action:"parent_push_status"});
-  toggle.checked=result.enabled===true;
-  parentPushStatus(result.enabled
-   ? "Notifications are enabled on this account ("+Number(result.device_count||0)+" device"+(Number(result.device_count||0)===1?"":"s")+")."
-   : "Notifications are currently off.");
+  const supported="serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
+  const permission=supported?Notification.permission:"unsupported";
+  let subscription=null;
+  if(supported&&permission==="granted"){
+   try{const registration=await navigator.serviceWorker.getRegistration("/");subscription=registration?await registration.pushManager.getSubscription():null;}catch(_error){}
+  }
+  const result=await post(URLS.home,{parent_name:parentName,parent_pin:parentPin,action:"parent_push_status",subscription_endpoint:subscription?.endpoint||null});
+  const deviceStatus=result.device_status||"unknown";
+  const deviceReady=!!subscription&&deviceStatus==="active"&&permission==="granted";
+  toggle.checked=result.enabled===true&&deviceReady;
+  if(!result.enabled){
+   parentPushStatus("Notifications are turned off for this account.");
+  }else if(permission==="denied"){
+   parentPushStatus("Notifications are enabled on your account, but this browser is blocking them. Allow notifications in your device/browser settings.");
+  }else if(!supported){
+   parentPushStatus("This browser does not support push notifications.");
+  }else if(!subscription){
+   parentPushStatus("Your account is enabled, but this browser has no registered push subscription. Turn notifications on to reconnect this device.");
+  }else if(deviceStatus==="revoked"){
+   parentPushStatus("This device's previous push subscription was rejected by the provider. Turn notifications on to renew it.");
+  }else if(deviceReady){
+   parentPushStatus("Notifications are enabled and this browser has an active registered subscription. provider delivery is checked when a notification is sent.");
+  }else{
+   parentPushStatus("Your account is enabled, but this browser's push subscription could not be confirmed. Turn notifications on to reconnect it.");
+  }
  }catch(error){
   toggle.checked=false;
   parentPushStatus(error.message||"Unable to load notification settings.",true);
@@ -711,16 +731,21 @@ el("parent-push-enabled")?.addEventListener("change",async()=>{
    throw Error("This browser does not support push notifications. You can still read updates in the Club Portal.");
   const permission=await Notification.requestPermission();
   if(permission!=="granted")throw Error("Notification permission was not granted. You can change this in your device settings.");
-  const settings=await post(URLS.home,{parent_name:parentName,parent_pin:parentPin,action:"parent_push_status"});
-  if(!settings.vapid_public_key)throw Error("Push notifications are not configured by the club yet.");
   await navigator.serviceWorker.register("/sw.js",{scope:"/"});
   const ready=await navigator.serviceWorker.ready;
   let subscription=await ready.pushManager.getSubscription();
+  const settings=await post(URLS.home,{parent_name:parentName,parent_pin:parentPin,action:"parent_push_status",subscription_endpoint:subscription?.endpoint||null});
+  if(!settings.vapid_public_key)throw Error("Push notifications are not configured by the club yet.");
+  if(subscription&&settings.device_status==="revoked"){
+   await subscription.unsubscribe();
+   subscription=null;
+  }
   if(!subscription)subscription=await ready.pushManager.subscribe({
    userVisibleOnly:true,applicationServerKey:decodeVapidKey(settings.vapid_public_key)
   });
   await post(URLS.home,{parent_name:parentName,parent_pin:parentPin,action:"save_parent_push_subscription",subscription:subscription.toJSON()});
-  parentPushStatus("Notifications are enabled on this device.");
+  toggle.checked=true;
+  parentPushStatus("This device has been registered. The provider will confirm delivery when the next notification is sent.");
  }catch(error){
   toggle.checked=false;
   parentPushStatus(error.message||"Unable to update notification settings.",true);

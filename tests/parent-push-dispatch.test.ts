@@ -1,6 +1,7 @@
 import {
   addDeliveredSubscriptionId,
   getUndeliveredSubscriptionIds,
+  hasSuccessfulParentPushDelivery,
   shouldRetryParentPush,
   shouldSendParentPush,
 } from "../supabase/functions/parent_push_dispatch/dispatch_rules.ts";
@@ -28,4 +29,9 @@ Deno.test("successful device checkpoints are idempotent", () => {
   const repeated = addDeliveredSubscriptionId(first, 12);
   if (first.join(",") !== "11,12") throw new Error(`Unexpected checkpoint: ${first.join(",")}`);
   if (repeated.join(",") !== "11,12") throw new Error(`Duplicate checkpoint: ${repeated.join(",")}`);
+});
+
+Deno.test("a rejected or expired endpoint is never counted as a successful delivery", () => {
+  if (hasSuccessfulParentPushDelivery([])) throw new Error("No accepted device must not be marked sent");
+  if (!hasSuccessfulParentPushDelivery([12])) throw new Error("An accepted device should count as delivered");
 });

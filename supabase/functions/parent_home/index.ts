@@ -647,6 +647,19 @@ export function createParentHomeHandler(createClientFactory: typeof createClient
     const parentAccountId = Number(parentAccess.account.id);
 
     if (body?.action === "parent_push_status") {
+      const endpoint = typeof body.subscription_endpoint === "string" ? body.subscription_endpoint.trim() : "";
+      let deviceStatus: "unknown" | "not_registered" | "active" | "revoked" = endpoint ? "not_registered" : "unknown";
+      if (endpoint) {
+        let parsedEndpoint: URL;
+        try { parsedEndpoint = new URL(endpoint); } catch { return response({ error: "Invalid device subscription" }, 400); }
+        if (!isAllowedParentPushEndpoint(parsedEndpoint) || endpoint.length > 2048) {
+          return response({ error: "Invalid device subscription" }, 400);
+        }
+        const { data: device, error: deviceError } = await supabase.from("parent_push_subscriptions")
+          .select("id,revoked_at").eq("parent_access_id", parentAccountId).eq("endpoint", endpoint).maybeSingle();
+        if (deviceError) return response({ error: "Unable to verify this device subscription" }, 500);
+        if (device) deviceStatus = device.revoked_at ? "revoked" : "active";
+      }
       const [{ data: preference, error: preferenceError }, { data: subscriptions, error: subscriptionsError }] = await Promise.all([
         supabase.from("parent_push_preferences").select("enabled").eq("parent_access_id", parentAccountId).maybeSingle(),
         supabase.from("parent_push_subscriptions").select("id").eq("parent_access_id", parentAccountId).is("revoked_at", null),
@@ -656,6 +669,7 @@ export function createParentHomeHandler(createClientFactory: typeof createClient
         success: true,
         enabled: preference?.enabled === true,
         device_count: subscriptions?.length ?? 0,
+        device_status: deviceStatus,
         vapid_public_key: getEnv("PARENT_PUSH_VAPID_PUBLIC_KEY") ?? null,
       });
     }
