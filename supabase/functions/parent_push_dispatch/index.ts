@@ -120,7 +120,7 @@ export default {
           : "A fixture affecting your saved age group has been updated. Open the Club Portal for details.";
       } else {
         const { data: announcement, error } = await client.from("club_announcements")
-          .select("id,status,published_at,expires_at").eq("id", item.source_id).maybeSingle();
+          .select("id,status,title,body,published_at,expires_at").eq("id", item.source_id).maybeSingle();
         if (error) throw error;
         const now = Date.now();
         if (!announcement || announcement.status !== "published" ||
@@ -130,8 +130,22 @@ export default {
           skipped++;
           continue;
         }
-        title = "Club communication";
-        body = "A new club communication is available. Open the Club Portal to read it.";
+        const announcementTitle = String(announcement.title || "").replace(/\s+/g, " ").trim() || "Club communication";
+        const isAnnouncementUpdate = String(item.event_key || "").startsWith("announcement-update:");
+        title = `${isAnnouncementUpdate ? "Updated: " : ""}${announcementTitle}`.slice(0, 90);
+        const announcementPreview = String(announcement.body || "")
+          .replace(/<[^>]*>/g, " ")
+          .replace(/&nbsp;/gi, " ")
+          .replace(/&amp;/gi, "&")
+          .replace(/&lt;/gi, "<")
+          .replace(/&gt;/gi, ">")
+          .replace(/&quot;/gi, '"')
+          .replace(/&#39;/gi, "'")
+          .replace(/\s+/g, " ")
+          .trim();
+        body = announcementPreview
+          ? (announcementPreview.length > 120 ? `${announcementPreview.slice(0, 117).trimEnd()}…` : announcementPreview)
+          : "Open the Club Portal to read this announcement.";
       }
 
       const { data: subscriptions, error: subscriptionError } = await client.from("parent_push_subscriptions")

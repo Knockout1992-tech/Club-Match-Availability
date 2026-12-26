@@ -319,8 +319,11 @@ async function markClubAnnouncementRead(id,article){
 }
 function openCommunicationFromLink(id){
  setParentTab("communications");
- const card=Array.from(document.querySelectorAll("[data-announcement-id]")).find(node=>node.dataset.announcementId===String(id));
+ const host=el("communications-announcements-list");
+ const card=Array.from(host?.querySelectorAll("[data-announcement-id]")||[]).find(node=>node.dataset.announcementId===String(id));
  if(!card)return;
+ const section=card.closest(".communication-section");
+ if(section)section.open=true;
  const summary=card.querySelector(".communication-summary");
  if(summary&&summary.getAttribute("aria-expanded")!=="true")summary.click();
  setTimeout(()=>card.scrollIntoView({behavior:"smooth",block:"center"}),80);

@@ -6,7 +6,8 @@
 - Club communications: send to all opted-in parent accounts, independent of saved children.
 - One account-level opt-in controls all registered devices. Turning it off suppresses queued delivery immediately.
 - Keep the existing parent name + PIN authentication. Do not introduce a parent session/token redesign.
-- Push text is generic and must not contain parent names, child names, availability details, or announcement contents.
+- Fixture push text remains generic and must not contain parent names, child names, or availability details.
+- Club communication pushes use the published announcement title and a plain-text preview (maximum 120 characters). Update notifications are labelled **Updated:**. Parents should be aware that notification text may appear on a device lock screen; never include parent/child names or availability details in announcement content intended for notification preview.
 
 ## Implementation
 
@@ -16,7 +17,7 @@
 - First fixture publication is explicitly queued by the Season Planner after its fixture and age-group links have synchronised. Subsequent fixture edits do not notify automatically; the editor must select **Send notification update**. The request targets both the previous and selected age groups, so removing a group still notifies affected families.
 - Announcement triggers enqueue first publication, including future-scheduled announcements at their `published_at` time. Editing an already-published announcement does not notify automatically; the editor can select **Send notification update**. Draft saves never notify.
 - `parent_push_dispatch` sends due items using VAPID and the `web-push` package. It rechecks opt-in and source eligibility immediately before delivery, revokes expired device endpoints, and tracks successful device deliveries across retries.
-- The Portal service worker displays generic notifications and opens the Portal when tapped. Because its root scope also contains `/club-check-in/`, its click handler must explicitly exclude Check-In windows and open a new Portal window when no Portal window exists. The Check-In worker remains restricted to its own `/club-check-in/` scope.
+- The Portal service worker displays the notification title and preview supplied by the dispatcher, and opens the Portal when tapped. Announcement links select the matching card in the Communications view, expand it, and open the Previous announcements section when the target is archived there. Because its root scope also contains `/club-check-in/`, its click handler must explicitly exclude Check-In windows and open a new Portal window when no Portal window exists. The Check-In worker remains restricted to its own `/club-check-in/` scope.
 - Editor-requested fixture and announcement updates use unique outbox event keys, preserve existing recipient eligibility rules, and are rechecked by the dispatcher before delivery.
 
 ## Required server configuration before production
