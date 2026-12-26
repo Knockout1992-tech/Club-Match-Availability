@@ -120,7 +120,7 @@ export default {
           : "A fixture affecting your saved age group has been updated. Open the Club Portal for details.";
       } else {
         const { data: announcement, error } = await client.from("club_announcements")
-          .select("id,status,published_at,expires_at").eq("id", item.source_id).maybeSingle();
+          .select("id,status,title,body,published_at,expires_at").eq("id", item.source_id).maybeSingle();
         if (error) throw error;
         const now = Date.now();
         if (!announcement || announcement.status !== "published" ||
