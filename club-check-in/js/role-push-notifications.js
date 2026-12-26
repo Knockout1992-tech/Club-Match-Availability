@@ -90,7 +90,8 @@ async function refreshRolePushNotificationButton() {
 
 function rolePushPreferenceRows(role) {
     if (role === "admin") return [
-        ["parent_verification", "Parent verification", "A parent registration is waiting for Admin review."]
+        ["parent_verification", "Parent verification", "A parent registration is waiting for Admin review."],
+        ["club_communications", "Club communications", "New announcements and messages published by the club."]
     ];
     return [
         ["bag_check_due", "Equipment check due soon", "A scheduled equipment-bag check is approaching."],
