@@ -24,3 +24,7 @@ export function addDeliveredSubscriptionId(
 export function shouldRetryParentPush(attemptNumber: number, maximumAttempts = 5): boolean {
   return Number.isInteger(attemptNumber) && attemptNumber > 0 && attemptNumber < maximumAttempts;
 }
+
+export function hasSuccessfulParentPushDelivery(deliveredSubscriptionIds: Iterable<number>): boolean {
+  return Array.from(deliveredSubscriptionIds, Number).some((id) => Number.isInteger(id) && id > 0);
+}
