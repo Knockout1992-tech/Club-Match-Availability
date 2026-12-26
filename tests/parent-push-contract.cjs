@@ -45,7 +45,10 @@ assert.ok(!/parent_push_preferences[\s\S]{0,180}update\(\{\s*enabled:\s*false/.t
 assert.ok(!worker.includes("child_name") && !worker.includes("parent_name"), "Push payloads must not contain child or parent names");
 assert.ok(worker.includes("Fixture update") && worker.includes("announcement.title") && worker.includes("announcement.body"), "Announcement notifications must use the live title and body");
 assert.ok(worker.includes('startsWith("announcement-update:")') && worker.includes('"Updated: "'), "Announcement edits must be identified as updates");
-assert.ok(worker.includes("announcementPreview.length > 120") && worker.includes(".replace(/<[^>]*>/g, \" \" )") === false, "Announcement previews must be truncated after text cleanup");
+assert.ok(worker.includes("announcementPreview.length > 120") &&
+    worker.includes('.replace(/<[^>]*>/g, " ")') &&
+    worker.includes('.replace(/\\s+/g, " ")'),
+    "Announcement previews must strip markup, normalize whitespace and truncate");
 assert.ok(worker.includes("decryptFixtureToken") && worker.includes("FIXTURE_TOKEN_ENCRYPTION_KEY"), "Fixture push destinations must use the encrypted public fixture token");
 assert.ok(worker.includes('notificationUrl = `/?fixture=${encodeURIComponent(fixtureToken)}`'), "Open fixture updates must deep-link to the matching Portal event");
 assert.ok(worker.includes('item.source_type === "announcement" ? `/?communication=${encodeURIComponent(String(item.source_id))}` : notificationUrl'), "Fixture and communication pushes must retain their distinct deep links");
