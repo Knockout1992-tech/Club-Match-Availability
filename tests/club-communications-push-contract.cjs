@@ -12,7 +12,7 @@ const auth = read("club-check-in/js/auth.js");
 
 assert.ok(migration.includes("coach_notification_outbox"), "Existing Coach push outbox must remain intact");
 assert.ok(migration.includes("'coach','dashboard','sent'"), "Existing Coach dashboard notifications must remain intact");
-assert.ok(migration.includes("'admin','','push','queued'"), "Club Communications must queue a separate Admin push delivery");
+assert.ok(migration.includes("select v_dashboard_event_id,'admin',ura.person_id,'','push','queued'"), "Club Communications must queue a separate Admin push delivery");
 assert.ok(migration.includes("ura.role_key='admin'"), "Admin push recipients must come from active role assignments");
 assert.ok(dispatcher.includes('coach_club_communication_published: "club_communications"'), "Admin push must use the Club Communications preference category");
 assert.ok(dispatcher.includes("event.payload?.communication_id"), "Admin push must retain the announcement destination");
