@@ -1,6 +1,6 @@
 import { withSupabase } from "npm:@supabase/server@1";
 import webpush from "npm:web-push@3.6.7";
-import { addDeliveredSubscriptionId, getUndeliveredSubscriptionIds, shouldRetryParentPush, shouldSendParentPush } from "./dispatch_rules.ts";
+import { addDeliveredSubscriptionId, getUndeliveredSubscriptionIds, hasSuccessfulParentPushDelivery, shouldRetryParentPush, shouldSendParentPush } from "./dispatch_rules.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -169,34 +169,42 @@ export default {
         alreadyDelivered,
       ));
       let transientFailure = false;
+      const permanentFailures: string[] = [];
       for (const sub of subscriptions ?? []) {
         if (!pendingSubscriptionIds.has(Number(sub.id))) continue;
-        let sendError: unknown = null;
+        let providerResponse: any = null;
         try {
-          await webpush.sendNotification(
+          providerResponse = await webpush.sendNotification(
             { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
             JSON.stringify({ title, body, url: item.source_type === "announcement" ? `/?communication=${encodeURIComponent(String(item.source_id))}` : notificationUrl }),
             { TTL: 86400, urgency: "high", timeout: 10_000 },
           );
-        } catch (error) {
-          sendError = error;
-        }
-
-        if (sendError) {
+          console.info("Parent push provider accepted:", {
+            deliveryId: item.id,
+            subscriptionId: sub.id,
+            providerStatus: Number(providerResponse?.statusCode || 0),
+          });
+        } catch (sendError) {
           const statusCode = Number((sendError as any)?.statusCode || 0);
+          const message = String((sendError as Error)?.message || sendError).slice(0, 240);
           if (statusCode === 404 || statusCode === 410) {
             const { error: revokeError } = await client.from("parent_push_subscriptions")
               .update({ revoked_at: new Date().toISOString() })
               .eq("id", sub.id).eq("parent_access_id", item.recipient_parent_id);
             if (revokeError) throw revokeError;
-          } else {
-            transientFailure = true;
-            console.error("Parent push send failed:", statusCode, (sendError as Error)?.message || sendError);
+            permanentFailures.push(`subscription ${sub.id}: endpoint rejected (${statusCode})`);
+            console.error("Parent push endpoint rejected:", { deliveryId: item.id, subscriptionId: sub.id, statusCode, message });
+            // A 404/410 means the push service did not accept this delivery.
+            // Revoke the dead endpoint, but never checkpoint it as delivered.
             continue;
           }
+          transientFailure = true;
+          permanentFailures.push(`subscription ${sub.id}: provider error ${statusCode || "unknown"} - ${message}`);
+          console.error("Parent push send failed:", { deliveryId: item.id, subscriptionId: sub.id, statusCode, message });
+          continue;
         }
 
-        // Persist each completed device immediately. A worker crash later in this
+        // Persist each provider-accepted device immediately. A worker crash later in this
         // delivery must not cause already-accepted pushes to be sent again.
         const checkpoint = addDeliveredSubscriptionId(delivered, Number(sub.id));
         const { data: saved, error: checkpointError } = await client.from("parent_push_deliveries")
@@ -215,11 +223,24 @@ export default {
         });
         retried++;
       } else if (transientFailure) {
-        await finish("failed", { delivered_subscription_ids: delivered, last_error: "Maximum delivery attempts reached" });
+        await finish("failed", {
+          delivered_subscription_ids: delivered,
+          last_error: (permanentFailures.join("; ") || "Maximum delivery attempts reached").slice(0, 1000),
+        });
         failed++;
-      } else {
-        await finish("sent", { delivered_subscription_ids: delivered, sent_at: new Date().toISOString(), last_error: null });
+      } else if (hasSuccessfulParentPushDelivery(delivered)) {
+        await finish("sent", {
+          delivered_subscription_ids: delivered,
+          sent_at: new Date().toISOString(),
+          last_error: permanentFailures.length ? permanentFailures.join("; ").slice(0, 1000) : null,
+        });
         sent++;
+      } else {
+        await finish("failed", {
+          delivered_subscription_ids: delivered,
+          last_error: (permanentFailures.join("; ") || "No push provider accepted this notification").slice(0, 1000),
+        });
+        failed++;
       }
     }
 
