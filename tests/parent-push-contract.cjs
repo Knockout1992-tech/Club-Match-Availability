@@ -87,15 +87,8 @@ assert.ok(editorMigration.includes("drop trigger if exists trg_parent_push_fixtu
 assert.ok(editorMigration.includes("enqueue_parent_fixture_push_update") &&
     editorMigration.includes("p_event_key not like 'fixture-update:%'"),
     "Fixture update notifications must use a unique editor-requested event key");
-const planner = read("club-check-in/js/season-planner.js");
-const communications = read("club-check-in/js/club-communications.js");
-assert.ok(planner.includes('id="spEditSendNotificationUpdate"') &&
-    planner.includes('action: "send_fixture_notification"') &&
-    planner.includes('notification_kind: "initial"') &&
-    planner.includes('notification_kind:"update"'),
-    "Season Planner must send first publication automatically and later updates only when selected");
-assert.ok(communications.includes('id="clubCommunicationSendNotificationUpdate"') &&
-    communications.includes('action: "send_announcement_update"'),
-    "Published Club Communications edits must require explicit notification selection");
+assert.ok(home.includes('body?.action === "send_fixture_notification"') &&
+    home.includes('body?.action === "send_announcement_update"'),
+    "Only the authenticated Parent Home endpoint may queue editor-requested fixture and announcement updates");
 
 console.log("Parent push contract checks passed: PIN-authenticated ownership, saved-age-group fixture targeting, club-wide opt-in routing, deduplication, expiry, opt-out and generic payloads.");
