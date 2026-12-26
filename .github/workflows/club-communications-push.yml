@@ -1,0 +1,30 @@
+name: Club Communications Coach/Admin push contract
+
+on:
+  pull_request:
+    paths:
+      - "club-check-in/js/auth.js"
+      - "club-check-in/js/notifications.js"
+      - "club-check-in/js/role-push-notifications.js"
+      - "supabase/functions/role_push_dispatch/**"
+      - "supabase/migrations/*club_communications_admin_push.sql"
+      - "tests/club-communications-push-contract.cjs"
+      - ".github/workflows/club-communications-push.yml"
+
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check notification JavaScript
+        run: |
+          node --check club-check-in/js/auth.js
+          node --check club-check-in/js/notifications.js
+          node --check club-check-in/js/role-push-notifications.js
+      - name: Check role push dispatcher
+        run: npx --yes deno-bin check supabase/functions/role_push_dispatch/index.ts
+      - name: Run Club Communications push contract
+        run: node tests/club-communications-push-contract.cjs
