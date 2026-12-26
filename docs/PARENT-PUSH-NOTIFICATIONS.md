@@ -37,3 +37,12 @@ A trusted scheduler must invoke `POST /functions/v1/parent_push_dispatch` at a s
 ## Verification scope
 
 The new contract test checks PIN-authenticated settings, server-derived ownership, saved-age-group targeting, club-wide routing, opt-out, deduplication, expiry, retry tracking, and generic payloads. Existing Parent A/B live isolation and synthetic access evidence are not changed or made prerequisites for this feature.
+
+
+## Device health and recovery
+
+- The Portal checks the current browser's PushManager subscription and notification permission separately from the account-level opt-in.
+- The PIN-authenticated `parent_push_status` action can compare the browser's submitted endpoint against that parent's subscription record and returns only `active`, `revoked`, `not_registered`, or `unknown`; it never returns an endpoint.
+- A browser subscription marked revoked by the dispatcher is renewed when the parent turns notifications on again: the old browser subscription is unsubscribed, a fresh subscription is created with the current VAPID public key, and the replacement is saved.
+- A missing local browser subscription is shown as a device registration problem rather than incorrectly describing the account-level preference as proof this device is ready.
+- Browser-side checks cannot prove that FCM will display a notification. Provider acceptance/rejection is recorded by the dispatcher when a push is attempted.
