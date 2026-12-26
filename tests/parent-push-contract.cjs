@@ -43,7 +43,9 @@ assert.ok(worker.includes("delivered_subscription_ids"), "Retries must not dupli
 assert.ok(worker.includes("PARENT_PUSH_VAPID_PRIVATE_KEY"), "VAPID private key must remain server-side");
 assert.ok(!/parent_push_preferences[\s\S]{0,180}update\(\{\s*enabled:\s*false/.test(worker), "No-device dispatch must not silently opt the parent out");
 assert.ok(!worker.includes("child_name") && !worker.includes("parent_name"), "Push payloads must not contain child or parent names");
-assert.ok(worker.includes("Fixture update") && worker.includes("Club communication"), "Only the agreed parent notification types are dispatched");
+assert.ok(worker.includes("Fixture update") && worker.includes("announcement.title") && worker.includes("announcement.body"), "Announcement notifications must use the live title and body");
+assert.ok(worker.includes('startsWith("announcement-update:")') && worker.includes('"Updated: "'), "Announcement edits must be identified as updates");
+assert.ok(worker.includes("announcementPreview.length > 120") && worker.includes(".replace(/<[^>]*>/g, \" \" )") === false, "Announcement previews must be truncated after text cleanup");
 assert.ok(worker.includes("decryptFixtureToken") && worker.includes("FIXTURE_TOKEN_ENCRYPTION_KEY"), "Fixture push destinations must use the encrypted public fixture token");
 assert.ok(worker.includes('notificationUrl = `/?fixture=${encodeURIComponent(fixtureToken)}`'), "Open fixture updates must deep-link to the matching Portal event");
 assert.ok(worker.includes('item.source_type === "announcement" ? `/?communication=${encodeURIComponent(String(item.source_id))}` : notificationUrl'), "Fixture and communication pushes must retain their distinct deep links");
@@ -66,6 +68,10 @@ assert.ok(checkInSw.includes('const scope = new URL(self.registration.scope)') &
 assert.ok(html.includes('id="parent-push-enabled"'), "Account page must expose one simple opt-in control");
 assert.ok(app.includes('action:"save_parent_push_subscription"'), "UI must register the current device through the authenticated endpoint");
 assert.ok(app.includes('action:"set_parent_push_enabled",enabled:false'), "UI must support opt-out");
+assert.ok(app.includes('const host=el("communications-announcements-list")') &&
+    app.includes('host?.querySelectorAll("[data-announcement-id]")') &&
+    app.includes('if(section)section.open=true'),
+    "Announcement deep links must expand the visible Communications card and open Previous announcements when needed");
 
 assert.ok(migration.includes("parent_push_opt_in_future_announcements") && migration.includes("announcement.published_at > now()"), "Parents opting in after scheduling must still receive future announcements");
 assert.ok(migration.includes("parent_push_subscription_saved") && migration.includes("on conflict (event_key, recipient_parent_id) do update"), "Device registration must re-queue eligible future announcements idempotently");
