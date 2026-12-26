@@ -708,7 +708,7 @@ async function refreshParentPushSettings(){
   }else if(deviceStatus==="revoked"){
    parentPushStatus("This device's previous push subscription was rejected by the provider. Turn notifications on to renew it.");
   }else if(deviceReady){
-   parentPushStatus("Notifications are enabled and this browser has an active registered subscription. Provider delivery is checked when a notification is sent.");
+   parentPushStatus("Notifications are enabled and this browser has an active registered subscription. provider delivery is checked when a notification is sent.");
   }else{
    parentPushStatus("Your account is enabled, but this browser's push subscription could not be confirmed. Turn notifications on to reconnect it.");
   }
