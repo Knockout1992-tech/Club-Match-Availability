@@ -19,12 +19,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
       - name: Check notification JavaScript
         run: |
           node --check club-check-in/js/auth.js
           node --check club-check-in/js/notifications.js
           node --check club-check-in/js/role-push-notifications.js
       - name: Check role push dispatcher
-        run: npx --yes deno-bin check supabase/functions/role_push_dispatch/index.ts
+        run: deno check supabase/functions/role_push_dispatch/index.ts
       - name: Run Club Communications push contract
         run: node tests/club-communications-push-contract.cjs
