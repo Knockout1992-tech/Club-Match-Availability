@@ -130,7 +130,7 @@ export default {
           skipped++;
           continue;
         }
-        const announcementTitle = String(announcement.title || "").replace(/\\s+/g, " ").trim() || "Club communication";
+        const announcementTitle = String(announcement.title || "").replace(/\s+/g, " ").trim() || "Club communication";
         const isAnnouncementUpdate = String(item.event_key || "").startsWith("announcement-update:");
         title = `${isAnnouncementUpdate ? "Updated: " : ""}${announcementTitle}`.slice(0, 90);
         const announcementPreview = String(announcement.body || "")
@@ -141,7 +141,7 @@ export default {
           .replace(/&gt;/gi, ">")
           .replace(/&quot;/gi, '"')
           .replace(/&#39;/gi, "'")
-          .replace(/\\s+/g, " ")
+          .replace(/\s+/g, " ")
           .trim();
         body = announcementPreview
           ? (announcementPreview.length > 120 ? `${announcementPreview.slice(0, 117).trimEnd()}…` : announcementPreview)
