@@ -71,6 +71,12 @@ assert.ok(checkInSw.includes('const scope = new URL(self.registration.scope)') &
 assert.ok(html.includes('id="parent-push-enabled"'), "Account page must expose one simple opt-in control");
 assert.ok(app.includes('action:"save_parent_push_subscription"'), "UI must register the current device through the authenticated endpoint");
 assert.ok(app.includes('action:"set_parent_push_enabled",enabled:false'), "UI must support opt-out");
+assert.ok(home.includes("subscription_endpoint") && home.includes('deviceStatus = device.revoked_at ? "revoked" : "active"'), "PIN-authenticated status must identify this browser's subscription state");
+assert.ok(home.includes('deviceStatus: "not_registered"') && home.includes('deviceStatus: "unknown"'), "Device status must distinguish absent endpoint records from omitted endpoint checks");
+assert.ok(app.includes('Notification.permission') && app.includes('getRegistration("/")'), "Portal must inspect this browser's notification permission and local service-worker subscription");
+assert.ok(app.includes('deviceStatus==="revoked"') && app.includes('await subscription.unsubscribe()'), "A provider-revoked local subscription must be replaced when the parent re-enables notifications");
+assert.ok(app.includes("this browser has no registered push subscription") && app.includes("provider delivery is checked when a notification is sent"), "Portal must distinguish account opt-in from browser readiness and provider delivery");
+
 assert.ok(app.includes('const host=el("communications-announcements-list")') &&
     app.includes('host?.querySelectorAll("[data-announcement-id]")') &&
     app.includes('if(section)section.open=true'),
