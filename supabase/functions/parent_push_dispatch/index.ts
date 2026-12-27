@@ -188,14 +188,12 @@ export default {
           const statusCode = Number((sendError as any)?.statusCode || 0);
           const message = String((sendError as Error)?.message || sendError).slice(0, 240);
           if (statusCode === 404 || statusCode === 410) {
-            const { error: revokeError } = await client.from("parent_push_subscriptions")
-              .update({ revoked_at: new Date().toISOString() })
-              .eq("id", sub.id).eq("parent_access_id", item.recipient_parent_id);
-            if (revokeError) throw revokeError;
-            permanentFailures.push(`subscription ${sub.id}: endpoint rejected (${statusCode})`);
-            console.error("Parent push endpoint rejected:", { deliveryId: item.id, subscriptionId: sub.id, statusCode, message });
-            // A 404/410 means the push service did not accept this delivery.
-            // Revoke the dead endpoint, but never checkpoint it as delivered.
+            permanentFailures.push(`subscription ${sub.id}: provider rejected endpoint (${statusCode})`);
+            console.error("Parent push provider rejected endpoint; subscription retained:", {
+              deliveryId: item.id, subscriptionId: sub.id, statusCode, message,
+            });
+            // Provider rejection is recorded against this delivery only. Do not
+            // revoke the parent's saved device subscription automatically.
             continue;
           }
           transientFailure = true;
