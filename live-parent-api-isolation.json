@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
   "workflow": "live-parent-api-isolation",
-  "run_id": 52341697053,
-  "run_number": 13,
-  "run_url": "https://github.com/Knockout1992-tech/Club-Match-Availability/actions/runs/52341697053",
+  "run_id": 52549373258,
+  "run_number": 14,
+  "run_url": "https://github.com/Knockout1992-tech/Club-Match-Availability/actions/runs/52549373258",
   "branch": "main",
-  "head_sha": "614af3fc273130e912a1aacfdc599d88360cacdc",
+  "head_sha": "71948ecc3d4e1b8e8ba5f1450a9cbf88ba39d7f5",
   "conclusion": "success",
   "step_conclusion": "success",
-  "updated_at": "2026-12-28T16:55:24.037Z"
+  "updated_at": "2026-12-29T15:12:20.655Z"
 }
