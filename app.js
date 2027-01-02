@@ -140,6 +140,7 @@ function renderEvents(){
   const notes=fixtureOnly?"":e.notes;
   const eventType=fixtureOnly?"match":e.event_type;
   const canRespond=fixtureOnly?!!f.fixture_token:(e.availability_enabled!==false&&!["holiday","cancelled"].includes(e.event_type)&&!!f?.fixture_token);
+  const availabilityRequired=fixtureOnly||e.availability_enabled!==false;
   const submission=f?.submission||null;
   const eventClass=eventType==="match"?(fixtureOnly?(f.fixture_type==="away"?"calendar-match-away":"calendar-match-home"):(e.match_location==="away"?"calendar-match-away":"calendar-match-home")):"calendar-"+eventType;
   const card=document.createElement("article");
@@ -151,7 +152,7 @@ function renderEvents(){
   card.dataset.ageGroupKey=ageGroups.map(g=>String(g.id||g.age_group_id||g.display_name||g.age_group||"").trim().toLowerCase()).sort().join("|");
   const summaryLabel=eventType==="match"?(eventClass==="calendar-match-away"?"AWAY FIXTURE":"HOME FIXTURE"):type.toUpperCase();
   const status=canRespond?availabilitySummary(submission):null;
-  const summaryStatus=eventType==="cancelled"?"Cancelled":(eventType==="holiday"?"":(status?.label||"Response needed"));
+  const summaryStatus=eventType==="cancelled"?"Cancelled":(eventType==="holiday"||!availabilityRequired?"":(status?.label||"Response needed"));
   const details='<div class="parent-event-details" hidden>'+
    '<p><strong>'+date(eventDate)+'</strong></p>'+
    (startTime?'<p>'+esc(startTime.slice(0,5))+(endTime?' – '+esc(endTime.slice(0,5)):'')+'</p>':'')+
@@ -161,7 +162,7 @@ function renderEvents(){
    (canRespond&&submission?'<p class="home-response-status"><span class="response-status '+status.className+'">'+esc(status.label)+'</span></p>':'')+
    (eventType==="holiday"?"":(eventType==="cancelled"?'<p class="response-status status-pending">Cancelled</p>':
     (canRespond?'<button class="parent-event-response" type="button">'+(submission?"View / update availability":"Submit availability")+'</button>':
-    '<p class="event-groups">'+(fixtureOnly||e.availability_enabled?"Availability link not yet available":"No availability requested")+'</p>')))+'</div>';
+    ((fixtureOnly||e.availability_enabled!==false)?'<p class="event-groups">Availability link not yet available</p>':""))))+'</div>';
   card.innerHTML='<button type="button" class="parent-event-summary" aria-expanded="false"><span class="parent-event-date">'+esc(new Date(String(eventDate)+"T12:00:00").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"}))+'</span><span class="parent-event-heading"><span class="parent-event-kind">'+esc(summaryLabel)+'</span><strong>'+esc(title||"Club event")+'</strong><small>'+esc(age||"All age groups")+'</small></span><span class="parent-event-summary-end">'+(summaryStatus?'<span class="parent-event-mini-status '+(status?.className||"")+(eventType==="cancelled"?" status-pending":"")+'">'+esc(summaryStatus)+'</span>':"")+'<span class="parent-event-chevron" aria-hidden="true">⌄</span></span></button>'+details;
   const toggle=card.querySelector(".parent-event-summary");
   toggle.addEventListener("click",()=>{const panel=card.querySelector(".parent-event-details"),opening=panel.hidden;panel.hidden=!opening;toggle.setAttribute("aria-expanded",String(opening));card.classList.toggle("is-expanded",opening);});
