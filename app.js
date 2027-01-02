@@ -140,6 +140,7 @@ function renderEvents(){
   const notes=fixtureOnly?"":e.notes;
   const eventType=fixtureOnly?"match":e.event_type;
   const canRespond=fixtureOnly?!!f.fixture_token:(e.availability_enabled!==false&&!["holiday","cancelled"].includes(e.event_type)&&!!f?.fixture_token);
+  const availabilityRequired=fixtureOnly||e.availability_enabled!==false;
   const submission=f?.submission||null;
   const eventClass=eventType==="match"?(fixtureOnly?(f.fixture_type==="away"?"calendar-match-away":"calendar-match-home"):(e.match_location==="away"?"calendar-match-away":"calendar-match-home")):"calendar-"+eventType;
   const card=document.createElement("article");
@@ -151,7 +152,7 @@ function renderEvents(){
   card.dataset.ageGroupKey=ageGroups.map(g=>String(g.id||g.age_group_id||g.display_name||g.age_group||"").trim().toLowerCase()).sort().join("|");
   const summaryLabel=eventType==="match"?(eventClass==="calendar-match-away"?"AWAY FIXTURE":"HOME FIXTURE"):type.toUpperCase();
   const status=canRespond?availabilitySummary(submission):null;
-  const summaryStatus=eventType==="cancelled"?"Cancelled":(eventType==="holiday"||!canRespond?"":(status?.label||"Response needed"));
+  const summaryStatus=eventType==="cancelled"?"Cancelled":(eventType==="holiday"||!availabilityRequired?"":(status?.label||"Response needed"));
   const details='<div class="parent-event-details" hidden>'+
    '<p><strong>'+date(eventDate)+'</strong></p>'+
    (startTime?'<p>'+esc(startTime.slice(0,5))+(endTime?' – '+esc(endTime.slice(0,5)):'')+'</p>':'')+
