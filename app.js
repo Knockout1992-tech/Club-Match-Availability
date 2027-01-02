@@ -162,7 +162,7 @@ function renderEvents(){
    (canRespond&&submission?'<p class="home-response-status"><span class="response-status '+status.className+'">'+esc(status.label)+'</span></p>':'')+
    (eventType==="holiday"?"":(eventType==="cancelled"?'<p class="response-status status-pending">Cancelled</p>':
     (canRespond?'<button class="parent-event-response" type="button">'+(submission?"View / update availability":"Submit availability")+'</button>':
-    ((fixtureOnly||e.availability_enabled!==false)?'<p class="event-groups">Availability link not yet available</p>':"")))+'</div>';
+    ((fixtureOnly||e.availability_enabled!==false)?'<p class="event-groups">Availability link not yet available</p>':""))))+'</div>';
   card.innerHTML='<button type="button" class="parent-event-summary" aria-expanded="false"><span class="parent-event-date">'+esc(new Date(String(eventDate)+"T12:00:00").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"}))+'</span><span class="parent-event-heading"><span class="parent-event-kind">'+esc(summaryLabel)+'</span><strong>'+esc(title||"Club event")+'</strong><small>'+esc(age||"All age groups")+'</small></span><span class="parent-event-summary-end">'+(summaryStatus?'<span class="parent-event-mini-status '+(status?.className||"")+(eventType==="cancelled"?" status-pending":"")+'">'+esc(summaryStatus)+'</span>':"")+'<span class="parent-event-chevron" aria-hidden="true">⌄</span></span></button>'+details;
   const toggle=card.querySelector(".parent-event-summary");
   toggle.addEventListener("click",()=>{const panel=card.querySelector(".parent-event-details"),opening=panel.hidden;panel.hidden=!opening;toggle.setAttribute("aria-expanded",String(opening));card.classList.toggle("is-expanded",opening);});
